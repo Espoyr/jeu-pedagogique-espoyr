@@ -1,10 +1,10 @@
-<!-- V3(5) TEST · L'Espoyr par le jeu · journal et tour d'achat (étapes 3 et 4 sur 9) -->
+<!-- V3(7) TEST · L'Espoyr par le jeu · journal et tour d'achat (étapes 3 et 4 sur 9) -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(5) TEST</title>
+<title>L'Espoyr par le jeu · V3(7) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -21,6 +21,7 @@ th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #dde3e9; v
 .horloge { color: #4a5662; font-style: italic; }
 button { font-size: 17px; padding: 12px 18px; margin: 6px 6px 6px 0; border-radius: 10px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #ffffff; }
 button.second { background: #ffffff; color: #1d4ed8; }
+button:disabled { background: #9aa5b1; border-color: #9aa5b1; }
 button.petit { font-size: 13px; padding: 4px 10px; }
 input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border-radius: 8px; margin: 4px 0; }
 .code { font-size: 34px; letter-spacing: 6px; font-weight: 700; }
@@ -34,7 +35,7 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(5) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(7) TEST</p>
 </header>
 <main id="ecran"></main>
 <script>
@@ -187,8 +188,9 @@ function ecrituresDeDepart(nbGroupes, reglages) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : achat                     VERSION : 1.0.0          NIVEAU : 0
-   MODIFIE : rien (module neuf)
+   MODULE : achat                     VERSION : 1.0.1          NIVEAU : 0
+   MODIFIE : achat 1.0.0 -> 1.0.1 (garde : jamais plus de Yes que le prix, quel que soit
+             le réglage du plafond ; trouvé par Didier en essai réel le 17 déc.)
    DÉCIDE : un achat se calcule entièrement ici, en centimes entiers, avant
             d'être proposé au journal ; le journal revérifie les soldes.
    AUTRE OPTION : calculer sur le téléphone de l'acheteur (écarté : seule la régie écrit).
@@ -206,6 +208,7 @@ function ecrituresDeDepart(nbGroupes, reglages) {
    RÈGLES (décisions du 15 déc. 2026)
    - Le client paie au plus 100 % du prix HORS TVA en Yes ; la TVA se paie en euros.
    - Il donne le juste prix en euros, ou plus ; le surplus est sa monnaie.
+   - Des Yes ne sont JAMAIS rendus en euros : la monnaie vient des seuls euros donnés.
    - Monnaie en Yes : 10 Yes au plus, et jamais plus que ce que le vendeur a.
      Le reste revient en euros.
    - Prime : 10 % de la monnaie rendue en Yes, arrondie au centime vers le bas,
@@ -214,7 +217,7 @@ function ecrituresDeDepart(nbGroupes, reglages) {
      ce coup-ci, et le ticket le dit.
    ========================================================================== */
 
-var ACHAT_VERSION = '1.0.0';
+var ACHAT_VERSION = '1.0.1';
 
 // Nombre pseudo-aléatoire REPRODUCTIBLE : la même graine donne toujours la même suite.
 // Ainsi les courses d'un tour peuvent se refaire à l'identique.
@@ -285,6 +288,9 @@ function calculerAchat(e) {
   tva = Math.round(e.prix * e.tauxTva / (1 + e.tauxTva));
   maxYes = Math.floor((e.prix - tva) * r.plafondClientYes);
   if (e.yesDonnes > maxYes) return { ok: false, code: 'achat_trop_de_yes', detail: maxYes };
+  // Des Yes ne deviennent jamais des euros : on ne donne jamais plus de Yes que le prix,
+  // quel que soit le réglage. Sans ce garde, l'excédent reviendrait en monnaie euros.
+  if (e.yesDonnes > e.prix) return { ok: false, code: 'achat_trop_de_yes', detail: Math.min(maxYes, e.prix) };
   if (e.yesDonnes > e.soldeAcheteurYes) return { ok: false, code: 'achat_pas_assez_de_yes', detail: e.soldeAcheteurYes };
   du = e.prix - e.yesDonnes;
   if (e.eurosDonnes < du) return { ok: false, code: 'achat_euros_trop_peu', detail: du };
@@ -317,9 +323,14 @@ function calculerAchat(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.3.0          BUILD : V3(5) TEST
+   MODULE : jeu (index.html)          VERSION : 1.3.2          BUILD : V3(7) TEST
    NIVEAU : 1 (emploie les modules journal et achat, niveau 0, chargés plus haut)
-   MODIFIE : jeu 1.2.0 -> 1.3.0 (projets inscrits par la régie ; l'acheteuse choisit son
+   MODIFIE : jeu 1.3.1 -> 1.3.2 (trop de Yes : l'écran refuse et explique, au lieu de
+             proposer une monnaie en euros ; euros manquants : dit au-dessus du bouton,
+             bouton inactif ; case euros vide = 0 € ; attente de la régie : échéance 15 s ;
+             achat 1.0.1)
+   (1.3.1 : plus aucun texte d'écran ne parle de nos « étapes »)
+   (1.3.0 : projets inscrits par la régie ; l'acheteuse choisit son
              projet et voit, avant de payer, ce que rapporte chaque monnaie)
    (1.2.0 : lancer la partie, tour d'achat, tour suivant)
    (1.1.0 : régie et salle d'attente)
@@ -353,7 +364,7 @@ function calculerAchat(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(5) TEST';
+var BUILD = 'V3(7) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -485,7 +496,7 @@ var CLES = {
   creation_aide_nom: 'Proposés : {liste}. Tu peux taper un autre nom (20 caractères au plus).',
   creation_creer: 'Créer la partie',
   salle_regie_titre: 'Code de la partie : ',
-  salle_regie_lien: 'Lien pour les joueurs (les QR des chaises viendront à l\'étape 9) :',
+  salle_regie_lien: 'Lien pour les joueurs (remplace N par le numéro de la chaise) :',
   salle_regie_compte: '{n} joueur(s) inscrit(s) sur {total} chaises. Les chaises libres seront tenues par des robots.',
   salle_regie_liberer: 'Libérer',
   commun_libre: 'libre (robot)',
@@ -500,7 +511,7 @@ var CLES = {
   regie_etat_paiement: 'paiement reçu, j\'écris',
   regie_etat_refuse: 'paiement refusé, l\'acheteur corrige',
   regie_etat_fait: 'fait',
-  regie_compte_achats: '{faits} achat(s) faits sur {attendus} acheteurs humains. Les robots achèteront à partir de l\'étape 6.',
+  regie_compte_achats: '{faits} achat(s) faits sur {attendus} acheteurs humains. Dans cette version, les chaises de robots n\'achètent pas encore : leurs vendeurs n\'ont pas de client.',
   regie_tour_suivant: 'Tour suivant : tout le monde change de rôle',
   regie_terminer: 'Terminer la partie',
   regie_garder_ouvert: 'Garde cet écran ouvert : c\'est lui qui enregistre les paiements. S\'il se ferme, rouvre le même lien ; rien n\'est perdu.',
@@ -523,7 +534,7 @@ var CLES = {
   vendeur_repere: 'Prix du catalogue, pour repère : {prix}. Tu peux demander un autre prix.',
   vendeur_encaisser: 'Encaisser',
   vendeur_changer: 'Changer le prix',
-  vendeur_client_robot: 'Ce tour-ci, ton client est un robot ; les robots achèteront à partir de l\'étape 6. Tu n\'as rien à faire.',
+  vendeur_client_robot: 'Ce tour-ci, personne ne vient acheter chez toi. Tu n\'as rien à faire : attends le tour suivant.',
   payer_demande: '{magasin} te demande {prix}',
   payer_quoi: '{qte} × {article}, dont TVA {tva} (la TVA se paie en euros).',
   payer_yes: 'Combien de {bon} donnes-tu ? (jusqu\'à {max})',
@@ -537,8 +548,10 @@ var CLES = {
   payer_ton_projet: 'ton projet',
   payer_quel_projet: 'Quel projet soutiens-tu ?',
   payer_projet_jauge: 'déjà {a} sur {objectif}',
+  payer_trop_de_yes: 'Tu peux donner au plus {max} ici. Les {bon} ne se rendent jamais en euros, et la TVA se paie en euros. Diminue tes {bon} et complète en euros.',
   payer_pas_de_monnaie: 'Compte juste : pas de monnaie à rendre. Donne un peu plus d\'euros pour recevoir ta monnaie en Yes, avec une prime et une part pour ton projet.',
-  payer_montant_incomplet: 'Tape les euros que tu donnes : le choix de la monnaie s\'affichera ici.',
+  payer_euros_manquent: 'Avec {yes}, il te faut donner au moins {du} en euros (la TVA se paie toujours en euros). Tape les euros que tu donnes.',
+  acheteur_regie_lente: 'La régie n\'a pas encore enregistré ton paiement. Vérifie avec elle que son écran est ouvert : ton paiement partira dès qu\'il le sera. Tu n\'as rien à refaire.',
   creation_projets: 'Projets à soutenir',
   creation_projets_aide: 'De 1 à 4 projets, pour toute la salle. Chaque acheteur choisit le sien quand il prend sa monnaie en Yes.',
   creation_projet_n: 'Projet {n}',
@@ -547,7 +560,7 @@ var CLES = {
   payer_en_yes: 'En Yes : {yes}',
   payer_en_yes_reste: 'et {euros} en euros (on rend {plafond} Yes au plus, et pas plus que le vendeur n\'en a)',
   payer_bouton: 'Payer',
-  refus_trop_de_yes: 'Trop de Yes : tu peux en donner au plus {max}, car la TVA se paie en euros. Corrige et repaie.',
+  refus_trop_de_yes: 'Trop de Yes : tu peux en donner au plus {max}. Les Yes ne se rendent jamais en euros, et la TVA se paie en euros. Corrige et repaie.',
   refus_pas_assez_de_yes: 'Tu n\'as que {max}. Donne moins de Yes et repaie.',
   refus_euros_trop_peu: 'Il manque des euros : il faut au moins {montant} avec ces Yes. Corrige et repaie.',
   refus_pas_assez_euros: 'Tu n\'as que {montant}. Donne plus de Yes ou demande un autre prix.',
@@ -1147,7 +1160,7 @@ function afficherTourJoueur(code, p, moi) {
   var s = soldes(relireJournal(p));
   var mesEur = s['chaise:' + moi.chaise + '|EUR'] || 0, mesYes = s['chaise:' + moi.chaise + '|YES'] || 0;
   var signature = [p.etat, tour, r.role, prix, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, mesEur, mesYes].join('|');
-  var html = '', m, art, autre;
+  var html = '', m, art, autre, attenteRegie = false;
   if (signature === dernierEcranJoueur) return;
   dernierEcranJoueur = signature;
   arreterHorloge();
@@ -1168,7 +1181,8 @@ function afficherTourJoueur(code, p, moi) {
         html += '<p>' + echapper(t('acheteur_achete', { qte: r.course.qte, article: art.nom })) + '</p>';
         html += '<p class="note">' + echapper(t(autre ? 'acheteur_prix_humain' : 'acheteur_prix_robot')) + '</p>';
       } else if (dem && !(res && res.envoi === dem.envoi)) {
-        html += '<p class="horloge">' + echapper(t('acheteur_enregistre')) + '</p>';
+        html += '<p class="horloge">' + echapper(t('acheteur_enregistre')) + '</p><p class="refus" id="lent"></p>';
+        attenteRegie = true;
       } else {
         html += formulairePaiement(code, tour, moi.chaise, prix, m, art, r.course, mesYes, bon, res, p.projets || {}, s, s['chaise:' + r.course.vendeur + '|YES'] || 0);
       }
@@ -1190,6 +1204,13 @@ function afficherTourJoueur(code, p, moi) {
   html += '<div class="carte">' + echapper(t('commun_solde')) + ' <b>' + echapper(enEuros(mesEur)) + '</b> · <b class="yes">' + echapper(enYes(mesYes, bon)) + '</b></div>';
   montrer(html);
   if (document.getElementById('choixMonnaie')) majMonnaie();
+  // Toute attente a une échéance : si la régie n'écrit pas en 15 s, on le dit.
+  if (attenteRegie) {
+    minuterieHorloge = setTimeout(function () {
+      var el = document.getElementById('lent');
+      if (el) el.innerHTML = echapper(t('acheteur_regie_lente'));
+    }, DELAI_CONNEXION_MS);
+  }
 }
 
 function encaisser(code, tour, chaiseAcheteur) {
@@ -1241,9 +1262,9 @@ function formulairePaiement(code, tour, chaise, prix, m, art, course, mesYes, bo
     }
   }
   html += '</div>';
-  html += '<button onclick="payer(\'' + code + '\',' + tour + ',' + chaise + ',' + prix + ')">' + echapper(t('payer_bouton')) + '</button><p class="refus" id="erreur"></p>';
+  html += '<p class="refus" id="erreur"></p><button id="boutonPayer" onclick="payer(\'' + code + '\',' + tour + ',' + chaise + ',' + prix + ')">' + echapper(t('payer_bouton')) + '</button>';
   // L'aperçu se recalcule à chaque chiffre tapé : on voit ce que chaque choix rapporte AVANT de payer.
-  apercu = { prix: prix, bon: bon, projets: projets, vendeurYes: vendeurYes };
+  apercu = { prix: prix, bon: bon, projets: projets, vendeurYes: vendeurYes, maxYes: maxYes };
   return html;
 }
 
@@ -1259,9 +1280,30 @@ function majMonnaie() {
   if (k && apercu.projets[k]) nomProjet = apercu.projets[k].nom;
   y = lireMontant(document.getElementById('yesDonnes').value || '0');
   e = lireMontant(document.getElementById('eurosDonnes').value || '0');
-  monnaie = (y === null || e === null) ? 0 : e - (apercu.prix - y);
-  if (monnaie <= 0) {
-    document.getElementById('choixMonnaie').innerHTML = '<p class="note">' + echapper(t(monnaie === 0 ? 'payer_pas_de_monnaie' : 'payer_montant_incomplet')) + '</p>';
+  // Garde de l'écran (la régie et la base refusent aussi) : des Yes ne se rendent jamais en euros.
+  if (y !== null && y > apercu.maxYes) {
+    document.getElementById('choixMonnaie').innerHTML = '<p class="refus">' + echapper(t('payer_trop_de_yes', { max: enYes(apercu.maxYes, apercu.bon), bon: apercu.bon })) + '</p>';
+    document.getElementById('choixProjet').style.display = 'none';
+    document.getElementById('boutonPayer').disabled = true;
+    return;
+  }
+  document.getElementById('boutonPayer').disabled = false;
+  if (y === null || e === null) {
+    document.getElementById('choixMonnaie').innerHTML = '<p class="refus">' + echapper(t('err_montant')) + '</p>';
+    document.getElementById('choixProjet').style.display = 'none';
+    document.getElementById('boutonPayer').disabled = true;
+    return;
+  }
+  monnaie = e - (apercu.prix - y);
+  if (monnaie < 0) {
+    // Il manque des euros : on le dit ICI, au-dessus du bouton, et le bouton attend.
+    document.getElementById('choixMonnaie').innerHTML = '<p class="refus">' + echapper(t('payer_euros_manquent', { yes: enYes(y, apercu.bon), du: enEuros(apercu.prix - y) })) + '</p>';
+    document.getElementById('choixProjet').style.display = 'none';
+    document.getElementById('boutonPayer').disabled = true;
+    return;
+  }
+  if (monnaie === 0) {
+    document.getElementById('choixMonnaie').innerHTML = '<p class="note">' + echapper(t('payer_pas_de_monnaie')) + '</p>';
     document.getElementById('choixProjet').style.display = 'none';
     return;
   }
@@ -1281,7 +1323,7 @@ function majMonnaie() {
 
 function payer(code, tour, chaise, prix) {
   var y = lireMontant(document.getElementById('yesDonnes').value || '0');
-  var e = lireMontant(document.getElementById('eurosDonnes').value);
+  var e = lireMontant(document.getElementById('eurosDonnes').value || '0');
   var radios = document.getElementsByName('rendu'), rendu = 'EUR', i;
   for (i = 0; i < radios.length; i++) if (radios[i].checked) rendu = radios[i].value;
   var projets = document.getElementsByName('projet'), projet = 0;
