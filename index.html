@@ -1,10 +1,10 @@
-<!-- V3(1) TEST · L'Espoyr par le jeu · squelette (étape 1 sur 9) -->
+<!-- V3(2) TEST · L'Espoyr par le jeu · salle d'attente (étape 2 sur 9) -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(1) TEST</title>
+<title>L'Espoyr par le jeu · V3(2) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -18,35 +18,53 @@ th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #dde3e9; v
 .ok { color: #0f766e; font-weight: 600; }
 .refus { color: #b91c1c; font-weight: 600; }
 .note { font-size: 13px; color: #4a5662; }
+.horloge { color: #4a5662; font-style: italic; }
+button { font-size: 17px; padding: 12px 18px; margin: 6px 6px 6px 0; border-radius: 10px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #ffffff; }
+button.second { background: #ffffff; color: #1d4ed8; }
+button.petit { font-size: 13px; padding: 4px 10px; }
+input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border-radius: 8px; margin: 4px 0; }
+.code { font-size: 34px; letter-spacing: 6px; font-weight: 700; }
+.carte { border: 1px solid #dde3e9; border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
 </style>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
 </head>
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(1) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(2) TEST</p>
 </header>
 <main id="ecran"></main>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.0.0          BUILD : V3(1) TEST
-   MODIFIE : rien (fichier neuf)
-   DÉCIDE : les réglages, le nom générique « Yes » et le catalogue des 12 magasins
-            vivent en tête de ce fichier, à un seul endroit.
-   AUTRE OPTION : un fichier de réglages séparé (écarté : un seul fichier à déposer).
-   CE QUE ÇA COÛTE : changer un réglage demande de redéposer index.html.
+   MODULE : jeu (index.html)          VERSION : 1.1.0          BUILD : V3(2) TEST
+   MODIFIE : index.html 1.0.0 -> 1.1.0 (ajoute la régie et la salle d'attente)
+   DÉCIDE : la configuration Firebase est écrite dans ce fichier public
+            (choix de Didier, 17 déc. 2026) ; ce qui protège la partie, ce sont
+            les règles de la base (database.rules.json).
+   AUTRE OPTION : la faire coller par la régie et la passer aux joueurs par le QR.
+   CE QUE ÇA COÛTE : quiconque lit ce fichier peut se connecter à la base ;
+            il n'y fait que ce que les règles permettent.
 
    ORGANIGRAMME
-   - Entrée : demarrer() au chargement de la page.
-   - États : accueil (seul écran de cette étape).
-   - Sortie : aucune encore (la salle d'attente viendra à l'étape 2).
-   - Lecture seule : nomBon, arrondir2, arrondirYes, tvaDansPrix, verifierCatalogue.
+   - Entrée : demarrer() au chargement.
+       · sans paramètre            -> accueil (contrôle du catalogue, choix régie / joueur)
+       · ?partie=CODE&chaise=N     -> joueur (lien du QR de la chaise)
+       · ?partie=CODE              -> joueur, qui tape le numéro de sa chaise
+       · ?regie=CODE               -> régie qui revient dans sa partie
+   - États régie : creation -> salleRegie (liste en direct, libérer une chaise).
+   - États joueur : connexion -> recherche de la partie -> prenom -> salleJoueur.
+   - Sorties : aucune encore ; le lancement de la partie arrive à l'étape 4.
+   - Lecture seule : nomBon, arrondir2, arrondirYes, tvaDansPrix, verifierCatalogue,
+     magasinDeChaise, groupeDeChaise, t.
    - Ce qui ne mène nulle part : rien.
 
    COMPATIBILITÉ : var uniquement, boucles classiques, pas de .at(), replaceAll,
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(1) TEST';
+var BUILD = 'V3(2) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -149,7 +167,80 @@ function verifierCatalogue(catalogue) {
   return { examines: catalogue.length, problemes: problemes };
 }
 
-/* ---------- ÉCRAN D'ACCUEIL (étape 1 : il montre seulement ce qui est réglé) ---------- */
+
+/* ---------- FIREBASE ---------- */
+var FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDg9MO52Muaj8msX_wTlU046wM8ImtChLI',
+  authDomain: 'jeu-pedagogique-espoyr.firebaseapp.com',
+  databaseURL: 'https://jeu-pedagogique-espoyr-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'jeu-pedagogique-espoyr',
+  storageBucket: 'jeu-pedagogique-espoyr.firebasestorage.app',
+  messagingSenderId: '894463404797',
+  appId: '1:894463404797:web:de11bf4ae27fa65b09ac94'
+};
+var DELAI_CONNEXION_MS = 15000;      // au-delà, on dit que ça ne vient pas
+var ALPHABET_CODE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1 (confusions)
+var base = null;
+var monUid = null;
+
+/* ---------- TEXTES : ce que la personne voit. Clé = <écran>_<quoi> ---------- */
+var CLES = {
+  accueil_regie: 'Je suis la régie : créer une partie',
+  accueil_joueur: 'Je suis joueur : rejoindre une partie',
+  accueil_code: 'Code de la partie (5 caractères)',
+  accueil_chaise: 'Numéro de ta chaise',
+  accueil_rejoindre: 'Rejoindre',
+  creation_titre: 'Créer une partie',
+  creation_groupes: 'Nombre de groupes (12 chaises par groupe)',
+  creation_nom: 'Nom du bon du groupe {g}',
+  creation_aide_nom: 'Proposés : {liste}. Tu peux taper un autre nom (20 caractères au plus).',
+  creation_creer: 'Créer la partie',
+  salle_regie_titre: 'Code de la partie : ',
+  salle_regie_lien: 'Lien pour les joueurs (les QR des chaises viendront à l\'étape 9) :',
+  salle_regie_compte: '{n} joueur(s) inscrit(s) sur {total} chaises. Les chaises libres seront tenues par des robots.',
+  salle_regie_liberer: 'Libérer',
+  commun_libre: 'libre (robot)',
+  salle_regie_suite: 'Le lancement de la partie arrive à l\'étape 4.',
+  joueur_prenom: 'Ton prénom (20 caractères au plus)',
+  joueur_entrer: 'Entrer dans la partie',
+  joueur_bienvenue: 'Bonjour {prenom}.',
+  joueur_place: 'Tu es à la chaise {chaise} : {magasin}, groupe {g}. Ici, le bon s\'appelle {bon}.',
+  joueur_attente: 'Attends que la régie lance la partie. Tu n\'as rien d\'autre à faire.',
+  joueur_groupe: 'Dans ton groupe',
+  commun_connexion: 'Je me connecte au jeu…',
+  commun_recherche: 'Je cherche la partie {code}…',
+  creation_en_cours: 'Je crée la partie…',
+  joueur_inscription: 'Je t\'inscris à la chaise {chaise}…',
+  err_lent: 'La connexion ne répond pas depuis 15 secondes. Vérifie que le téléphone a du réseau (wifi ou données mobiles). Je continue d\'essayer.',
+  err_partie_inconnue: 'La partie {code} n\'existe pas. Vérifie le code avec la régie.',
+  err_chaise_invalide: 'La chaise {chaise} n\'existe pas dans cette partie : elle a des chaises de 1 à {max}. Vérifie le numéro écrit sur ta chaise.',
+  err_chaise_prise: 'La chaise {chaise} est déjà prise par {prenom}. Vérifie le numéro écrit sur ta chaise ; si c\'est bien la tienne, demande à la régie de la libérer.',
+  err_prenom_vide: 'Écris ton prénom (de 1 à 20 caractères).',
+  err_nom_bon: 'Le nom du bon du groupe {g} doit faire de 1 à 20 caractères.',
+  err_refuse: 'La base a refusé cette action. Recharge la page ; si cela recommence, montre ce message à la régie.',
+  err_pas_regie: 'Ce téléphone n\'est pas celui qui a créé la partie {code} : seule la régie peut la gérer.',
+  err_code_format: 'Le code fait 5 caractères (lettres et chiffres), par exemple K7MPA.',
+  err_catalogue: 'Le catalogue a un problème : le jeu ne peut pas démarrer.',
+  commun_retour: 'Retour à l\'accueil',
+  commun_groupe: 'Groupe {g}',
+  commun_bon: 'bon :',
+  joueur_chaise: 'Chaise {chaise} : {magasin}'
+};
+
+// Traduit une clé déclarée. Une clé absente est une faute de programmation : on le montre.
+function t(cle, params) {
+  var texte = CLES[cle];
+  var nom;
+  if (typeof texte !== 'string') return '[texte manquant : ' + cle + ']';
+  if (params) {
+    for (nom in params) {
+      if (Object.prototype.hasOwnProperty.call(params, nom)) texte = texte.split('{' + nom + '}').join(String(params[nom]));
+    }
+  }
+  return texte;
+}
+
+/* ---------- OUTILS D'ÉCRAN ---------- */
 
 function echapper(texte) {
   return String(texte).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -159,21 +250,107 @@ function euros(x) {
   return arrondir2(x).toFixed(2).replace('.', ',') + ' €';
 }
 
+function montrer(html) {
+  document.getElementById('ecran').innerHTML = html;
+}
+
+// L'horloge dit l'étape en cours ; après DELAI_CONNEXION_MS elle dit que ça ne vient pas.
+var minuterieHorloge = null;
+function horloge(texte) {
+  arreterHorloge();
+  montrer('<p class="horloge" id="horloge">' + echapper(texte) + '</p><p class="refus" id="lent"></p>');
+  minuterieHorloge = setTimeout(function () {
+    var el = document.getElementById('lent');
+    if (el) el.innerHTML = echapper(t('err_lent'));
+  }, DELAI_CONNEXION_MS);
+}
+function arreterHorloge() {
+  if (minuterieHorloge) clearTimeout(minuterieHorloge);
+  minuterieHorloge = null;
+}
+
+function refus(texte) {
+  arreterHorloge();
+  montrer('<p class="refus">' + echapper(texte) + '</p><p><button class="second" onclick="allerAccueil()">' + echapper(t('commun_retour')) + '</button></p>');
+}
+
+function allerAccueil() {
+  window.location.href = window.location.pathname;
+}
+
+function parametre(nom) {
+  var paires = window.location.search.replace(/^\?/, '').split('&');
+  var i, p;
+  for (i = 0; i < paires.length; i++) {
+    p = paires[i].split('=');
+    if (decodeURIComponent(p[0]) === nom) return decodeURIComponent(p[1] || '');
+  }
+  return null;
+}
+
+/* ---------- CHAISES : le numéro dit le groupe et le magasin ---------- */
+
+// Chaises 1 à 12 = groupe 1, 13 à 24 = groupe 2, etc.
+function groupeDeChaise(chaise) {
+  return Math.ceil(chaise / REGLAGES.joueursParGroupe);
+}
+function magasinDeChaise(chaise) {
+  return CATALOGUE[(chaise - 1) % REGLAGES.joueursParGroupe];
+}
+
+function codeValide(code) {
+  return /^[A-HJ-NP-Z2-9]{5}$/.test(code);
+}
+
+function nouveauCode() {
+  var octets = new Uint8Array(5);
+  var code = '';
+  var i;
+  window.crypto.getRandomValues(octets);
+  for (i = 0; i < 5; i++) code += ALPHABET_CODE.charAt(octets[i] % ALPHABET_CODE.length);
+  return code;
+}
+
+/* ---------- CONNEXION ---------- */
+
+// Connexion anonyme. Le même téléphone garde le même identifiant d'une visite à l'autre.
+function connecter(suite) {
+  horloge(t('commun_connexion'));
+  if (!base) {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    if (window.JEU_EMULATEUR) {
+      firebase.auth().useEmulator('http://127.0.0.1:9099');
+      firebase.database().useEmulator('127.0.0.1', 9000);
+    }
+    base = firebase.database();
+  }
+  firebase.auth().signInAnonymously().then(function (r) {
+    monUid = r.user.uid;
+    suite();
+  }).catch(function () {
+    refus(t('err_refuse'));
+  });
+}
+
+/* ---------- ACCUEIL ---------- */
+
 function afficherAccueil() {
   var v = verifierCatalogue(CATALOGUE);
   var html = '';
   var i, m;
-  html += '<h2>Contrôle du catalogue</h2>';
   if (v.problemes.length === 0) {
     html += '<p class="ok">' + v.examines + ' magasins examinés, aucun problème.</p>';
+    html += '<p><button onclick="afficherCreation()">' + echapper(t('accueil_regie')) + '</button></p>';
+    html += '<div class="carte"><b>' + echapper(t('accueil_joueur')) + '</b><br>';
+    html += '<label>' + echapper(t('accueil_code')) + '<br><input id="code" maxlength="5" autocapitalize="characters"></label><br>';
+    html += '<label>' + echapper(t('accueil_chaise')) + '<br><input id="chaise" type="number" min="1" inputmode="numeric"></label><br>';
+    html += '<button onclick="rejoindreDepuisAccueil()">' + echapper(t('accueil_rejoindre')) + '</button><p class="refus" id="erreur"></p></div>';
   } else {
-    html += '<p class="refus">' + v.examines + ' magasins examinés, ' + v.problemes.length + ' problème(s) : le jeu ne peut pas démarrer.</p><ul>';
+    html += '<p class="refus">' + v.examines + ' magasins examinés, ' + v.problemes.length + ' problème(s). ' + echapper(t('err_catalogue')) + '</p><ul>';
     for (i = 0; i < v.problemes.length; i++) html += '<li>' + echapper(v.problemes[i]) + '</li>';
     html += '</ul>';
   }
-  html += '<h2>Le bon</h2><p>Nom par défaut : <b class="yes">' + echapper(nomBon(null)) + '</b>. ';
-  html += 'Noms proposés à la régie : ' + echapper(NOMS_PROPOSES.join(', ')) + ', ou tout autre nom.</p>';
-  html += '<h2>Les 12 magasins</h2><table><tr><th>Chaise</th><th>Magasin</th><th>Articles (TTC)</th><th>TVA</th><th>Fournisseur</th></tr>';
+  html += '<h2>Les 12 magasins d\'un groupe</h2><table><tr><th>Chaise</th><th>Magasin</th><th>Articles (TTC)</th><th>TVA</th><th>Fournisseur</th></tr>';
   for (i = 0; i < CATALOGUE.length; i++) {
     m = CATALOGUE[i];
     html += '<tr><td>' + m.chaise + '</td><td>' + echapper(m.nom) + '</td><td>' +
@@ -182,11 +359,213 @@ function afficherAccueil() {
       Math.round(m.tva * 100) + ' %</td><td>' + echapper(m.fournisseur) + (m.regionSuivante ? ' (groupe suivant)' : '') + '</td></tr>';
   }
   html += '</table>';
-  html += '<p class="note">Étape 1 sur 9 : cette page montre seulement les réglages. La salle d\'attente (Firebase) arrive à l\'étape 2.</p>';
-  document.getElementById('ecran').innerHTML = html;
+  montrer(html);
 }
 
+function rejoindreDepuisAccueil() {
+  var code = document.getElementById('code').value.toUpperCase().replace(/\s/g, '');
+  var chaise = document.getElementById('chaise').value;
+  if (!codeValide(code)) { document.getElementById('erreur').innerHTML = echapper(t('err_code_format')); return; }
+  window.location.href = window.location.pathname + '?partie=' + code + (chaise ? '&chaise=' + encodeURIComponent(chaise) : '');
+}
+
+/* ---------- RÉGIE : CRÉATION ---------- */
+
+function afficherCreation() {
+  var html = '<h2>' + echapper(t('creation_titre')) + '</h2>';
+  var i;
+  html += '<label>' + echapper(t('creation_groupes')) + '<br><select id="nbGroupes" onchange="afficherNomsGroupes()">';
+  for (i = 1; i <= 8; i++) html += '<option value="' + i + '">' + i + '</option>';
+  html += '</select></label>';
+  html += '<datalist id="nomsProposes">';
+  for (i = 0; i < NOMS_PROPOSES.length; i++) html += '<option value="' + echapper(NOMS_PROPOSES[i]) + '">';
+  html += '</datalist><div id="nomsGroupes"></div>';
+  html += '<p class="note">' + echapper(t('creation_aide_nom', { liste: NOM_GENERIQUE + ', ' + NOMS_PROPOSES.join(', ') })) + '</p>';
+  html += '<button onclick="creerPartie()">' + echapper(t('creation_creer')) + '</button><p class="refus" id="erreur"></p>';
+  montrer(html);
+  afficherNomsGroupes();
+}
+
+function afficherNomsGroupes() {
+  var n = parseInt(document.getElementById('nbGroupes').value, 10);
+  var html = '';
+  var g, ancien;
+  for (g = 1; g <= n; g++) {
+    ancien = document.getElementById('nom' + g);
+    html += '<label>' + echapper(t('creation_nom', { g: g })) + '<br><input id="nom' + g + '" list="nomsProposes" maxlength="20" value="' +
+      echapper(ancien ? ancien.value : NOM_GENERIQUE) + '"></label><br>';
+  }
+  document.getElementById('nomsGroupes').innerHTML = html;
+}
+
+function creerPartie() {
+  var n = parseInt(document.getElementById('nbGroupes').value, 10);
+  var groupes = {};
+  var g, nom;
+  for (g = 1; g <= n; g++) {
+    nom = document.getElementById('nom' + g).value.replace(/^\s+|\s+$/g, '');
+    if (nom.length < 1 || nom.length > 20) { document.getElementById('erreur').innerHTML = echapper(t('err_nom_bon', { g: g })); return; }
+    groupes[String(g)] = { nomBon: nom };
+  }
+  connecter(function () { essayerCreer(n, groupes, 1); });
+}
+
+// Le code est tiré au hasard ; s'il existe déjà, la base refuse et l'on en tire un autre (5 essais).
+function essayerCreer(n, groupes, essai) {
+  var code = nouveauCode();
+  horloge(t('creation_en_cours'));
+  base.ref('parties/' + code).set({
+    regie: monUid, etat: 'attente', nbGroupes: n, cree: Date.now(), groupes: groupes
+  }).then(function () {
+    window.location.href = window.location.pathname + '?regie=' + code;
+  }).catch(function () {
+    if (essai < 5) essayerCreer(n, groupes, essai + 1);
+    else refus(t('err_refuse'));
+  });
+}
+
+/* ---------- RÉGIE : SALLE D'ATTENTE ---------- */
+
+function ouvrirRegie(code) {
+  if (!codeValide(code)) { refus(t('err_code_format')); return; }
+  connecter(function () {
+    horloge(t('commun_recherche', { code: code }));
+    base.ref('parties/' + code).on('value', function (snap) {
+      var p = snap.val();
+      arreterHorloge();
+      if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
+      if (p.regie !== monUid) { refus(t('err_pas_regie', { code: code })); return; }
+      afficherSalleRegie(code, p);
+    }, function () { refus(t('err_refuse')); });
+  });
+}
+
+function afficherSalleRegie(code, p) {
+  var total = p.nbGroupes * REGLAGES.joueursParGroupe;
+  var joueurs = p.joueurs || {};
+  var chaises = p.chaises || {};
+  var lien = window.location.origin + window.location.pathname + '?partie=' + code;
+  var inscrits = 0;
+  var html = '';
+  var g, c, uid, j;
+  for (uid in joueurs) { if (Object.prototype.hasOwnProperty.call(joueurs, uid)) inscrits++; }
+  html += '<h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>';
+  html += '<p>' + echapper(t('salle_regie_lien')) + '<br><b>' + echapper(lien) + '&amp;chaise=N</b></p>';
+  html += '<p class="ok">' + echapper(t('salle_regie_compte', { n: inscrits, total: total })) + '</p>';
+  for (g = 1; g <= p.nbGroupes; g++) {
+    html += '<div class="carte"><b>' + echapper(t('commun_groupe', { g: g })) + '</b> · ' + echapper(t('commun_bon')) + ' <b class="yes">' + echapper(nomBon(p.groupes && p.groupes[g])) + '</b><table>';
+    for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) {
+      uid = chaises[c];
+      j = uid ? joueurs[uid] : null;
+      html += '<tr><td>' + c + '</td><td>' + echapper(magasinDeChaise(c).nom) + '</td><td>';
+      if (uid) {
+        html += echapper(j ? j.prenom : '…') + ' <button class="petit second" onclick="libererChaise(\'' + code + '\',' + c + ',\'' + echapper(uid) + '\')">' + echapper(t('salle_regie_liberer')) + '</button>';
+      } else {
+        html += '<span class="note">' + echapper(t('commun_libre')) + '</span>';
+      }
+      html += '</td></tr>';
+    }
+    html += '</table></div>';
+  }
+  html += '<p class="note">' + echapper(t('salle_regie_suite')) + '</p>';
+  montrer(html);
+}
+
+function libererChaise(code, chaise, uid) {
+  var maj = {};
+  maj['chaises/' + chaise] = null;
+  maj['joueurs/' + uid] = null;
+  base.ref('parties/' + code).update(maj).catch(function () { refus(t('err_refuse')); });
+}
+
+/* ---------- JOUEUR ---------- */
+
+function ouvrirJoueur(code, chaiseTexte) {
+  if (!codeValide(code)) { refus(t('err_code_format')); return; }
+  connecter(function () {
+    horloge(t('commun_recherche', { code: code }));
+    base.ref('parties/' + code).once('value').then(function (snap) {
+      var p = snap.val();
+      var chaise = parseInt(chaiseTexte, 10);
+      var max, occupant, moi;
+      arreterHorloge();
+      if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
+      max = p.nbGroupes * REGLAGES.joueursParGroupe;
+      moi = p.joueurs && p.joueurs[monUid];
+      if (!chaiseTexte && moi) chaise = moi.chaise;
+      if (!(chaise >= 1 && chaise <= max && String(chaise) === String(chaiseTexte || chaise))) {
+        refus(t('err_chaise_invalide', { chaise: chaiseTexte || '?', max: max })); return;
+      }
+      occupant = p.chaises && p.chaises[chaise];
+      if (occupant && occupant !== monUid) {
+        refus(t('err_chaise_prise', { chaise: chaise, prenom: (p.joueurs && p.joueurs[occupant]) ? p.joueurs[occupant].prenom : '?' }));
+        return;
+      }
+      if (occupant === monUid && moi && moi.chaise === chaise) { suivreSalleJoueur(code, monUid); return; }
+      afficherPrenom(code, chaise, moi);
+    }).catch(function () { refus(t('err_refuse')); });
+  });
+}
+
+function afficherPrenom(code, chaise, moi) {
+  var m = magasinDeChaise(chaise);
+  var html = '<h2>' + echapper(t('joueur_chaise', { chaise: chaise, magasin: m.nom })) + '</h2>';
+  html += '<label>' + echapper(t('joueur_prenom')) + '<br><input id="prenom" maxlength="20" value="' + echapper(moi ? moi.prenom : '') + '"></label><br>';
+  html += '<button onclick="inscrire(\'' + code + '\',' + chaise + ')">' + echapper(t('joueur_entrer')) + '</button><p class="refus" id="erreur"></p>';
+  montrer(html);
+}
+
+// Réserve la chaise et écrit la fiche en un seul geste ; libère l'ancienne chaise s'il en avait une.
+function inscrire(code, chaise) {
+  var prenom = document.getElementById('prenom').value.replace(/^\s+|\s+$/g, '');
+  var maj = {};
+  if (prenom.length < 1 || prenom.length > 20) { document.getElementById('erreur').innerHTML = echapper(t('err_prenom_vide')); return; }
+  horloge(t('joueur_inscription', { chaise: chaise }));
+  base.ref('parties/' + code + '/joueurs/' + monUid + '/chaise').once('value').then(function (snap) {
+    var ancienne = snap.val();
+    if (ancienne && ancienne !== chaise) maj['chaises/' + ancienne] = null;
+    maj['chaises/' + chaise] = monUid;
+    maj['joueurs/' + monUid] = { chaise: chaise, prenom: prenom };
+    return base.ref('parties/' + code).update(maj);
+  }).then(function () {
+    suivreSalleJoueur(code, monUid);
+  }).catch(function () {
+    // Refus le plus probable : quelqu'un a pris la chaise entre-temps. On relit pour le dire.
+    ouvrirJoueur(code, String(chaise));
+  });
+}
+
+function suivreSalleJoueur(code, uid) {
+  base.ref('parties/' + code).on('value', function (snap) {
+    var p = snap.val();
+    var moi, g, html, c, autre, j;
+    arreterHorloge();
+    if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
+    moi = p.joueurs && p.joueurs[uid];
+    if (!moi) { base.ref('parties/' + code).off(); ouvrirJoueur(code, parametre('chaise')); return; }
+    g = groupeDeChaise(moi.chaise);
+    html = '<h2>' + echapper(t('joueur_bienvenue', { prenom: moi.prenom })) + '</h2>';
+    html += '<p>' + echapper(t('joueur_place', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
+    html += '<p class="ok">' + echapper(t('joueur_attente')) + '</p>';
+    html += '<h2>' + echapper(t('joueur_groupe')) + '</h2><table>';
+    for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) {
+      autre = p.chaises && p.chaises[c];
+      j = autre && p.joueurs ? p.joueurs[autre] : null;
+      html += '<tr><td>' + c + '</td><td>' + echapper(magasinDeChaise(c).nom) + '</td><td>' + (j ? echapper(j.prenom) : '<span class="note">' + echapper(t('commun_libre')) + '</span>') + '</td></tr>';
+    }
+    html += '</table>';
+    montrer(html);
+  }, function () { refus(t('err_refuse')); });
+}
+
+/* ---------- DÉMARRAGE ---------- */
+
 function demarrer() {
+  var regie = parametre('regie');
+  var partie = parametre('partie');
+  if (verifierCatalogue(CATALOGUE).problemes.length > 0) { afficherAccueil(); return; }
+  if (regie) { ouvrirRegie(regie.toUpperCase()); return; }
+  if (partie) { ouvrirJoueur(partie.toUpperCase(), parametre('chaise')); return; }
   afficherAccueil();
 }
 
