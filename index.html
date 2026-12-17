@@ -1,0 +1,196 @@
+<!-- V3(1) TEST · L'Espoyr par le jeu · squelette (étape 1 sur 9) -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'Espoyr par le jeu · V3(1) TEST</title>
+<style>
+body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
+header { padding: 16px; border-bottom: 1px solid #dde3e9; }
+h1 { margin: 0; font-size: 26px; }
+.sous-titre { margin: 4px 0 0; color: #4a5662; font-size: 14px; }
+main { padding: 16px; max-width: 760px; }
+h2 { font-size: 18px; margin: 20px 0 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #dde3e9; vertical-align: top; }
+.yes { color: #1d4ed8; }
+.ok { color: #0f766e; font-weight: 600; }
+.refus { color: #b91c1c; font-weight: 600; }
+.note { font-size: 13px; color: #4a5662; }
+</style>
+</head>
+<body>
+<header>
+<h1>L'Espoyr par le jeu</h1>
+<p class="sous-titre">Jeu pédagogique · V3(1) TEST</p>
+</header>
+<main id="ecran"></main>
+<script>
+/* ==========================================================================
+   MODULE : jeu (index.html)          VERSION : 1.0.0          BUILD : V3(1) TEST
+   MODIFIE : rien (fichier neuf)
+   DÉCIDE : les réglages, le nom générique « Yes » et le catalogue des 12 magasins
+            vivent en tête de ce fichier, à un seul endroit.
+   AUTRE OPTION : un fichier de réglages séparé (écarté : un seul fichier à déposer).
+   CE QUE ÇA COÛTE : changer un réglage demande de redéposer index.html.
+
+   ORGANIGRAMME
+   - Entrée : demarrer() au chargement de la page.
+   - États : accueil (seul écran de cette étape).
+   - Sortie : aucune encore (la salle d'attente viendra à l'étape 2).
+   - Lecture seule : nomBon, arrondir2, arrondirYes, tvaDansPrix, verifierCatalogue.
+   - Ce qui ne mène nulle part : rien.
+
+   COMPATIBILITÉ : var uniquement, boucles classiques, pas de .at(), replaceAll,
+   structuredClone, ni regex lookbehind (Safari / iPhone).
+   ========================================================================== */
+
+var BUILD = 'V3(1) TEST';
+
+/* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
+var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
+var NOMS_PROPOSES = ['Espoyr', 'Blé', 'Galine'];  // la régie peut en ajouter ou taper un autre nom
+var REGLAGES = {
+  joueursParGroupe: 12,      // les robots complètent jusqu'à 12
+  tours: 20,
+  eurosDepart: 300,          // euros par participant
+  creationParInscrit: 30,    // Yes créés dans le pot commun à chaque inscription (humain ou robot)
+  fondsMagasin: 15,          // Yes pris dans le pot pour chaque magasin
+  primeRendu: 0.10,          // prime au client sur la monnaie rendue en Yes
+  coefProjet: 10,            // le projet reçoit 10 × la prime, pris dans le pot
+  objectifProjet: 130,       // Yes
+  reapproParInscrit: 10,     // Yes créés dans le pot, par inscrit…
+  reapproTousLes: 10,        // …tous les 10 tours
+  plafondRenduYes: 10,       // monnaie rendue en Yes : 10 au plus par achat
+  plafondClientYes: 1.00,    // un client peut payer jusqu'à 100 % en Yes (la TVA se paie en euros)
+  plafondCommercantYes: 0.50,// entre commerçants (réassort) : 50 % en Yes au plus
+  ventesAvantReassort: 3,
+  objetsMax: 2,              // 1 ou 2 objets par achat…
+  objetEnPlusParYes: 20,     // …+1 objet par tranche de 20 Yes dans l'activité (4 au plus)
+  objetsMaxRiche: 4,
+  orientationSeuil: 2,       // au-delà de 2 × la moyenne du groupe : orientation vers un commerce qui manque
+  alerteToursSansDepense: 3, // alerte : Yes gardés sans dépense pendant 3 tours
+  partVacances: 0.10         // part des achats faits dans une autre région (s'il y en a)
+};
+
+/* ---------- CATALOGUE : 12 magasins, prix TTC en euros, TVA belge ----------
+   cout = part du prix de vente payée au fournisseur lors du réassort.
+   regionSuivante = s'il y a plusieurs groupes, le fournisseur est dans le groupe suivant. */
+var CATALOGUE = [
+  { chaise: 1,  nom: 'Ferme',                     tva: 0.06, cout: 0.30, fournisseur: 'Quincaillerie',
+    articles: [{ nom: 'Panier de légumes moches', prix: 12 }, { nom: 'Œufs de poules qui chantent', prix: 4 }] },
+  { chaise: 2,  nom: 'Boulangerie',               tva: 0.06, cout: 0.33, fournisseur: 'Grossiste alimentaire',
+    articles: [{ nom: 'Pain en forme de vélo', prix: 5 }, { nom: 'Croissant au boudin', prix: 3 }] },
+  { chaise: 3,  nom: 'Restaurant',                tva: 0.12, cout: 0.29, fournisseur: 'Ferme',
+    articles: [{ nom: 'Menu du chef distrait', prix: 18 }, { nom: 'Soupe du jour d\'hier', prix: 7 }] },
+  { chaise: 4,  nom: 'Fleuriste',                 tva: 0.06, cout: 0.40, fournisseur: 'Ferme',
+    articles: [{ nom: 'Bouquet pour s\'excuser', prix: 25 }, { nom: 'Cactus de compagnie', prix: 9 }] },
+  { chaise: 5,  nom: 'Coiffeur',                  tva: 0.21, cout: 0.15, fournisseur: 'Grossiste non alimentaire',
+    articles: [{ nom: 'Coupe de moustache', prix: 15 }, { nom: 'Brushing pour perruque', prix: 22 }] },
+  { chaise: 6,  nom: 'Peintre décorateur',        tva: 0.21, cout: 0.25, fournisseur: 'Quincaillerie',
+    articles: [{ nom: 'Porte repeinte en vert pomme', prix: 40 }, { nom: 'Conseil couleur par téléphone', prix: 20 }] },
+  { chaise: 7,  nom: 'Garage pneus',              tva: 0.21, cout: 0.74, fournisseur: 'Grossiste non alimentaire',
+    articles: [{ nom: 'Pneu pour brouette', prix: 35 }, { nom: 'Gonflage de ballon', prix: 2 }] },
+  { chaise: 8,  nom: 'Tatoueur',                  tva: 0.21, cout: 0.10, fournisseur: 'Grossiste non alimentaire',
+    articles: [{ nom: 'Tatouage temporaire de licorne', prix: 10 }, { nom: 'Petit cœur à la cheville', prix: 60 }] },
+  { chaise: 9,  nom: 'Quincaillerie',             tva: 0.21, cout: 0.71, fournisseur: 'Grossiste non alimentaire',
+    articles: [{ nom: 'Clou de remplacement', prix: 1 }, { nom: 'Échelle de trois marches', prix: 45 }] },
+  { chaise: 10, nom: 'Brasserie',                 tva: 0.21, cout: 0.33, fournisseur: 'Ferme',
+    articles: [{ nom: 'Bière de la vallée', prix: 3 }, { nom: 'Bac de 24 bières', prix: 40 }] },
+  { chaise: 11, nom: 'Grossiste alimentaire',     tva: 0.06, cout: 0.89, fournisseur: 'Ferme', regionSuivante: true,
+    articles: [{ nom: 'Sac de farine de 25 kg', prix: 20 }, { nom: 'Caisse de 100 croquettes', prix: 40 }] },
+  { chaise: 12, nom: 'Grossiste non alimentaire', tva: 0.21, cout: 0.89, fournisseur: 'Peintre décorateur', regionSuivante: true,
+    articles: [{ nom: 'Bidon de shampoing de 5 litres', prix: 30 }, { nom: 'Lot de chambres à air', prix: 25 }] }
+];
+
+/* ---------- OUTILS (lecture seule) ---------- */
+
+// Euros : arrondi au centime le plus proche.
+function arrondir2(x) {
+  return Math.round(x * 100 + 1e-9) / 100;
+}
+
+// Yes : arrondi au centime VERS LE BAS (décision du 15 déc. : 0,286 → 0,28).
+function arrondirYes(x) {
+  return Math.floor(x * 100 + 1e-7) / 100;
+}
+
+// Le nom du bon d'un groupe : celui fixé par la régie, sinon le nom générique.
+function nomBon(groupe) {
+  if (groupe && typeof groupe.nomBon === 'string' && groupe.nomBon.length > 0) return groupe.nomBon;
+  return NOM_GENERIQUE;
+}
+
+// TVA comprise dans un prix TTC.
+function tvaDansPrix(prixTTC, taux) {
+  return arrondir2(prixTTC * taux / (1 + taux));
+}
+
+// Contrôle du catalogue. Rend { examines, problemes[] }.
+// Mieux vaut refuser que se tromper : un catalogue avec un problème ne lance pas le jeu.
+function verifierCatalogue(catalogue) {
+  var problemes = [];
+  var noms = {};
+  var i, j, m;
+  if (!catalogue || !catalogue.length) return { examines: 0, problemes: ['catalogue vide'] };
+  for (i = 0; i < catalogue.length; i++) noms[catalogue[i].nom] = true;
+  for (i = 0; i < catalogue.length; i++) {
+    m = catalogue[i];
+    if (!noms[m.fournisseur]) problemes.push(m.nom + ' : fournisseur inconnu (' + m.fournisseur + ')');
+    if (m.fournisseur === m.nom) problemes.push(m.nom + ' : se fournit chez lui-même');
+    if (!(m.tva >= 0 && m.tva < 1)) problemes.push(m.nom + ' : taux de TVA invalide');
+    if (!(m.cout > 0 && m.cout < 1)) problemes.push(m.nom + ' : coût d\'achat invalide');
+    if (!m.articles || m.articles.length === 0) problemes.push(m.nom + ' : aucun article');
+    for (j = 0; m.articles && j < m.articles.length; j++) {
+      if (!(m.articles[j].prix > 0)) problemes.push(m.nom + ' : prix invalide pour ' + m.articles[j].nom);
+    }
+  }
+  return { examines: catalogue.length, problemes: problemes };
+}
+
+/* ---------- ÉCRAN D'ACCUEIL (étape 1 : il montre seulement ce qui est réglé) ---------- */
+
+function echapper(texte) {
+  return String(texte).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function euros(x) {
+  return arrondir2(x).toFixed(2).replace('.', ',') + ' €';
+}
+
+function afficherAccueil() {
+  var v = verifierCatalogue(CATALOGUE);
+  var html = '';
+  var i, m;
+  html += '<h2>Contrôle du catalogue</h2>';
+  if (v.problemes.length === 0) {
+    html += '<p class="ok">' + v.examines + ' magasins examinés, aucun problème.</p>';
+  } else {
+    html += '<p class="refus">' + v.examines + ' magasins examinés, ' + v.problemes.length + ' problème(s) : le jeu ne peut pas démarrer.</p><ul>';
+    for (i = 0; i < v.problemes.length; i++) html += '<li>' + echapper(v.problemes[i]) + '</li>';
+    html += '</ul>';
+  }
+  html += '<h2>Le bon</h2><p>Nom par défaut : <b class="yes">' + echapper(nomBon(null)) + '</b>. ';
+  html += 'Noms proposés à la régie : ' + echapper(NOMS_PROPOSES.join(', ')) + ', ou tout autre nom.</p>';
+  html += '<h2>Les 12 magasins</h2><table><tr><th>Chaise</th><th>Magasin</th><th>Articles (TTC)</th><th>TVA</th><th>Fournisseur</th></tr>';
+  for (i = 0; i < CATALOGUE.length; i++) {
+    m = CATALOGUE[i];
+    html += '<tr><td>' + m.chaise + '</td><td>' + echapper(m.nom) + '</td><td>' +
+      echapper(m.articles[0].nom) + ' : ' + euros(m.articles[0].prix) + ' (TVA ' + euros(tvaDansPrix(m.articles[0].prix, m.tva)) + ')<br>' +
+      echapper(m.articles[1].nom) + ' : ' + euros(m.articles[1].prix) + ' (TVA ' + euros(tvaDansPrix(m.articles[1].prix, m.tva)) + ')</td><td>' +
+      Math.round(m.tva * 100) + ' %</td><td>' + echapper(m.fournisseur) + (m.regionSuivante ? ' (groupe suivant)' : '') + '</td></tr>';
+  }
+  html += '</table>';
+  html += '<p class="note">Étape 1 sur 9 : cette page montre seulement les réglages. La salle d\'attente (Firebase) arrive à l\'étape 2.</p>';
+  document.getElementById('ecran').innerHTML = html;
+}
+
+function demarrer() {
+  afficherAccueil();
+}
+
+demarrer();
+</script>
+</body>
+</html>
