@@ -1,10 +1,10 @@
-<!-- V3(11) TEST · L'Espoyr par le jeu · vote du projet, comptes à la régie, tiers gardé au magasin, goutte et seau du projet -->
+<!-- V3(12) TEST · L'Espoyr par le jeu · réassort entre magasins, avec livraison et facture -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(11) TEST</title>
+<title>L'Espoyr par le jeu · V3(12) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -55,16 +55,18 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(11) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(12) TEST</p>
 </header>
 <div id="scene"></div>
 <main id="ecran"></main>
 <script>
 /* ==========================================================================
-   MODULE : journal                   VERSION : 1.2.0          NIVEAU : 0
-   MODIFIE : journal 1.1.0 -> 1.2.0 (deux comptes par chaise : la personne « chaise:N »
+   MODULE : journal                   VERSION : 1.3.0          NIVEAU : 0
+   MODIFIE : journal 1.2.0 -> 1.3.0 (motif « reassort » : un magasin rachète sa marchandise
+             à son fournisseur ; décision de Didier, 18 déc. 15:25)
+   (1.2.0 : journal 1.1.0 -> 1.2.0 (deux comptes par chaise : la personne « chaise:N »
              et son magasin « magasin:N » ; motifs « caisse_magasin » et « transfert » ;
-             ecrituresDeDepart exige le réglage caisseMagasin ; décisions de Didier, 18 déc.)
+             ecrituresDeDepart exige le réglage caisseMagasin ; décisions de Didier, 18 déc.))
    (1.1.0 : ajoute le motif « achat »)
    DÉCIDE : chaque mouvement d'euros ou de Yes est une écriture en partie double ;
             les soldes se CALCULENT depuis le journal, ils ne sont jamais rangés.
@@ -89,7 +91,7 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
    - Une création de monnaie porte son motif.
    ========================================================================== */
 
-var JOURNAL_VERSION = '1.2.0';
+var JOURNAL_VERSION = '1.3.0';
 var INSTRUMENTS = { EUR: true, YES: true };
 
 // Comptes qui ont le droit d'être négatifs : ils représentent ce que le jeu crée.
@@ -105,7 +107,8 @@ var MOTIFS = {
   fonds_magasin: 'Fonds de départ d\'un magasin, pris dans le pot commun',
   caisse_magasin: 'Euros de départ dans la caisse d\'un magasin (100 € créés pour le jeu, ce ne sont pas de vrais euros)',
   achat: 'Achat d\'un client chez un magasin : paiement, monnaie rendue, prime et part du projet',
-  transfert: 'Le propriétaire d\'un magasin prend des euros ou des Yes de son magasin pour son compte personnel (ses revenus) ; rien n\'est créé'
+  transfert: 'Le propriétaire d\'un magasin prend des euros ou des Yes de son magasin pour son compte personnel (ses revenus) ; rien n\'est créé',
+  reassort: 'Réassort : après quelques ventes, un magasin rachète sa marchandise à son fournisseur, un autre magasin du jeu ; il paie en euros et en Yes ; rien n\'est créé'
 };
 
 function nouveauJournal() {
@@ -575,9 +578,117 @@ function choisirProjet(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.7.0          BUILD : V3(11) TEST
-   NIVEAU : 1 (emploie les modules journal, achat et vote, niveau 0, chargés plus haut)
-   MODIFIE : jeu 1.6.0 -> 1.7.0 (décisions de Didier, 18 déc. 11:20-14:50, essai 5BXJD) :
+   MODULE : reassort                  VERSION : 1.0.0          NIVEAU : 1
+   MODIFIE : rien (module nouveau, décision de Didier du 18 déc. 2026, 15:25 : réassort
+             avec livraison et facture)
+   DÉCIDE : après chaque série de ventesAvant ventes, un magasin rachète sa marchandise
+            chez son fournisseur du catalogue ; il paie cout × le prix de ces ventes
+            (1 centime au moins), en Yes jusqu'à plafondYes du montant, le reste en
+            euros ; il garde toujours sa part (un tiers) de chaque solde. Un réassort
+            compte comme une vente pour le fournisseur.
+   AUTRE OPTION : un réassort après chaque vente (une écriture par vente, des factures
+            minuscules) ; ou laisser le commerçant décider (un geste de plus).
+   CE QUE ÇA COÛTE : un magasin qui n'a pas assez d'euros à dépenser attend : son
+            réassort ne se fait pas tant que ses euros ne suffisent pas.
+
+   ORGANIGRAMME
+   - Entrées : fournisseurDe(e), ventesDuMagasin(e), reassortDu(e), calculerReassort(e).
+   - États : aucun (fonctions sans mémoire). Ce qui est dû se déduit des ventes et des
+     réassorts déjà écrits, à chaque fois.
+   - Sorties : fournisseurDe rend un numéro de chaise ; ventesDuMagasin rend la liste
+     ordonnée [{ tour, sorte, chaise, prix }] ; reassortDu rend { numero, montant } ou null ;
+     calculerReassort rend { ok: true, lignes, euros, yes } ou { ok: false, code, detail, dispo }.
+   - Lecture seule : tout le module. Il requiert achat (niveau 0) : prenableDuMagasin,
+     partGardeeValide, entierPositif.
+   - Ce qui ne mène nulle part : rien.
+
+   RÈGLES
+   - Les ventes d'un magasin se rangent par tour, puis les réassorts (écrits au début
+     du tour) avant les achats, puis par chaise : l'ordre ne change jamais quand une
+     vente s'ajoute, car toute vente nouvelle a un tour au moins égal au dernier.
+   - Le réassort n° k porte sur les ventes (k−1)·n + 1 à k·n, n = ventesAvant.
+   - Un grossiste (regionSuivante) se fournit dans le groupe suivant s'il y a plusieurs
+     groupes ; avec un seul groupe, dans le sien.
+   ========================================================================== */
+
+var REASSORT_VERSION = '1.0.0';
+
+// e : { chaise, nbGroupes, joueursParGroupe, catalogue } (tout obligatoire).
+function fournisseurDe(e) {
+  var jpg, g, pos, m, i, g2;
+  if (!e || !(e.chaise >= 1) || !(e.nbGroupes >= 1) || !(e.joueursParGroupe >= 1) || !e.catalogue) throw new Error('fournisseurDe : paramètres manquants');
+  jpg = e.joueursParGroupe;
+  g = Math.ceil(e.chaise / jpg);
+  m = e.catalogue[(e.chaise - 1) % jpg];
+  pos = 0;
+  for (i = 0; i < e.catalogue.length; i++) if (e.catalogue[i].nom === m.fournisseur) pos = i + 1;
+  if (pos === 0) throw new Error('fournisseurDe : fournisseur inconnu au catalogue : ' + m.fournisseur);
+  g2 = (m.regionSuivante && e.nbGroupes > 1) ? (g % e.nbGroupes) + 1 : g;
+  return (g2 - 1) * jpg + pos;
+}
+
+// Les ventes du magasin (numéro de chaise) : ses achats encaissés et les réassorts qu'il a livrés.
+// e : { magasin, achats: [{ tour, acheteur, vendeur, prix }], reassorts: [{ tour, client, fournisseur, montant }] }.
+function ventesDuMagasin(e) {
+  var l = [], i;
+  if (!e || !(e.magasin >= 1) || !e.achats || !e.reassorts) throw new Error('ventesDuMagasin : paramètres manquants');
+  for (i = 0; i < e.achats.length; i++) if (e.achats[i].vendeur === e.magasin) l.push({ tour: e.achats[i].tour, sorte: 1, chaise: e.achats[i].acheteur, prix: e.achats[i].prix });
+  for (i = 0; i < e.reassorts.length; i++) if (e.reassorts[i].fournisseur === e.magasin) l.push({ tour: e.reassorts[i].tour, sorte: 0, chaise: e.reassorts[i].client, prix: e.reassorts[i].montant });
+  l.sort(function (a, b) { return a.tour - b.tour || a.sorte - b.sorte || a.chaise - b.chaise; });
+  return l;
+}
+
+// Le réassort que le magasin doit maintenant, ou null.
+// e : { ventes (liste de ventesDuMagasin), nbFaits, ventesAvant, cout } (tout obligatoire).
+function reassortDu(e) {
+  var debut, fin, somme = 0, i;
+  if (!e || !e.ventes || !entierPositif(e.nbFaits) || !(e.ventesAvant >= 1) || !(e.cout > 0 && e.cout < 1)) throw new Error('reassortDu : paramètres manquants');
+  debut = e.nbFaits * e.ventesAvant;
+  fin = debut + e.ventesAvant;
+  if (e.ventes.length < fin) return null;
+  for (i = debut; i < fin; i++) {
+    if (!entierPositif(e.ventes[i].prix)) throw new Error('reassortDu : prix de vente illisible');
+    somme += e.ventes[i].prix;
+  }
+  return { numero: e.nbFaits + 1, montant: Math.max(1, Math.round(somme * e.cout)) };
+}
+
+// Le paiement d'un réassort, du magasin client au magasin fournisseur.
+// e : { client, fournisseur (comptes), montant, soldeClientEur, soldeClientYes, partGardee, plafondYes } (tout obligatoire).
+function calculerReassort(e) {
+  var yes, euros, dispo, lignes = [];
+  if (!e || typeof e.client !== 'string' || typeof e.fournisseur !== 'string' || e.client === e.fournisseur || !(e.montant >= 1) || !entierPositif(e.montant) ||
+      !entierPositif(e.soldeClientEur) || !entierPositif(e.soldeClientYes) || !partGardeeValide(e.partGardee) || !(e.plafondYes >= 0 && e.plafondYes <= 1)) {
+    throw new Error('calculerReassort : paramètres manquants');
+  }
+  yes = Math.min(Math.floor(e.montant * e.plafondYes + 1e-7), prenableDuMagasin(e.soldeClientYes, e.partGardee));
+  euros = e.montant - yes;
+  dispo = prenableDuMagasin(e.soldeClientEur, e.partGardee);
+  if (euros > dispo) return { ok: false, code: 'reassort_manque_euros', detail: euros, dispo: dispo, yes: yes };
+  if (euros > 0) { lignes.push({ compte: e.client, instrument: 'EUR', centimes: -euros }); lignes.push({ compte: e.fournisseur, instrument: 'EUR', centimes: euros }); }
+  if (yes > 0) { lignes.push({ compte: e.client, instrument: 'YES', centimes: -yes }); lignes.push({ compte: e.fournisseur, instrument: 'YES', centimes: yes }); }
+  return { ok: true, lignes: lignes, euros: euros, yes: yes };
+}
+</script>
+<script>
+/* ==========================================================================
+   MODULE : jeu (index.html)          VERSION : 1.8.0          BUILD : V3(12) TEST
+   NIVEAU : 2 (emploie journal, achat et vote, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.7.0 -> 1.8.0 (décision de Didier, 18 déc. 15:25 : réassort, avec livraison
+             et facture ; journal 1.3.0, module reassort 1.0.0 nouveau) :
+             · au début de chaque tour, la régie écrit les réassorts dus (un au plus par
+               magasin), puis les transferts des robots ; tout est automatique ;
+             · le commerçant lit sa facture, le fournisseur lit « Livraison faite » ;
+             · un réassort qui ne peut pas se payer attend, et le commerçant comme la
+               régie lisent pourquoi ; la régie voit les réassorts du tour et un bilan ;
+             · (16:55, choix de Didier) un robot ne prend rien dans son magasin tant qu'il
+               doit un réassort : sans cela, les grossistes robots attendaient à la fin.
+     DÉCIDE (1.8.0) : l'identifiant d'un réassort dit le magasin, son numéro et le tour
+               (reassort:C:K:tT) ; ce qui est dû se déduit du journal, rien n'est rangé à côté.
+     AUTRE OPTION : compter les ventes dans un chemin à part de la base.
+     CE QUE ÇA COÛTE : chaque écran relit tout le journal pour savoir ce qui est dû ;
+               les règles de la base n'ont pas à changer (le journal accepte déjà ce motif).
+   (1.7.0 : jeu 1.6.0 -> 1.7.0 (décisions de Didier, 18 déc. 11:20-14:50, essai 5BXJD) :
              · l'acheteur lit que le commerçant a accepté sa proposition (en attente et
                sur le ticket ; un robot « accepte toujours ») ;
              · magasin à court de Yes pour la monnaie : l'aperçu le dit avec le nom du
@@ -589,7 +700,7 @@ function choisirProjet(e) {
                magasin, le pot, le projet, et un total comparé à ce qui a été créé.
      DÉCIDE (1.7.0) : rien de neuf dans la base : les règles de V3(10) restent valables.
      AUTRE OPTION : vérifier aussi le tiers dans les règles (elles ne connaissent pas les soldes).
-     CE QUE ÇA COÛTE : la règle du tiers n'est tenue que par la régie, qui seule écrit le journal.
+     CE QUE ÇA COÛTE : la règle du tiers n'est tenue que par la régie, qui seule écrit le journal.)
    (1.6.0 : décision de Didier, 18 déc. 10:34-10:39 :
              · UN projet par groupe, choisi par un vote des joueurs dans la salle
                d'attente (module vote 1.0.0) ; réglages de la régie à la création :
@@ -670,7 +781,7 @@ function choisirProjet(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(11) TEST';
+var BUILD = 'V3(12) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -822,6 +933,15 @@ var CLES = {
   regie_etat_paiement: 'paiement reçu, j\'écris',
   regie_etat_refuse: 'paiement refusé, l\'acheteur corrige',
   regie_etat_fait: 'fait',
+  reassort_facture_titre: '📦 Facture de réassort',
+  reassort_facture: 'Ton magasin a fait {n} ventes : il a racheté de quoi les refaire chez {fournisseur} (chaise {chaise}), qui t\'a livré. Ton magasin a payé {montant} : {euros} et {yes}.',
+  reassort_livraison: '🚚 Livraison faite à {client} (chaise {chaise}) : ton magasin reçoit {euros} et {yes}. Cela compte comme une vente.',
+  reassort_attente: '⏳ Ton magasin doit racheter sa marchandise chez {fournisseur} (chaise {chaise}) : {montant}, dont {euros} en euros. Pour l\'instant, il ne peut dépenser que {dispo} (il garde toujours un tiers de ce qu\'il a). Le réassort se fera au début d\'un prochain tour, dès que ses euros suffiront : tu n\'as rien à faire.',
+  regie_reassorts_titre: 'Réassorts : après {n} ventes, un magasin rachète sa marchandise à son fournisseur',
+  regie_reassort_fait: '📦 {client} (chaise {c}) a racheté chez {fournisseur} (chaise {f}) : {montant} ({euros} + {yes})',
+  regie_reassort_attente: '⏳ {client} (chaise {c}) doit racheter chez {fournisseur} (chaise {f}) : {montant}, dont {euros} en euros, mais il ne peut en dépenser que {dispo}. Il attend.',
+  regie_reassorts_bilan: '{faits} réassort(s) écrit(s) depuis le début, {attente} en attente ({n} magasins examinés).',
+  regie_reassorts_illisibles: '⚠ {n} achat(s) du journal sans course ou sans prix : leurs ventes ne comptent pas pour le réassort.',
   regie_compte_achats: '{faits} achat(s) faits sur {attendus}. Les robots paient tout seuls dès que leur prix est dit.',
   regie_etat_robot_sans_argent: 'pas d\'achat ce tour : ce robot n\'a plus assez d\'euros pour ce prix',
   regie_etat_robot_refuse: 'le robot n\'a pas assez pour ce prix : le vendeur peut le baisser',
@@ -1518,6 +1638,50 @@ function idAchat(tour, chaise) {
   return 'achat:' + tour + ':' + chaise;
 }
 
+/* ---------- RÉASSORT : ce qui est fait et ce qui est dû (lecture seule) ----------
+   Tout se déduit du journal : les achats (avec leur course et leur prix) et les réassorts
+   déjà écrits (identifiant reassort:C:K:tT = magasin C, K-ième réassort, écrit au tour T). */
+function donneesReassort(p) {
+  var achats = [], reassorts = [], illisibles = 0, id, parts, co, prix, l, i, r;
+  for (id in (p.journal || {})) {
+    if (!Object.prototype.hasOwnProperty.call(p.journal, id)) continue;
+    parts = id.split(':');
+    if (parts[0] === 'achat') {
+      co = p.courses && p.courses[parts[1]] && p.courses[parts[1]][parts[2]];
+      prix = p.prix && p.prix[parts[1]] && p.prix[parts[1]][parts[2]];
+      if (co && typeof prix === 'number') achats.push({ tour: parseInt(parts[1], 10), acheteur: parseInt(parts[2], 10), vendeur: co.vendeur, prix: prix });
+      else illisibles++;
+    } else if (parts[0] === 'reassort') {
+      r = { id: id, client: parseInt(parts[1], 10), numero: parseInt(parts[2], 10), tour: parseInt(parts[3].replace('t', ''), 10), fournisseur: 0, montant: 0, euros: 0, yes: 0 };
+      l = p.journal[id].lignes || [];
+      for (i = 0; i < l.length; i++) {
+        if (l[i].centimes > 0) {
+          r.fournisseur = parseInt(l[i].compte.split(':')[1], 10);
+          r.montant += l[i].centimes;
+          if (l[i].instrument === 'EUR') r.euros += l[i].centimes; else r.yes += l[i].centimes;
+        }
+      }
+      reassorts.push(r);
+    }
+  }
+  return { achats: achats, reassorts: reassorts, illisibles: illisibles };
+}
+
+// Le réassort que le magasin c doit maintenant, et ce qu'en dirait le calcul avec les soldes s.
+// Rend null, ou { numero, montant, fournisseur, calc }.
+function reassortDuMagasin(p, d, c, s) {
+  var nbFaits = 0, i, du, f;
+  for (i = 0; i < d.reassorts.length; i++) if (d.reassorts[i].client === c) nbFaits++;
+  du = reassortDu({ ventes: ventesDuMagasin({ magasin: c, achats: d.achats, reassorts: d.reassorts }), nbFaits: nbFaits,
+    ventesAvant: REGLAGES.ventesAvantReassort, cout: magasinDeChaise(c).cout });
+  if (!du) return null;
+  f = fournisseurDe({ chaise: c, nbGroupes: p.nbGroupes, joueursParGroupe: REGLAGES.joueursParGroupe, catalogue: CATALOGUE });
+  return { numero: du.numero, montant: du.montant, fournisseur: f,
+    calc: calculerReassort({ client: 'magasin:' + c, fournisseur: 'magasin:' + f, montant: du.montant,
+      soldeClientEur: s['magasin:' + c + '|EUR'] || 0, soldeClientYes: s['magasin:' + c + '|YES'] || 0,
+      partGardee: REGLAGES.partGardeeMagasin, plafondYes: REGLAGES.plafondCommercantYes }) };
+}
+
 // Un montant tapé (« 52,14 », « 52.14 », « 55 ») devient des centimes ; sinon null.
 function lireMontant(texte) {
   var s = String(texte).replace(/\s/g, '').replace(',', '.');
@@ -1600,11 +1764,13 @@ function tourSuivant(code) {
   if (ecritureEnVol) { setTimeout(function () { tourSuivant(code); }, 300); return; }
   ecritureEnVol = true;
   base.ref('parties/' + code).once('value').then(function (snap) {
-    var p = snap.val(), maj;
+    var p = snap.val(), maj, j, d;
     if (!p || p.etat !== 'en_cours') return;
     if (p.tour >= REGLAGES.tours) return base.ref('parties/' + code + '/etat').set('finie');
     maj = majOuvertureTour(p, p.tour + 1);
-    ajouterTransfertsRobots(p, p.tour + 1, maj);
+    j = relireJournal(p);
+    d = ajouterReassorts(p, p.tour + 1, maj, j);       // d'abord le commerce…
+    ajouterTransfertsRobots(p, p.tour + 1, maj, j, d); // …puis ce que les robots prennent pour eux
     return base.ref('parties/' + code).update(maj);
   }).then(function () {
     ecritureEnVol = false;
@@ -1618,10 +1784,15 @@ function tourSuivant(code) {
 // Au début d'un tour, chaque robot prend de son magasin ce qui dépasse la caisse et le
 // fonds de départ (décision proposée le 18 déc., à mesurer). Ajoute les écritures à maj.
 // L'identifiant dit le tour : la même cause ne s'écrit qu'une fois.
-function ajouterTransfertsRobots(p, tour, maj) {
-  var j = relireJournal(p), s = soldes(j), total = p.nbGroupes * REGLAGES.joueursParGroupe, c, ex, calc, ecr;
+// j : le journal qui contient déjà les réassorts de ce début de tour (il reçoit ces écritures) ;
+// d : les ventes et réassorts, ceux de ce début de tour compris (rendu par ajouterReassorts).
+// Un robot qui doit encore un réassort ne prend rien : l'argent reste pour son fournisseur
+// (choix de Didier, 18 déc. 16:55).
+function ajouterTransfertsRobots(p, tour, maj, j, d) {
+  var s = soldes(j), total = p.nbGroupes * REGLAGES.joueursParGroupe, c, ex, calc, ecr;
   for (c = 1; c <= total; c++) {
     if (prenomDeChaise(p, c)) continue;
+    if (reassortDuMagasin(p, d, c, s)) continue;   // il doit un réassort : il garde son argent
     ex = excedentRobot({ soldeMagasinEur: s['magasin:' + c + '|EUR'] || 0, soldeMagasinYes: s['magasin:' + c + '|YES'] || 0,
       gardeEur: REGLAGES.caisseMagasin * 100, gardeYes: REGLAGES.fondsMagasin * 100, partGardee: REGLAGES.partGardeeMagasin });
     if (ex.euros === 0 && ex.yes === 0) continue;
@@ -1631,6 +1802,23 @@ function ajouterTransfertsRobots(p, tour, maj) {
     ecr = { id: 'transfert:' + c + ':tour' + tour, motif: 'transfert', lignes: calc.lignes };
     if (ajouterEcriture(j, ecr).ok) maj['journal/' + ecr.id] = { motif: ecr.motif, lignes: ecr.lignes };
   }
+}
+
+// Au début d'un tour, chaque magasin qui doit un réassort le paie s'il le peut (un au plus
+// par magasin et par tour). Les magasins sont pris dans l'ordre des chaises, chacun sur le
+// journal qui contient déjà les précédents. Ajoute les écritures à maj et à j ; rend les
+// ventes et réassorts à jour (donneesReassort, plus ceux de ce début de tour).
+function ajouterReassorts(p, tour, maj, j) {
+  var d = donneesReassort(p), total = p.nbGroupes * REGLAGES.joueursParGroupe, c, du, ecr;
+  for (c = 1; c <= total; c++) {
+    du = reassortDuMagasin(p, d, c, soldes(j));
+    if (!du || !du.calc.ok) continue;            // rien de dû, ou pas assez d'euros : il attend
+    ecr = { id: 'reassort:' + c + ':' + du.numero + ':t' + tour, motif: 'reassort', lignes: du.calc.lignes };
+    if (!ajouterEcriture(j, ecr).ok) continue;
+    maj['journal/' + ecr.id] = { motif: ecr.motif, lignes: ecr.lignes };
+    d.reassorts.push({ id: ecr.id, client: c, numero: du.numero, tour: tour, fournisseur: du.fournisseur, montant: du.montant, euros: du.calc.euros, yes: du.calc.yes });
+  }
+  return d;
 }
 
 // Les demandes déjà traitées par cet écran (par leur numéro d'envoi), pour ne pas les traiter deux fois.
@@ -1830,10 +2018,34 @@ function afficherRegieEnCours(code, p) {
     html += '<p><button onclick="tourSuivant(\'' + code + '\')">' + echapper(t(tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant')) + '</button></p>';
     html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p>';
   }
+  html += blocReassortsRegie(p);
   html += tableauComptes(p);
   ctl = controlerJournal(relireJournal(p));
   html += '<p class="' + (ctl.problemes.length ? 'refus' : 'note') + '">' + echapper(t('regie_controle', { n: ctl.examinees, problemes: ctl.problemes.length })) + '</p>';
   montrer(html);
+}
+
+// Les réassorts du tour, ceux qui attendent, et le bilan depuis le début. Lecture seule.
+function blocReassortsRegie(p) {
+  var d = donneesReassort(p), s = soldes(relireJournal(p)), total = p.nbGroupes * REGLAGES.joueursParGroupe, h = '', i, r, c, du, attente = 0, bon;
+  h += '<h2>' + echapper(t('regie_reassorts_titre', { n: REGLAGES.ventesAvantReassort })) + '</h2>';
+  for (i = 0; i < d.reassorts.length; i++) {
+    r = d.reassorts[i];
+    if (r.tour !== p.tour) continue;
+    bon = nomBon(p.groupes && p.groupes[groupeDeChaise(r.client)]);
+    h += '<p>' + echapper(t('regie_reassort_fait', { client: magasinDeChaise(r.client).nom, c: r.client, fournisseur: magasinDeChaise(r.fournisseur).nom, f: r.fournisseur,
+      montant: enEuros(r.montant), euros: enEuros(r.euros), yes: enYes(r.yes, bon) })) + '</p>';
+  }
+  for (c = 1; c <= total; c++) {
+    du = reassortDuMagasin(p, d, c, s);
+    if (!du || du.calc.ok) continue;
+    attente++;
+    h += '<p class="refus">' + echapper(t('regie_reassort_attente', { client: magasinDeChaise(c).nom, c: c, fournisseur: magasinDeChaise(du.fournisseur).nom, f: du.fournisseur,
+      montant: enEuros(du.montant), euros: enEuros(du.calc.detail), dispo: enEuros(du.calc.dispo) })) + '</p>';
+  }
+  h += '<p class="note">' + echapper(t('regie_reassorts_bilan', { faits: d.reassorts.length, attente: attente, n: total })) + '</p>';
+  if (d.illisibles) h += '<p class="refus">' + echapper(t('regie_reassorts_illisibles', { n: d.illisibles })) + '</p>';
+  return h;
 }
 
 // Les comptes de chaque groupe, pour la régie (demande de Didier, 18 déc.) : chaque personne,
@@ -2064,6 +2276,31 @@ function carteSoldes(code, chaise, s, bon, tr, ouvert) {
   return h + '</div>';
 }
 
+// Le réassort de ce magasin, vu par son propriétaire : la facture et les livraisons du tour,
+// et le réassort qui attend. Rend { html, signature }. Lecture seule.
+function blocReassort(p, chaise, s, bon) {
+  var d = donneesReassort(p), h = '', sig = [], i, r, du;
+  for (i = 0; i < d.reassorts.length; i++) {
+    r = d.reassorts[i];
+    if (r.tour !== p.tour) continue;
+    if (r.client === chaise) {
+      h += '<p class="ok"><b>' + echapper(t('reassort_facture_titre')) + '</b><br>' + echapper(t('reassort_facture', { n: REGLAGES.ventesAvantReassort,
+        fournisseur: magasinDeChaise(r.fournisseur).nom, chaise: r.fournisseur, montant: enEuros(r.montant), euros: enEuros(r.euros), yes: enYes(r.yes, bon) })) + '</p>';
+      sig.push(r.id);
+    } else if (r.fournisseur === chaise) {
+      h += '<p class="ok">' + echapper(t('reassort_livraison', { client: magasinDeChaise(r.client).nom, chaise: r.client, euros: enEuros(r.euros), yes: enYes(r.yes, bon) })) + '</p>';
+      sig.push(r.id);
+    }
+  }
+  du = reassortDuMagasin(p, d, chaise, s);
+  if (du && !du.calc.ok) {
+    h += '<p class="horloge">' + echapper(t('reassort_attente', { fournisseur: magasinDeChaise(du.fournisseur).nom, chaise: du.fournisseur,
+      montant: enEuros(du.montant), euros: enEuros(du.calc.detail), dispo: enEuros(du.calc.dispo) })) + '</p>';
+    sig.push('attente' + du.numero + ':' + du.calc.dispo);
+  }
+  return { html: h ? '<div class="carte">' + h + '</div>' : '', signature: sig.join(',') };
+}
+
 // Ne redessine l'écran que si ce que CE joueur doit voir a changé :
 // sinon une saisie en cours serait effacée par l'achat d'un autre.
 function afficherTourJoueur(code, p, moi) {
@@ -2076,6 +2313,7 @@ function afficherTourJoueur(code, p, moi) {
   var fait = !!(p.journal && p.journal[idAchat(tour, chaiseAchat)]);
   var s = soldes(relireJournal(p));
   var tr = dernierTransfert(p, moi.chaise);
+  var reass = blocReassort(p, moi.chaise, s, bon);
   // Une proposition est « en cours » tant que la régie n'a rien dit d'elle.
   var enCours = !!(r.role !== 'rien' && !fait && dem && dem.prix === prix && !(res && res.envoi === dem.envoi));
   var auDela = !!(enCours && plafond !== null && dem.yes > plafond);
@@ -2083,7 +2321,7 @@ function afficherTourJoueur(code, p, moi) {
   var transfertOuvert = p.etat === 'en_cours' && !(enCours && !auDela);
   var signature = [p.etat, tour, r.role, prix, plafond, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
     s['chaise:' + moi.chaise + '|EUR'], s['chaise:' + moi.chaise + '|YES'], s['magasin:' + moi.chaise + '|EUR'], s['magasin:' + moi.chaise + '|YES'],
-    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert].join('|');
+    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature].join('|');
   var html = '', m, art, autre, attente = null;
   if (signature === dernierEcranJoueur) return;
   dernierEcranJoueur = signature;
@@ -2096,6 +2334,7 @@ function afficherTourJoueur(code, p, moi) {
     echapper(t('joueur_chaise', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '<br>' +
     echapper(t('commun_projet_groupe', { nom: projetDuGroupe(p, g) ? projetDuGroupe(p, g).nom : '' })) + '</p>';
   html += carteSoldes(code, moi.chaise, s, bon, tr, transfertOuvert);
+  html += reass.html;
   if (p.etat === 'finie') {
     html += '<p class="ok">' + echapper(t('joueur_finie')) + '</p>';
   } else if (r.role === 'rien') {
