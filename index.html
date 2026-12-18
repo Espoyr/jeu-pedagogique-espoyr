@@ -1,10 +1,10 @@
-<!-- V3(7) TEST · L'Espoyr par le jeu · journal et tour d'achat (étapes 3 et 4 sur 9) -->
+<!-- V3(8) TEST · L'Espoyr par le jeu · tour d'achat et robots acheteurs -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(7) TEST</title>
+<title>L'Espoyr par le jeu · V3(8) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -35,7 +35,7 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(7) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(8) TEST</p>
 </header>
 <main id="ecran"></main>
 <script>
@@ -188,8 +188,9 @@ function ecrituresDeDepart(nbGroupes, reglages) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : achat                     VERSION : 1.0.1          NIVEAU : 0
-   MODIFIE : achat 1.0.0 -> 1.0.1 (garde : jamais plus de Yes que le prix, quel que soit
+   MODULE : achat                     VERSION : 1.1.0          NIVEAU : 0
+   MODIFIE : achat 1.0.1 -> 1.1.0 (ajoute comportementRobot et paiementRobot)
+   (1.0.1 : garde : jamais plus de Yes que le prix, quel que soit
              le réglage du plafond ; trouvé par Didier en essai réel le 17 déc.)
    DÉCIDE : un achat se calcule entièrement ici, en centimes entiers, avant
             d'être proposé au journal ; le journal revérifie les soldes.
@@ -198,11 +199,11 @@ function ecrituresDeDepart(nbGroupes, reglages) {
             de la régie si son paiement passe.
 
    ORGANIGRAMME
-   - Entrées : planDuTour(...), calculerAchat(entree).
+   - Entrées : planDuTour(...), calculerAchat(entree), paiementRobot(p).
    - États : aucun (fonctions sans mémoire).
    - Sorties : planDuTour rend les courses du tour ; calculerAchat rend
      { ok: true, lignes, ticket } ou { ok: false, code, detail }.
-   - Lecture seule : tout le module. Il ne requiert aucun autre module.
+   - Lecture seule : tout le module (comportementRobot compris). Il ne requiert aucun autre module.
    - Ce qui ne mène nulle part : rien.
 
    RÈGLES (décisions du 15 déc. 2026)
@@ -217,7 +218,7 @@ function ecrituresDeDepart(nbGroupes, reglages) {
      ce coup-ci, et le ticket le dit.
    ========================================================================== */
 
-var ACHAT_VERSION = '1.0.1';
+var ACHAT_VERSION = '1.1.0';
 
 // Nombre pseudo-aléatoire REPRODUCTIBLE : la même graine donne toujours la même suite.
 // Ainsi les courses d'un tour peuvent se refaire à l'identique.
@@ -320,12 +321,48 @@ function calculerAchat(e) {
     renduEur: renduEur, renduYes: renduYes, prime: prime, projet: projet, primeManquee: primeManquee
   } };
 }
+
+/* ---------- ROBOTS (ajout 1.1.0) ----------
+   Trois comportements (décision du 14 déc.) : 'max' paie le plus de Yes possible,
+   'moyen' la moitié de ce maximum, 'aucun' ne paie jamais en Yes.
+   Les deux premiers donnent les euros arrondis aux 5 € au-dessus (pour recevoir une
+   monnaie) et la prennent en Yes ; 'aucun' paie le compte juste en euros. */
+var COMPORTEMENTS_ROBOT = ['max', 'moyen', 'aucun'];
+
+// Comportement du robot d'une chaise : fixe, connu d'avance (chaises 1, 4, 7… = max).
+function comportementRobot(chaise) {
+  return COMPORTEMENTS_ROBOT[(chaise - 1) % 3];
+}
+
+// Ce que le robot donne. Rend { yes, euros, rendu } en centimes, ou null s'il ne peut pas payer.
+// p : { comportement, prix, tauxTva, soldeEur, soldeYes, plafondClientYes } (tout obligatoire).
+function paiementRobot(p) {
+  var tva, maxYes, yes, du, euros;
+  if (!p || COMPORTEMENTS_ROBOT.indexOf(p.comportement) < 0 || !entierPositif(p.prix) || p.prix === 0 ||
+      !(p.tauxTva >= 0) || !entierPositif(p.soldeEur) || !entierPositif(p.soldeYes) || !(p.plafondClientYes >= 0)) {
+    throw new Error('paiementRobot : paramètres manquants');
+  }
+  tva = Math.round(p.prix * p.tauxTva / (1 + p.tauxTva));
+  maxYes = Math.min(Math.floor((p.prix - tva) * p.plafondClientYes), p.soldeYes, p.prix);
+  if (p.comportement === 'max') yes = maxYes;
+  else if (p.comportement === 'moyen') yes = Math.floor(maxYes / 2);
+  else yes = 0;
+  du = p.prix - yes;
+  if (du > p.soldeEur) return null;
+  if (p.comportement === 'aucun') return { yes: 0, euros: du, rendu: 'EUR' };
+  euros = Math.ceil(du / 500) * 500;
+  if (euros === du) euros = du + 500;          // toujours un peu de monnaie à recevoir en Yes
+  if (euros > p.soldeEur) euros = du;          // pas assez : le compte juste
+  return { yes: yes, euros: euros, rendu: 'YES' };
+}
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.3.2          BUILD : V3(7) TEST
+   MODULE : jeu (index.html)          VERSION : 1.4.0          BUILD : V3(8) TEST
    NIVEAU : 1 (emploie les modules journal et achat, niveau 0, chargés plus haut)
-   MODIFIE : jeu 1.3.1 -> 1.3.2 (trop de Yes : l'écran refuse et explique, au lieu de
+   MODIFIE : jeu 1.3.2 -> 1.4.0 (robots acheteurs : ils paient seuls dès que leur prix est
+             dit ; le vendeur humain d'un robot tape son prix comme pour un humain ; achat 1.1.0)
+   (1.3.2 : trop de Yes : l'écran refuse et explique, au lieu de
              proposer une monnaie en euros ; euros manquants : dit au-dessus du bouton,
              bouton inactif ; case euros vide = 0 € ; attente de la régie : échéance 15 s ;
              achat 1.0.1)
@@ -364,7 +401,7 @@ function calculerAchat(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(7) TEST';
+var BUILD = 'V3(8) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -511,7 +548,12 @@ var CLES = {
   regie_etat_paiement: 'paiement reçu, j\'écris',
   regie_etat_refuse: 'paiement refusé, l\'acheteur corrige',
   regie_etat_fait: 'fait',
-  regie_compte_achats: '{faits} achat(s) faits sur {attendus} acheteurs humains. Dans cette version, les chaises de robots n\'achètent pas encore : leurs vendeurs n\'ont pas de client.',
+  regie_compte_achats: '{faits} achat(s) faits sur {attendus}. Les robots paient tout seuls dès que leur prix est dit.',
+  regie_etat_robot_sans_argent: 'pas d\'achat ce tour : ce robot n\'a plus assez d\'euros pour ce prix',
+  regie_etat_robot_refuse: 'le robot n\'a pas assez pour ce prix : le vendeur peut le baisser',
+  commun_robot_max: 'Robot (paie le plus de Yes possible)',
+  commun_robot_moyen: 'Robot (paie à moitié en Yes)',
+  commun_robot_aucun: 'Robot (ne paie qu\'en euros)',
   regie_tour_suivant: 'Tour suivant : tout le monde change de rôle',
   regie_terminer: 'Terminer la partie',
   regie_garder_ouvert: 'Garde cet écran ouvert : c\'est lui qui enregistre les paiements. S\'il se ferme, rouvre le même lien ; rien n\'est perdu.',
@@ -534,7 +576,7 @@ var CLES = {
   vendeur_repere: 'Prix du catalogue, pour repère : {prix}. Tu peux demander un autre prix.',
   vendeur_encaisser: 'Encaisser',
   vendeur_changer: 'Changer le prix',
-  vendeur_client_robot: 'Ce tour-ci, personne ne vient acheter chez toi. Tu n\'as rien à faire : attends le tour suivant.',
+  vendeur_robot_ne_peut_pas: 'Ce client n\'a pas assez pour payer ce prix. Tu peux le baisser.',
   payer_demande: '{magasin} te demande {prix}',
   payer_quoi: '{qte} × {article}, dont TVA {tva} (la TVA se paie en euros).',
   payer_yes: 'Combien de {bon} donnes-tu ? (jusqu\'à {max})',
@@ -997,6 +1039,13 @@ function enYes(centimes, nom) {
   return (centimes / 100).toFixed(2).replace('.', ',') + ' ' + nom;
 }
 
+// Nom à afficher pour un acheteur : son prénom, ou « Robot (max Yes) ».
+function nomAcheteur(p, chaise) {
+  var pr = prenomDeChaise(p, chaise);
+  if (pr) return pr;
+  return t(comportementRobot(chaise) === 'max' ? 'commun_robot_max' : (comportementRobot(chaise) === 'moyen' ? 'commun_robot_moyen' : 'commun_robot_aucun'));
+}
+
 function prenomDeChaise(p, chaise) {
   var uid = p.chaises && p.chaises[chaise];
   return (uid && p.joueurs && p.joueurs[uid]) ? p.joueurs[uid].prenom : null;
@@ -1062,12 +1111,55 @@ function tourSuivant(code) {
 var envoisTraites = {};
 
 // Appelé à chaque changement de la partie. Traite chaque paiement en attente du tour en cours.
+// UNE écriture à la fois : chaque achat se calcule sur le journal qui contient déjà le
+// précédent (le pot commun est partagé : deux calculs sur le même état pourraient le vider deux fois).
+var ecritureEnVol = false;
+var dernierePartie = null;
+
 function traiterPaiements(code, p) {
-  var tour = p.tour, demandes = (p.demandes && p.demandes[tour]) || {}, c;
-  if (p.etat !== 'en_cours') return;
+  var tour = p.tour, demandes = (p.demandes && p.demandes[tour]) || {}, courses = (p.courses && p.courses[tour]) || {}, c;
+  dernierePartie = p;
+  if (p.etat !== 'en_cours' || ecritureEnVol) return;
   for (c in demandes) {
-    if (Object.prototype.hasOwnProperty.call(demandes, c) && demandes[c]) traiterUnPaiement(code, p, tour, parseInt(c, 10), demandes[c]);
+    if (Object.prototype.hasOwnProperty.call(demandes, c) && demandes[c]) {
+      if (traiterUnPaiement(code, p, tour, parseInt(c, 10), demandes[c])) return;
+    }
   }
+  // Les acheteurs robots paient dès que leur prix est dit (par un vendeur humain ou robot).
+  for (c in courses) {
+    if (Object.prototype.hasOwnProperty.call(courses, c) && courses[c] && !prenomDeChaise(p, c)) {
+      if (traiterAchatRobot(code, p, tour, parseInt(c, 10))) return;
+    }
+  }
+}
+
+// Nombre de projets inscrits (1 à 4).
+function listeProjets(p) {
+  var l = [], k;
+  for (k = 1; k <= 4; k++) if (p.projets && p.projets[k]) l.push(k);
+  return l;
+}
+
+// Le robot calcule son paiement (paiementRobot) puis passe par le même chemin que les humains.
+// Clé : tour, chaise et prix — si le vendeur change son prix, le robot repaie.
+function traiterAchatRobot(code, p, tour, chaise) {
+  var course = p.courses[tour][chaise];
+  var prix = p.prix && p.prix[tour] && p.prix[tour][chaise];
+  var s, pay, projets, envoi;
+  if (typeof prix !== 'number' || (p.journal && p.journal[idAchat(tour, chaise)])) return false;
+  envoi = 'robot' + prix;
+  if (p.resultats && p.resultats[tour] && p.resultats[tour][chaise] && p.resultats[tour][chaise].envoi === envoi) return false;
+  s = soldes(relireJournal(p));
+  pay = paiementRobot({ comportement: comportementRobot(chaise), prix: prix, tauxTva: magasinDeChaise(course.vendeur).tva,
+    soldeEur: s['chaise:' + chaise + '|EUR'] || 0, soldeYes: s['chaise:' + chaise + '|YES'] || 0, plafondClientYes: REGLAGES.plafondClientYes });
+  projets = listeProjets(p);
+  if (!pay) {
+    pay = { yes: 0, euros: 0, rendu: 'EUR' };   // le calcul refusera avec la raison exacte
+  }
+  pay.prix = prix;
+  pay.projet = projets.length ? projets[(chaise - 1) % projets.length] : 0;
+  pay.envoi = envoi;
+  return traiterUnPaiement(code, p, tour, chaise, pay);
 }
 
 function traiterUnPaiement(code, p, tour, chaise, d) {
@@ -1076,8 +1168,9 @@ function traiterUnPaiement(code, p, tour, chaise, d) {
   var res = p.resultats && p.resultats[tour] && p.resultats[tour][chaise];
   var cle = tour + ':' + chaise + ':' + d.envoi;
   var j, s, g, calc, ecr, v, maj = {}, verdict;
-  if (envoisTraites[cle] || (res && res.envoi === d.envoi) || (p.journal && p.journal[idAchat(tour, chaise)])) return;
+  if (envoisTraites[cle] || (res && res.envoi === d.envoi) || (p.journal && p.journal[idAchat(tour, chaise)])) return false;
   envoisTraites[cle] = true;
+  ecritureEnVol = true;
   g = groupeDeChaise(chaise);
   if (!course || typeof prix !== 'number') {
     verdict = { statut: 'refuse', envoi: d.envoi, code: 'achat_sans_prix' };
@@ -1107,9 +1200,15 @@ function traiterUnPaiement(code, p, tour, chaise, d) {
     }
   }
   maj['resultats/' + tour + '/' + chaise] = verdict;
-  base.ref('parties/' + code).update(maj).catch(function () {
-    delete envoisTraites[cle];   // on réessaiera au prochain changement
+  base.ref('parties/' + code).update(maj).then(function () {
+    ecritureEnVol = false;
+    traiterPaiements(code, dernierePartie);       // la suivante, sur l'état qui contient celle-ci
+  }).catch(function () {
+    delete envoisTraites[cle];                    // on réessaiera
+    ecritureEnVol = false;
+    setTimeout(function () { traiterPaiements(code, dernierePartie); }, 2000);
   });
+  return true;
 }
 
 function afficherRegieEnCours(code, p) {
@@ -1124,15 +1223,15 @@ function afficherRegieEnCours(code, p) {
       if (!Object.prototype.hasOwnProperty.call(courses, c)) continue;
       co = courses[c];
       if (!co) continue;                         // la base rend parfois une liste à trous
-      if (!prenomDeChaise(p, c)) continue;      // acheteurs robots : étape 6
       attendus++;
       res = p.resultats && p.resultats[tour] && p.resultats[tour][c];
       if (p.journal && p.journal[idAchat(tour, c)]) { etat = t('regie_etat_fait'); faits++; }
+      else if (res && res.statut === 'refuse' && !prenomDeChaise(p, c)) etat = t(prenomDeChaise(p, co.vendeur) ? 'regie_etat_robot_refuse' : 'regie_etat_robot_sans_argent');
       else if (res && res.statut === 'refuse') etat = t('regie_etat_refuse');
       else if (p.demandes && p.demandes[tour] && p.demandes[tour][c]) etat = t('regie_etat_paiement');
       else if (p.prix && p.prix[tour] && typeof p.prix[tour][c] === 'number') etat = t('regie_etat_prix');
       else etat = t('regie_etat_route');
-      html += '<tr><td>' + c + ' ' + echapper(prenomDeChaise(p, c)) + '</td><td>' + co.vendeur + ' ' + echapper(magasinDeChaise(co.vendeur).nom) +
+      html += '<tr><td>' + c + ' ' + echapper(nomAcheteur(p, c)) + '</td><td>' + co.vendeur + ' ' + echapper(magasinDeChaise(co.vendeur).nom) +
         (prenomDeChaise(p, co.vendeur) ? ' (' + echapper(prenomDeChaise(p, co.vendeur)) + ')' : ' (robot)') + '</td><td>' + echapper(etat) + '</td></tr>';
     }
     html += '</table><p>' + echapper(t('regie_compte_achats', { faits: faits, attendus: attendus })) + '</p>';
@@ -1187,14 +1286,14 @@ function afficherTourJoueur(code, p, moi) {
         html += formulairePaiement(code, tour, moi.chaise, prix, m, art, r.course, mesYes, bon, res, p.projets || {}, s, s['chaise:' + r.course.vendeur + '|YES'] || 0);
       }
     } else {
-      if (!prenomDeChaise(p, r.chaiseAutre)) {
-        html += '<p>' + echapper(t('vendeur_client_robot')) + '</p>';
-      } else if (fait && res && res.ticket) {
+      autre = nomAcheteur(p, r.chaiseAutre);
+      if (fait && res && res.ticket) {
         html += ticketVendeur(res.ticket, autre, art, r.course, bon);
       } else {
         html += '<p class="note">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t('vendeur_client', { prenom: autre, chaise: r.chaiseAutre })) + '</h2>';
         html += '<p>' + echapper(t('vendeur_veut', { qte: r.course.qte, article: art.nom })) + '</p>';
         if (typeof prix === 'number') html += '<p class="ok">' + echapper(t('vendeur_prix_demande', { prix: enEuros(prix), prenom: autre })) + '</p>';
+        if (res && res.statut === 'refuse' && !prenomDeChaise(p, r.chaiseAutre)) html += '<p class="refus">' + echapper(t('vendeur_robot_ne_peut_pas')) + '</p>';
         html += '<label>' + echapper(t('vendeur_tape_prix')) + '<br><input id="prixVendeur" inputmode="decimal" placeholder="' + echapper(enEuros(prixCatalogue(r.course))) + '"></label>';
         html += '<p class="note">' + echapper(t('vendeur_repere', { prix: enEuros(prixCatalogue(r.course)) })) + '</p>';
         html += '<button onclick="encaisser(\'' + code + '\',' + tour + ',' + r.chaiseAutre + ')">' + echapper(t(typeof prix === 'number' ? 'vendeur_changer' : 'vendeur_encaisser')) + '</button><p class="refus" id="erreur"></p>';
