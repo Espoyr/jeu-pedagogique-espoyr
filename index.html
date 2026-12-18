@@ -1,10 +1,10 @@
-<!-- V3(10) TEST · L'Espoyr par le jeu · compte et magasin, transfert, négociation, vote du projet -->
+<!-- V3(11) TEST · L'Espoyr par le jeu · vote du projet, comptes à la régie, tiers gardé au magasin, goutte et seau du projet -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(10) TEST</title>
+<title>L'Espoyr par le jeu · V3(11) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -27,6 +27,26 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 .code { font-size: 34px; letter-spacing: 6px; font-weight: 700; }
 .carte { border: 1px solid #dde3e9; border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
 .choix { display: block; border: 1px solid #dde3e9; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+/* Le seau du projet, sur l'écran de la régie (projeté devant la salle) */
+.seau { max-width: 520px; margin: 8px auto 16px; text-align: center; }
+.seau-titre { font-size: 26px; font-weight: 700; margin: 8px 0 0; }
+.seau-jauge { font-size: 22px; margin: 4px 0 8px; }
+.seau-jauge b { color: #1d4ed8; }
+.seau svg { width: 320px; max-width: 100%; height: 340px; display: block; margin: 0 auto; }
+.goutte { transform: translateY(-40px); opacity: 0; }
+.goutte.tombe { animation: tombe 1.1s cubic-bezier(.55,0,1,.45) forwards; }
+@keyframes tombe { 0% { transform: translateY(-40px); opacity: 1; } 92% { opacity: 1; } 100% { transform: translateY(var(--fin)); opacity: 0; } }
+.eau { transition: y 1s ease-out, height 1s ease-out; }
+.rond { fill: none; stroke: #60a5fa; stroke-width: 3; opacity: 0; transform-origin: center; transform-box: fill-box; }
+.rond.vague { animation: vague .9s ease-out; }
+@keyframes vague { 0% { opacity: .9; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.6); } }
+.seau-bord { stroke: #4a5662; }
+.seau.plein .seau-bord { stroke: #b45309; }
+.debord { display: none; fill: #60a5fa; }
+.seau.plein .debord { display: inline; }
+.seau-annonce { font-size: 24px; font-weight: 700; color: #0f766e; min-height: 34px; }
+.seau-objectif { font-size: 24px; font-weight: 700; color: #b45309; }
+.seau-historique { font-size: 14px; color: #4a5662; list-style: none; padding: 0; margin: 4px 0; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
@@ -35,8 +55,9 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(10) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(11) TEST</p>
 </header>
+<div id="scene"></div>
 <main id="ecran"></main>
 <script>
 /* ==========================================================================
@@ -197,8 +218,17 @@ function ecrituresDeDepart(nbGroupes, reglages) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : achat                     VERSION : 1.2.0          NIVEAU : 0
-   MODIFIE : achat 1.1.0 -> 1.2.0 (négociation : calculerAchat et paiementRobot exigent
+   MODULE : achat                     VERSION : 1.3.0          NIVEAU : 0
+   MODIFIE : achat 1.2.0 -> 1.3.0 (règle de Didier, 18 déc. 11:24 et 14:50 : un magasin
+             garde toujours un tiers de ce qu'il possède, en euros comme en Yes, pour
+             rendre la monnaie ; calculerTransfert et excedentRobot exigent partGardee ;
+             les codes transfert_pas_assez_* deviennent transfert_garde_euros / _yes)
+     DÉCIDE (1.3.0) : on peut prendre au plus le solde moins un tiers arrondi au centime
+             au-dessus ; les robots suivent la même règle.
+     AUTRE OPTION : un minimum fixe (par exemple 10 Yes) ; ou la règle sur les Yes seuls.
+     CE QUE ÇA COÛTE : un propriétaire ne peut jamais vider son magasin ; les robots
+             prennent moins qu'avant en début de tour.
+   (1.2.0 : négociation : calculerAchat et paiementRobot exigent
              plafondVendeur, le nombre de Yes que le commerçant accepte au plus, ou null
              s'il n'en a pas fixé ; ajoute calculerTransfert et excedentRobot)
    (1.1.0 : ajoute comportementRobot et paiementRobot)
@@ -212,11 +242,12 @@ function ecrituresDeDepart(nbGroupes, reglages) {
 
    ORGANIGRAMME
    - Entrées : planDuTour(...), calculerAchat(entree), paiementRobot(p),
-     calculerTransfert(entree), excedentRobot(p).
+     calculerTransfert(entree), excedentRobot(p), prenableDuMagasin(solde, partGardee).
    - États : aucun (fonctions sans mémoire).
    - Sorties : planDuTour rend les courses du tour ; calculerAchat et calculerTransfert
      rendent { ok: true, lignes, ... } ou { ok: false, code, detail } ;
-     paiementRobot rend { yes, euros, rendu } ou null ; excedentRobot rend { euros, yes }.
+     paiementRobot rend { yes, euros, rendu } ou null ; excedentRobot rend { euros, yes } ;
+     prenableDuMagasin rend des centimes.
    - Lecture seule : tout le module (comportementRobot compris). Il ne requiert aucun autre module.
    - Ce qui ne mène nulle part : rien.
 
@@ -234,10 +265,11 @@ function ecrituresDeDepart(nbGroupes, reglages) {
      rend la monnaie depuis son MAGASIN. Le commerçant peut fixer combien de Yes il
      accepte au plus (négociation) ; au-delà, l'achat est refusé.
    - (18 déc.) Transfert : seulement du magasin vers le compte personnel du même
-     propriétaire, en euros et en Yes, jamais plus que ce que le magasin a.
+     propriétaire, en euros et en Yes ; le magasin garde toujours au moins la part
+     partGardee (un tiers) de chaque solde.
    ========================================================================== */
 
-var ACHAT_VERSION = '1.2.0';
+var ACHAT_VERSION = '1.3.0';
 
 // Nombre pseudo-aléatoire REPRODUCTIBLE : la même graine donne toujours la même suite.
 // Ainsi les courses d'un tour peuvent se refaire à l'identique.
@@ -387,29 +419,43 @@ function paiementRobot(p) {
   return { yes: yes, euros: euros, rendu: 'YES' };
 }
 
-// Ce qu'un robot prend de son magasin pour son compte, au début d'un tour : tout ce qui
-// dépasse la caisse et le fonds de départ (sinon ses euros personnels fondraient).
-// p : { soldeMagasinEur, soldeMagasinYes, gardeEur, gardeYes } (centimes, tout obligatoire).
+// Ce que le propriétaire peut prendre d'un solde de son magasin : tout, sauf la part gardée
+// (un tiers), arrondie au centime au-dessus. 900 → 600 ; 1000 → 666.
+function partGardeeValide(x) {
+  return typeof x === 'number' && x >= 0 && x < 1;
+}
+function prenableDuMagasin(solde, partGardee) {
+  if (!entierPositif(solde) || !partGardeeValide(partGardee)) throw new Error('prenableDuMagasin : paramètres manquants');
+  return solde - Math.ceil(solde * partGardee - 1e-7);
+}
+
+// Ce qu'un robot prend de son magasin pour son compte, au début d'un tour : ce qui
+// dépasse la caisse et le fonds de départ (sinon ses euros personnels fondraient),
+// sans jamais entamer la part gardée.
+// p : { soldeMagasinEur, soldeMagasinYes, gardeEur, gardeYes, partGardee } (tout obligatoire).
 function excedentRobot(p) {
   if (!p || !entierPositif(p.soldeMagasinEur) || !entierPositif(p.soldeMagasinYes) ||
-      !entierPositif(p.gardeEur) || !entierPositif(p.gardeYes)) {
+      !entierPositif(p.gardeEur) || !entierPositif(p.gardeYes) || !partGardeeValide(p.partGardee)) {
     throw new Error('excedentRobot : paramètres manquants');
   }
-  return { euros: Math.max(0, p.soldeMagasinEur - p.gardeEur), yes: Math.max(0, p.soldeMagasinYes - p.gardeYes) };
+  return { euros: Math.min(Math.max(0, p.soldeMagasinEur - p.gardeEur), prenableDuMagasin(p.soldeMagasinEur, p.partGardee)),
+    yes: Math.min(Math.max(0, p.soldeMagasinYes - p.gardeYes), prenableDuMagasin(p.soldeMagasinYes, p.partGardee)) };
 }
 
 /* ---------- TRANSFERT (ajout 1.2.0) ----------
    Du magasin vers le compte personnel du même propriétaire, jamais l'inverse.
-   e : { magasin, personne, euros, yes, soldeMagasinEur, soldeMagasinYes } (centimes, tout obligatoire). */
+   e : { magasin, personne, euros, yes, soldeMagasinEur, soldeMagasinYes, partGardee } (tout obligatoire). */
 function calculerTransfert(e) {
-  var lignes = [];
+  var lignes = [], maxEur, maxYes;
   if (!e || typeof e.magasin !== 'string' || typeof e.personne !== 'string' || !entierPositif(e.euros) || !entierPositif(e.yes) ||
-      !entierPositif(e.soldeMagasinEur) || !entierPositif(e.soldeMagasinYes)) {
+      !entierPositif(e.soldeMagasinEur) || !entierPositif(e.soldeMagasinYes) || !partGardeeValide(e.partGardee)) {
     return { ok: false, code: 'transfert_montant', detail: 0 };
   }
   if (e.euros === 0 && e.yes === 0) return { ok: false, code: 'transfert_vide', detail: 0 };
-  if (e.euros > e.soldeMagasinEur) return { ok: false, code: 'transfert_pas_assez_euros', detail: e.soldeMagasinEur };
-  if (e.yes > e.soldeMagasinYes) return { ok: false, code: 'transfert_pas_assez_de_yes', detail: e.soldeMagasinYes };
+  maxEur = prenableDuMagasin(e.soldeMagasinEur, e.partGardee);
+  maxYes = prenableDuMagasin(e.soldeMagasinYes, e.partGardee);
+  if (e.euros > maxEur) return { ok: false, code: 'transfert_garde_euros', detail: maxEur };
+  if (e.yes > maxYes) return { ok: false, code: 'transfert_garde_yes', detail: maxYes };
   if (e.euros > 0) {
     lignes.push({ compte: e.magasin, instrument: 'EUR', centimes: -e.euros });
     lignes.push({ compte: e.personne, instrument: 'EUR', centimes: e.euros });
@@ -529,9 +575,22 @@ function choisirProjet(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.6.0          BUILD : V3(10) TEST
+   MODULE : jeu (index.html)          VERSION : 1.7.0          BUILD : V3(11) TEST
    NIVEAU : 1 (emploie les modules journal, achat et vote, niveau 0, chargés plus haut)
-   MODIFIE : jeu 1.5.0 -> 1.6.0 (décision de Didier, 18 déc. 10:34-10:39) :
+   MODIFIE : jeu 1.6.0 -> 1.7.0 (décisions de Didier, 18 déc. 11:20-14:50, essai 5BXJD) :
+             · l'acheteur lit que le commerçant a accepté sa proposition (en attente et
+               sur le ticket ; un robot « accepte toujours ») ;
+             · magasin à court de Yes pour la monnaie : l'aperçu le dit avec le nom du
+               magasin, le ticket aussi (il disait à tort « Tu as pris ta monnaie en
+               euros »), et le commerçant est prévenu ;
+             · un magasin garde toujours un tiers de ce qu'il a (euros et Yes), pour les
+               personnes comme pour les robots (achat 1.3.0) ; le formulaire dit le maximum ;
+             · la régie voit les comptes de chaque groupe : chaque personne, chaque
+               magasin, le pot, le projet, et un total comparé à ce qui a été créé.
+     DÉCIDE (1.7.0) : rien de neuf dans la base : les règles de V3(10) restent valables.
+     AUTRE OPTION : vérifier aussi le tiers dans les règles (elles ne connaissent pas les soldes).
+     CE QUE ÇA COÛTE : la règle du tiers n'est tenue que par la régie, qui seule écrit le journal.
+   (1.6.0 : décision de Didier, 18 déc. 10:34-10:39 :
              · UN projet par groupe, choisi par un vote des joueurs dans la salle
                d'attente (module vote 1.0.0) ; réglages de la régie à la création :
                vote oui / non, les joueurs peuvent proposer leur projet oui / non ;
@@ -545,7 +604,7 @@ function choisirProjet(e) {
      DÉCIDE (1.6.0) : le projet d'un groupe est fixé une fois pour toute la partie.
      AUTRE OPTION : un projet par salle, ou un choix à chaque achat (V3(9)).
      CE QUE ÇA COÛTE : les règles de la base doivent être republiées ; une partie créée
-               avec V3(9) ne peut pas continuer avec cette version.
+               avec V3(9) ne peut pas continuer avec cette version.)
    (1.5.0 : décisions de Didier, 18 déc., essai J39BU :
              · deux comptes par chaise : la personne (300 €, 0 Yes) et son magasin
                (100 € en caisse, 50 Yes) ; 100 Yes créés par inscription (50 au magasin,
@@ -611,7 +670,7 @@ function choisirProjet(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(10) TEST';
+var BUILD = 'V3(11) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -623,6 +682,7 @@ var REGLAGES = {
   caisseMagasin: 100,        // euros dans la caisse de chaque magasin au départ (18 déc.)
   creationParInscrit: 100,   // Yes créés dans le pot commun à chaque inscription (humain ou robot) (18 déc.)
   fondsMagasin: 50,          // Yes pris dans le pot pour chaque magasin (18 déc.) ; il en reste 50 au pot
+  partGardeeMagasin: 1 / 3,  // un magasin garde toujours un tiers de ce qu'il a, euros et Yes (18 déc.)
   primeRendu: 0.10,          // prime au client sur la monnaie rendue en Yes
   coefProjet: 10,            // le projet reçoit 10 × la prime, pris dans le pot
   objectifProjet: 130,       // Yes
@@ -772,6 +832,20 @@ var CLES = {
   regie_terminer: 'Terminer la partie',
   regie_garder_ouvert: 'Garde cet écran ouvert : c\'est lui qui enregistre les paiements. S\'il se ferme, rouvre le même lien ; rien n\'est perdu.',
   regie_controle: 'Contrôle du journal : {n} écritures examinées, {problemes} problème(s).',
+  regie_comptes_titre: 'Les comptes du groupe {g}',
+  regie_seau_titre: '🎯 « {nom} »',
+  regie_seau_jauge: '{a} / {objectif} {bon} · {pc} %',
+  regie_seau_ajout: '🎉 +{yes} grâce à {qui} (chaise {chaise}), chez {magasin}',
+  regie_seau_ligne: '+{yes} · {qui} (chaise {chaise}), chez {magasin}',
+  regie_seau_objectif: '🏆 Objectif atteint : {objectif} {bon} pour « {nom} » !',
+  regie_col_chaise: 'Chaise',
+  regie_col_qui: 'Qui',
+  regie_col_compte: 'Compte personnel',
+  regie_col_magasin: 'Magasin',
+  commun_robot: 'Robot',
+  regie_pot: 'Pot commun du groupe : {yes}',
+  regie_total_ok: 'Total du groupe : {euros} et {yes}, exactement ce qui a été créé au départ : rien ne s\'est perdu ni créé en route.',
+  regie_total_ecart: 'Total du groupe : {euros} et {yes}, alors que {creeEuros} et {creeYes} ont été créés : il y a un écart. Préviens-nous.',
   commun_tour: 'Tour {tour} sur {total}',
   commun_ton_compte: 'Ton compte :',
   commun_ton_magasin: 'Ton magasin :',
@@ -785,8 +859,9 @@ var CLES = {
   transfert_fait: 'Transfert fait : {euros} et {yes} sont passés de ton magasin à ton compte.',
   transfert_ferme: 'Le transfert sera possible quand ton achat ou ta vente en cours sera fini.',
   refus_transfert_vide: 'Écris ce que tu prends : des euros, des {bon}, ou les deux.',
-  refus_transfert_pas_assez_euros: 'Ton magasin n\'a que {montant}. Prends moins et recommence.',
-  refus_transfert_pas_assez_de_yes: 'Ton magasin n\'a que {max}. Prends moins et recommence.',
+  transfert_max: 'Tu peux prendre au plus {euros} et {yes} : ton magasin garde toujours un tiers de ce qu\'il a, pour rendre la monnaie.',
+  refus_transfert_garde_euros: 'Ton magasin doit garder un tiers de ce qu\'il a : tu peux prendre au plus {montant}. Prends moins et recommence.',
+  refus_transfert_garde_yes: 'Ton magasin doit garder un tiers de ce qu\'il a : tu peux prendre au plus {max}. Prends moins et recommence.',
   joueur_finie: 'La partie est finie. Merci !',
   joueur_rien: 'Ce tour-ci, tu n\'as ni achat ni vente. Attends le tour suivant.',
   acheteur_titre: 'CE TOUR, TU ACHÈTES',
@@ -794,7 +869,7 @@ var CLES = {
   acheteur_achete: 'Achète {qte} × {article}.',
   acheteur_prix_humain: 'Quand tu es devant le vendeur, il te dit le prix et le tape sur son téléphone. Ton écran te le montrera ici.',
   acheteur_prix_robot: 'Ce magasin est tenu par un robot : son prix va s\'afficher ici.',
-  acheteur_enregistre: 'La régie enregistre ton paiement…',
+  acheteur_enregistre: '{magasin} (chaise {chaise}) a accepté ta proposition. La régie enregistre ton paiement…',
   vendeur_titre: 'CE TOUR, TU VENDS : reste à ta chaise',
   vendeur_client: '{prenom} arrive de la chaise {chaise}',
   vendeur_veut: 'Il ou elle veut {qte} × {article}. Dis-lui le prix, puis tape-le ici.',
@@ -802,6 +877,7 @@ var CLES = {
   vendeur_proposition: '{prenom} propose {euros} + {yes}, {monnaie}.',
   vendeur_monnaie_euros: 'monnaie en euros',
   vendeur_monnaie_yes: 'monnaie en {bon}',
+  vendeur_monnaie_yes_court: 'monnaie en {bon}, mais ton magasin ne peut en rendre que {yes} : le reste, {euros}, sera rendu en euros',
   vendeur_monnaie_aucune: 'compte juste, sans monnaie',
   vendeur_accepter: 'J\'accepte',
   vendeur_plafond: 'Je veux bien au plus',
@@ -859,7 +935,10 @@ var CLES = {
   joueur_proposer: 'Proposer ce projet',
   err_projet_joueur_vide: 'Écris ton projet (de 1 à 40 caractères).',
   payer_en_yes: 'En Yes : {yes}',
-  payer_en_yes_reste: 'et {euros} en euros (on rend {plafond} Yes au plus, et pas plus que le vendeur n\'en a)',
+  payer_en_yes_reste: 'et {euros} en euros (on rend {plafond} {bon} au plus par achat)',
+  payer_magasin_court: '{magasin} (chaise {chaise}) ne peut te rendre que {yes} : le reste, {euros}, t\'est rendu en euros.',
+  payer_magasin_sans_yes: '{magasin} (chaise {chaise}) n\'a plus de {bon} : ta monnaie sera rendue en euros, sans prime.',
+  payer_magasin_sans_yes_payer: 'Si tu paies une partie en {bon}, il pourra te les rendre.',
   payer_envoyer: 'Envoyer au commerçant',
   refus_plafond: 'Le commerçant accepte au plus {max}. Diminue tes {bon}, complète en euros et renvoie.',
   refus_trop_de_yes: 'Trop de Yes : tu peux en donner au plus {max}. Les Yes ne se rendent jamais en euros, et la TVA se paie en euros. Corrige et repaie.',
@@ -870,6 +949,11 @@ var CLES = {
   refus_solde: 'Un des comptes n\'a pas assez pour ce paiement. Change le montant et repaie.',
   refus_autre: 'La régie a refusé ce paiement. Vérifie les montants et repaie ; si cela recommence, préviens la régie.',
   ticket_achat_fait: 'Achat fait',
+  ticket_accepte: '✔ {magasin} (chaise {chaise}) a accepté ta proposition.',
+  ticket_accepte_robot: '✔ {magasin} (chaise {chaise}) a accepté ta proposition. C\'est un robot : il accepte toujours.',
+  ticket_yes_court: 'Tu voulais ta monnaie en {bon}, mais {magasin} (chaise {chaise}) ne pouvait t\'en rendre que {yes} : le reste, {euros}, t\'est rendu en euros.',
+  ticket_yes_aucun: 'Tu voulais ta monnaie en {bon}, mais {magasin} (chaise {chaise}) n\'en avait plus : elle t\'est rendue en euros, sans prime.',
+  ticket_yes_plafond: 'On rend {plafond} {bon} au plus par achat : le reste, {euros}, t\'est rendu en euros.',
   ticket_dont_tva: 'dont TVA {taux} %',
   ticket_paye_euros: 'Payé en euros',
   ticket_paye_yes: 'Payé en {bon}',
@@ -1539,10 +1623,10 @@ function ajouterTransfertsRobots(p, tour, maj) {
   for (c = 1; c <= total; c++) {
     if (prenomDeChaise(p, c)) continue;
     ex = excedentRobot({ soldeMagasinEur: s['magasin:' + c + '|EUR'] || 0, soldeMagasinYes: s['magasin:' + c + '|YES'] || 0,
-      gardeEur: REGLAGES.caisseMagasin * 100, gardeYes: REGLAGES.fondsMagasin * 100 });
+      gardeEur: REGLAGES.caisseMagasin * 100, gardeYes: REGLAGES.fondsMagasin * 100, partGardee: REGLAGES.partGardeeMagasin });
     if (ex.euros === 0 && ex.yes === 0) continue;
     calc = calculerTransfert({ magasin: 'magasin:' + c, personne: 'chaise:' + c, euros: ex.euros, yes: ex.yes,
-      soldeMagasinEur: s['magasin:' + c + '|EUR'] || 0, soldeMagasinYes: s['magasin:' + c + '|YES'] || 0 });
+      soldeMagasinEur: s['magasin:' + c + '|EUR'] || 0, soldeMagasinYes: s['magasin:' + c + '|YES'] || 0, partGardee: REGLAGES.partGardeeMagasin });
     if (!calc.ok) continue;
     ecr = { id: 'transfert:' + c + ':tour' + tour, motif: 'transfert', lignes: calc.lignes };
     if (ajouterEcriture(j, ecr).ok) maj['journal/' + ecr.id] = { motif: ecr.motif, lignes: ecr.lignes };
@@ -1695,7 +1779,7 @@ function traiterUnTransfert(code, p, chaise, envoi, d) {
   j = relireJournal(p);
   s = soldes(j);
   calc = calculerTransfert({ magasin: 'magasin:' + chaise, personne: 'chaise:' + chaise, euros: d.euros, yes: d.yes,
-    soldeMagasinEur: s['magasin:' + chaise + '|EUR'] || 0, soldeMagasinYes: s['magasin:' + chaise + '|YES'] || 0 });
+    soldeMagasinEur: s['magasin:' + chaise + '|EUR'] || 0, soldeMagasinYes: s['magasin:' + chaise + '|YES'] || 0, partGardee: REGLAGES.partGardeeMagasin });
   if (!calc.ok) {
     verdict = { statut: 'refuse', code: calc.code, detail: calc.detail };
   } else {
@@ -1714,18 +1798,13 @@ function traiterUnTransfert(code, p, chaise, envoi, d) {
 }
 
 function afficherRegieEnCours(code, p) {
-  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, html = '', c, co, res, dem, plafond, faits = 0, attendus = 0, etat, ctl, sld, g, pr;
+  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, html = '', c, co, res, dem, plafond, faits = 0, attendus = 0, etat, ctl;
+  majSeaux(p);
   html += '<h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>';
   if (p.etat === 'finie') {
     html += '<p class="ok">' + echapper(t('regie_finie')) + '</p>';
   } else {
     html += '<p><b>' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '</b></p>';
-    sld = soldes(relireJournal(p));
-    for (g = 1; g <= p.nbGroupes; g++) {
-      pr = projetDuGroupe(p, g);
-      html += '<p>' + echapper(t('commun_groupe', { g: g })) + ' · ' + echapper(t('commun_projet_groupe', { nom: pr ? pr.nom : '' })) + ' : ' +
-        echapper(t('commun_projet_jauge', { a: enYes(sld['projet:' + g + '|YES'] || 0, nomBon(p.groupes && p.groupes[g])), objectif: REGLAGES.objectifProjet + ' ' + nomBon(p.groupes && p.groupes[g]) })) + '</p>';
-    }
     html += '<table>';
     html += '<tr><th>' + echapper(t('regie_col_acheteur')) + '</th><th>' + echapper(t('regie_col_vendeur')) + '</th><th>' + echapper(t('regie_col_etat')) + '</th></tr>';
     for (c in courses) {
@@ -1751,9 +1830,172 @@ function afficherRegieEnCours(code, p) {
     html += '<p><button onclick="tourSuivant(\'' + code + '\')">' + echapper(t(tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant')) + '</button></p>';
     html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p>';
   }
+  html += tableauComptes(p);
   ctl = controlerJournal(relireJournal(p));
   html += '<p class="' + (ctl.problemes.length ? 'refus' : 'note') + '">' + echapper(t('regie_controle', { n: ctl.examinees, problemes: ctl.problemes.length })) + '</p>';
   montrer(html);
+}
+
+// Les comptes de chaque groupe, pour la régie (demande de Didier, 18 déc.) : chaque personne,
+// chaque magasin, le pot, le projet ; puis le total, comparé à ce que le jeu a créé au départ
+// (les comptes source reserve:g et creation:g). Lecture seule.
+function tableauComptes(p) {
+  var s = soldes(relireJournal(p)), h = '', g, c, bon, pr, totEur, totYes, creeEur, creeYes, ok;
+  for (g = 1; g <= p.nbGroupes; g++) {
+    bon = nomBon(p.groupes && p.groupes[g]);
+    pr = projetDuGroupe(p, g);
+    totEur = 0; totYes = 0;
+    h += '<h2>' + echapper(t('regie_comptes_titre', { g: g })) + '</h2><table><tr><th>' + echapper(t('regie_col_chaise')) + '</th><th>' + echapper(t('regie_col_qui')) +
+      '</th><th>' + echapper(t('regie_col_compte')) + '</th><th>' + echapper(t('regie_col_magasin')) + '</th></tr>';
+    for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) {
+      totEur += (s['chaise:' + c + '|EUR'] || 0) + (s['magasin:' + c + '|EUR'] || 0);
+      totYes += (s['chaise:' + c + '|YES'] || 0) + (s['magasin:' + c + '|YES'] || 0);
+      h += '<tr><td>' + c + '</td><td>' + echapper(prenomDeChaise(p, c) || t('commun_robot')) + '</td><td>' +
+        echapper(enEuros(s['chaise:' + c + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + c + '|YES'] || 0, bon)) + '</span></td><td>' +
+        echapper(enEuros(s['magasin:' + c + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + c + '|YES'] || 0, bon)) + '</span></td></tr>';
+    }
+    h += '</table>';
+    // Le pot et le projet ne tiennent que des Yes ; on compte quand même leurs euros : s'il y en
+    // avait, le total le montrerait au lieu de les cacher.
+    totEur += (s['pot:' + g + '|EUR'] || 0) + (s['projet:' + g + '|EUR'] || 0);
+    totYes += (s['pot:' + g + '|YES'] || 0) + (s['projet:' + g + '|YES'] || 0);
+    h += '<p>' + echapper(t('regie_pot', { yes: enYes(s['pot:' + g + '|YES'] || 0, bon) })) + '<br>' +
+      echapper(t('commun_projet_groupe', { nom: pr ? pr.nom : '' })) + ' : ' +
+      echapper(t('commun_projet_jauge', { a: enYes(s['projet:' + g + '|YES'] || 0, bon), objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
+    creeEur = -(s['reserve:' + g + '|EUR'] || 0);
+    creeYes = -(s['creation:' + g + '|YES'] || 0);
+    ok = totEur === creeEur && totYes === creeYes;
+    h += '<p class="' + (ok ? 'ok' : 'refus') + '">' + echapper(t(ok ? 'regie_total_ok' : 'regie_total_ecart', {
+      euros: enEuros(totEur), yes: enYes(totYes, bon), creeEuros: enEuros(creeEur), creeYes: enYes(creeYes, bon) })) + '</p>';
+  }
+  return h;
+}
+
+/* ---------- LE SEAU DU PROJET (régie) ----------
+   Demande de Didier, 18 déc. : chaque ajout au projet doit SE VOIR sur l'écran projeté.
+   Une goutte tombe dans le seau et l'eau monte ; une annonce dit qui l'a apportée.
+   Le seau vit HORS de l'écran redessiné (#scene) : il est mis à jour sur place, pour que
+   l'animation en cours ne soit pas coupée par le mouvement suivant de la partie.
+   Entrée : majSeaux(p) à chaque changement de la partie. Les ajouts déjà présents au
+   premier appel (page rouverte) remplissent le seau sans goutte. Lecture seule du journal. */
+var seaux = {};                       // par groupe : { vus, affiche, file, enCours, lignes, minuterieAnnonce }
+var SEAU_HAUT = 120, SEAU_BAS = 320, SEAU_DUREE_GOUTTE_MS = 1000, SEAU_DUREE_ANNONCE_MS = 8000, SEAU_LIGNES = 5;
+
+function niveauSeau(c) {
+  var obj = REGLAGES.objectifProjet * 100;
+  return SEAU_BAS - (SEAU_BAS - SEAU_HAUT) * Math.min(c, obj) / obj;
+}
+
+// Les ajouts au projet du groupe g, dans l'ordre des tours : [{ id, centimes, chaise, tour }].
+function ajoutsAuProjet(p, g) {
+  var l = [], id, e, i, parts;
+  for (id in (p.journal || {})) {
+    if (!Object.prototype.hasOwnProperty.call(p.journal, id) || id.indexOf('achat:') !== 0) continue;
+    e = p.journal[id];
+    for (i = 0; e.lignes && i < e.lignes.length; i++) {
+      if (e.lignes[i].compte === 'projet:' + g && e.lignes[i].centimes > 0) {
+        parts = id.split(':');
+        l.push({ id: id, centimes: e.lignes[i].centimes, tour: parseInt(parts[1], 10), chaise: parseInt(parts[2], 10) });
+      }
+    }
+  }
+  l.sort(function (a, b) { return a.tour - b.tour || a.chaise - b.chaise; });
+  return l;
+}
+
+function dessinSeau(g) {
+  return '<div class="seau" id="seau' + g + '"><p class="seau-titre" id="seauTitre' + g + '"></p><p class="seau-jauge" id="seauJauge' + g + '"></p>' +
+    '<svg viewBox="0 0 320 340" aria-hidden="true"><defs>' +
+    '<clipPath id="seauDedans' + g + '"><path d="M70 120 L250 120 L228 320 L92 320 Z"/></clipPath>' +
+    '<linearGradient id="seauBleu' + g + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs>' +
+    '<path class="goutte" id="goutte' + g + '" d="M160 0 C160 0 140 28 140 42 A20 20 0 0 0 180 42 C180 28 160 0 160 0 Z" fill="url(#seauBleu' + g + ')"/>' +
+    '<rect class="eau" id="eau' + g + '" x="60" y="' + SEAU_BAS + '" width="200" height="0" fill="url(#seauBleu' + g + ')" clip-path="url(#seauDedans' + g + ')"/>' +
+    '<ellipse class="rond" id="rond' + g + '" cx="160" cy="' + SEAU_BAS + '" rx="40" ry="8"/>' +
+    '<path class="debord" d="M66 118 Q58 150 62 190 Q70 150 74 122 Z"/><path class="debord" d="M254 118 Q262 150 258 190 Q250 150 246 122 Z"/>' +
+    '<path class="seau-bord" d="M70 120 L250 120 L228 320 L92 320 Z" fill="none" stroke-width="6" stroke-linejoin="round"/>' +
+    '<path class="seau-bord" d="M70 120 Q160 40 250 120" fill="none" stroke-width="4"/></svg>' +
+    '<p class="seau-annonce" id="seauAnnonce' + g + '"></p><p class="seau-objectif" id="seauObjectif' + g + '"></p><ul class="seau-historique" id="seauLignes' + g + '"></ul></div>';
+}
+
+// Pose le niveau, les chiffres et l'état « plein » du seau g pour la jauge affichée.
+function poserSeau(p, g) {
+  var sa = seaux[g], pr = projetDuGroupe(p, g), bon = nomBon(p.groupes && p.groupes[g]), obj = REGLAGES.objectifProjet * 100;
+  var y = niveauSeau(sa.affiche), eau = document.getElementById('eau' + g), i, h = '';
+  eau.setAttribute('y', y); eau.setAttribute('height', SEAU_BAS - y);
+  document.getElementById('rond' + g).setAttribute('cy', y);
+  document.getElementById('seauTitre' + g).innerHTML = (p.nbGroupes > 1 ? echapper(t('commun_groupe', { g: g })) + ' · ' : '') + echapper(t('regie_seau_titre', { nom: pr ? pr.nom : '' }));
+  document.getElementById('seauJauge' + g).innerHTML = echapper(t('regie_seau_jauge', { a: enYes(sa.affiche, bon).replace(' ' + bon, ''), objectif: REGLAGES.objectifProjet, bon: bon, pc: Math.floor(sa.affiche * 100 / obj) }));
+  document.getElementById('seau' + g).className = 'seau' + (sa.affiche >= obj ? ' plein' : '');
+  document.getElementById('seauObjectif' + g).innerHTML = sa.affiche >= obj ? echapper(t('regie_seau_objectif', { objectif: REGLAGES.objectifProjet, bon: bon, nom: pr ? pr.nom : '' })) : '';
+  for (i = 0; i < sa.lignes.length; i++) h += '<li>' + echapper(sa.lignes[i]) + '</li>';
+  document.getElementById('seauLignes' + g).innerHTML = h;
+}
+
+// Qui a apporté l'ajout, et chez quel magasin.
+function texteAjout(p, a, cle, bon) {
+  var course = p.courses && p.courses[a.tour] && p.courses[a.tour][a.chaise];
+  return t(cle, { yes: enYes(a.centimes, bon), qui: prenomDeChaise(p, a.chaise) || t('commun_robot'), chaise: a.chaise,
+    magasin: course ? magasinDeChaise(course.vendeur).nom : '' });
+}
+
+// Fait tomber la goutte suivante de la file du groupe g, puis la suivante.
+function gouttesSuivantes(g) {
+  var sa = seaux[g], a, goutte, rond;
+  if (sa.enCours || sa.file.length === 0) return;
+  a = sa.file.shift();
+  sa.enCours = true;
+  goutte = document.getElementById('goutte' + g);
+  if (!goutte) { sa.enCours = false; return; }
+  goutte.style.setProperty('--fin', (niveauSeau(sa.affiche) - 40) + 'px');
+  goutte.setAttribute('class', 'goutte');
+  void goutte.getBoundingClientRect();              // relance l'animation
+  goutte.setAttribute('class', 'goutte tombe');
+  document.getElementById('seauAnnonce' + g).innerHTML = echapper(a.annonce);
+  if (sa.minuterieAnnonce) clearTimeout(sa.minuterieAnnonce);
+  setTimeout(function () {
+    sa.affiche += a.centimes;
+    sa.lignes.unshift(a.ligne);
+    if (sa.lignes.length > SEAU_LIGNES) sa.lignes.length = SEAU_LIGNES;
+    poserSeau(a.p, g);
+    rond = document.getElementById('rond' + g);
+    rond.setAttribute('class', 'rond');
+    void rond.getBoundingClientRect();
+    rond.setAttribute('class', 'rond vague');
+    sa.enCours = false;
+    sa.minuterieAnnonce = setTimeout(function () { var el = document.getElementById('seauAnnonce' + g); if (el) el.innerHTML = ''; }, SEAU_DUREE_ANNONCE_MS);
+    gouttesSuivantes(g);
+  }, SEAU_DUREE_GOUTTE_MS);
+}
+
+function majSeaux(p) {
+  var scene = document.getElementById('scene'), g, sa, l, i, bon, premier;
+  if (!scene) return;
+  if (!document.getElementById('seau1')) {
+    l = '';
+    for (g = 1; g <= p.nbGroupes; g++) l += dessinSeau(g);
+    scene.innerHTML = l;
+  }
+  for (g = 1; g <= p.nbGroupes; g++) {
+    bon = nomBon(p.groupes && p.groupes[g]);
+    premier = !seaux[g];
+    if (premier) seaux[g] = { vus: {}, affiche: 0, file: [], enCours: false, lignes: [], minuterieAnnonce: null };
+    sa = seaux[g];
+    l = ajoutsAuProjet(p, g);
+    for (i = 0; i < l.length; i++) {
+      if (sa.vus[l[i].id]) continue;
+      sa.vus[l[i].id] = true;
+      if (premier) {
+        // Page ouverte ou rouverte : ce qui est déjà là remplit le seau sans goutte.
+        sa.affiche += l[i].centimes;
+        sa.lignes.unshift(texteAjout(p, l[i], 'regie_seau_ligne', bon));
+      } else {
+        sa.file.push({ centimes: l[i].centimes, p: p, annonce: texteAjout(p, l[i], 'regie_seau_ajout', bon), ligne: texteAjout(p, l[i], 'regie_seau_ligne', bon) });
+      }
+    }
+    if (sa.lignes.length > SEAU_LIGNES) sa.lignes.length = SEAU_LIGNES;
+    poserSeau(p, g);
+    gouttesSuivantes(g);
+  }
 }
 
 /* ---------- JOUEUR : UN TOUR ---------- */
@@ -1785,8 +2027,8 @@ function dernierTransfert(p, chaise) {
 // Codes de refus d'un transfert → clé de texte. Table écrite en entier : une clé ne se construit jamais.
 var REFUS_TRANSFERT = {
   transfert_vide: 'refus_transfert_vide',
-  transfert_pas_assez_euros: 'refus_transfert_pas_assez_euros',
-  transfert_pas_assez_de_yes: 'refus_transfert_pas_assez_de_yes',
+  transfert_garde_euros: 'refus_transfert_garde_euros',
+  transfert_garde_yes: 'refus_transfert_garde_yes',
   journal_solde_insuffisant: 'refus_solde'
 };
 
@@ -1811,6 +2053,9 @@ function carteSoldes(code, chaise, s, bon, tr, ouvert) {
     h += '<p class="note">' + echapper(t('transfert_ferme')) + '</p>';
   } else {
     h += '<details><summary>' + echapper(t('transfert_ouvrir')) + '</summary>';
+    h += '<p class="note">' + echapper(t('transfert_max', {
+      euros: enEuros(prenableDuMagasin(s['magasin:' + chaise + '|EUR'] || 0, REGLAGES.partGardeeMagasin)),
+      yes: enYes(prenableDuMagasin(s['magasin:' + chaise + '|YES'] || 0, REGLAGES.partGardeeMagasin), bon) })) + '</p>';
     h += '<label>' + echapper(t('transfert_euros')) + '<br><input id="transfertEuros" inputmode="decimal" value="0"> €</label><br>';
     h += '<label>' + echapper(t('transfert_yes', { bon: bon })) + '<br><input id="transfertYes" inputmode="decimal" value="0"> ' + echapper(bon) + '</label>';
     h += '<p class="ok">' + echapper(t('transfert_avertir')) + '</p>';
@@ -1861,13 +2106,13 @@ function afficherTourJoueur(code, p, moi) {
     autre = prenomDeChaise(p, r.chaiseAutre);
     if (r.role === 'acheteur') {
       if (fait && res && res.ticket) {
-        html += ticketAcheteur(res.ticket, m, art, r.course, bon, projetDuGroupe(p, g), tour, moi.chaise);
+        html += ticketAcheteur(res.ticket, m, art, r.course, bon, projetDuGroupe(p, g), tour, moi.chaise, dem ? dem.rendu : '', !prenomDeChaise(p, r.course.vendeur));
       } else if (typeof prix !== 'number') {
         html += '<p class="note">' + echapper(t('acheteur_titre')) + '</p><h2>' + echapper(t('acheteur_va', { chaise: r.course.vendeur, magasin: m.nom })) + '</h2>';
         html += '<p>' + echapper(t('acheteur_achete', { qte: r.course.qte, article: art.nom })) + '</p>';
         html += '<p class="note">' + echapper(t(autre ? 'acheteur_prix_humain' : 'acheteur_prix_robot')) + '</p>';
       } else if (acceptee) {
-        html += '<p class="horloge">' + echapper(t('acheteur_enregistre')) + '</p><p class="refus" id="lent"></p>';
+        html += '<p class="horloge">' + echapper(t('acheteur_enregistre', { magasin: m.nom, chaise: r.course.vendeur })) + '</p><p class="refus" id="lent"></p>';
         attente = { delai: DELAI_CONNEXION_MS, cle: 'acheteur_regie_lente' };
       } else if (enCours && !auDela) {
         html += '<p class="horloge">' + echapper(t('acheteur_attend_vendeur', { magasin: m.nom })) + '</p><p class="refus" id="lent"></p>';
@@ -1888,7 +2133,7 @@ function afficherTourJoueur(code, p, moi) {
         } else if (auDela) {
           html += '<p class="ok">' + echapper(t('vendeur_attend_correction', { max: enYes(plafond, bon), prenom: autre })) + '</p>';
         } else if (enCours) {
-          html += blocProposition(code, tour, r.chaiseAutre, dem, autre, bon);
+          html += blocProposition(code, tour, r.chaiseAutre, dem, autre, bon, s['magasin:' + moi.chaise + '|YES'] || 0);
         } else if (typeof prix === 'number') {
           html += '<p class="ok">' + echapper(t('vendeur_prix_demande', { prix: enEuros(prix), prenom: autre })) + '</p>';
         }
@@ -1919,9 +2164,14 @@ function afficherTourJoueur(code, p, moi) {
 }
 
 // Ce que le commerçant voit d'une proposition, et ses deux réponses.
-function blocProposition(code, tour, chaiseAcheteur, dem, prenom, bon) {
-  var monnaie = dem.euros - (dem.prix - dem.yes), texteMonnaie;
+// yesMagasin : les Yes du magasin du commerçant, pour le prévenir s'il ne peut pas tout rendre.
+function blocProposition(code, tour, chaiseAcheteur, dem, prenom, bon, yesMagasin) {
+  var monnaie = dem.euros - (dem.prix - dem.yes), texteMonnaie, rendable;
+  rendable = Math.min(monnaie, Math.round(REGLAGES.plafondRenduYes * 100), yesMagasin + dem.yes);
   if (monnaie <= 0) texteMonnaie = t('vendeur_monnaie_aucune');
+  else if (dem.rendu === 'YES' && yesMagasin + dem.yes < Math.min(monnaie, Math.round(REGLAGES.plafondRenduYes * 100))) {
+    texteMonnaie = t('vendeur_monnaie_yes_court', { bon: bon, yes: enYes(rendable, bon), euros: enEuros(monnaie - rendable) });
+  }
   else if (dem.rendu === 'YES') texteMonnaie = t('vendeur_monnaie_yes', { bon: bon });
   else texteMonnaie = t('vendeur_monnaie_euros');
   var h = '<div class="carte"><b>' + echapper(t('vendeur_proposition', { prenom: prenom, euros: enEuros(dem.euros), yes: enYes(dem.yes, bon), monnaie: texteMonnaie })) + '</b><br>';
@@ -2000,14 +2250,14 @@ function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, 
   html += '<p class="refus" id="erreur"></p><button id="boutonPayer" onclick="proposer(\'' + code + '\',' + tour + ',' + chaise + ',' + prix + ')">' + echapper(t('payer_envoyer')) + '</button>';
   // L'aperçu se recalcule à chaque chiffre tapé : on voit ce que chaque choix rapporte AVANT d'envoyer.
   apercu = { prix: prix, bon: bon, nomProjet: projet ? projet.nom : '', jauge: sld['projet:' + g + '|YES'] || 0,
-    vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes };
+    vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes, magasin: m.nom, chaiseMagasin: course.vendeur };
   return html;
 }
 
 // Montre, pour la monnaie, ce que rapporte chaque choix : en euros, rien de plus ;
 // en Yes, la prime pour l'acheteuse et la part du projet de son groupe. Même calcul que la régie.
 function majMonnaie() {
-  var y, e, monnaie, renduYes, prime, projet, html, radios, i, choisi = 'EUR';
+  var y, e, monnaie, renduYes, prime, projet, html, radios, i, choisi = 'EUR', capacite, plafondY, reste;
   if (!apercu) return;
   radios = document.getElementsByName('rendu');
   for (i = 0; i < radios.length; i++) if (radios[i].checked) choisi = radios[i].value;
@@ -2036,14 +2286,29 @@ function majMonnaie() {
     document.getElementById('choixMonnaie').innerHTML = '<p class="note">' + echapper(t('payer_pas_de_monnaie')) + '</p>';
     return;
   }
-  renduYes = Math.min(monnaie, Math.round(REGLAGES.plafondRenduYes * 100), apercu.vendeurYes + (y || 0));
+  // Le magasin rend en Yes ce qu'il a, plus les Yes qu'on vient de lui donner ; 10 au plus.
+  capacite = apercu.vendeurYes + (y || 0);
+  plafondY = Math.round(REGLAGES.plafondRenduYes * 100);
+  renduYes = Math.min(monnaie, plafondY, capacite);
   prime = Math.floor(renduYes * REGLAGES.primeRendu + 1e-7);
   projet = Math.round(prime * REGLAGES.coefProjet);
-  html = '<label class="choix"><input type="radio" name="rendu" value="EUR"' + (choisi === 'EUR' ? ' checked' : '') + ' onchange="majMonnaie()"> <b>' +
+  html = '<label class="choix"><input type="radio" name="rendu" value="EUR"' + (choisi === 'EUR' || renduYes === 0 ? ' checked' : '') + ' onchange="majMonnaie()"> <b>' +
     echapper(t('payer_en_euros', { montant: enEuros(monnaie) })) + '</b><br><span class="note">' + echapper(t('payer_en_euros_rien')) + '</span></label>';
+  if (renduYes === 0) {
+    // Le magasin n'a plus de Yes : pas de choix « 0,00 Yes », on dit pourquoi et ce qu'on peut faire.
+    html += '<p class="note">' + echapper(t('payer_magasin_sans_yes', { magasin: apercu.magasin, chaise: apercu.chaiseMagasin, bon: apercu.bon })) +
+      (apercu.maxYes > 0 ? ' ' + echapper(t('payer_magasin_sans_yes_payer', { bon: apercu.bon })) : '') + '</p>';
+    document.getElementById('choixMonnaie').innerHTML = html;
+    return;
+  }
+  reste = '';
+  if (monnaie > renduYes && capacite < Math.min(monnaie, plafondY)) {
+    reste = '<br><span class="note">' + echapper(t('payer_magasin_court', { magasin: apercu.magasin, chaise: apercu.chaiseMagasin, yes: enYes(renduYes, apercu.bon), euros: enEuros(monnaie - renduYes) })) + '</span>';
+  } else if (monnaie > renduYes) {
+    reste = ' <span class="note">' + echapper(t('payer_en_yes_reste', { euros: enEuros(monnaie - renduYes), plafond: REGLAGES.plafondRenduYes, bon: apercu.bon })) + '</span>';
+  }
   html += '<label class="choix"><input type="radio" name="rendu" value="YES"' + (choisi === 'YES' ? ' checked' : '') + ' onchange="majMonnaie()"> <b>' +
-    echapper(t('payer_en_yes', { yes: enYes(renduYes, apercu.bon) })) + '</b>' +
-    (monnaie > renduYes ? ' <span class="note">' + echapper(t('payer_en_yes_reste', { euros: enEuros(monnaie - renduYes), plafond: REGLAGES.plafondRenduYes })) + '</span>' : '') + '<br>' +
+    echapper(t('payer_en_yes', { yes: enYes(renduYes, apercu.bon) })) + '</b>' + reste + '<br>' +
     '<span class="ok">' + echapper(t('payer_en_yes_prime', { prime: enYes(prime, apercu.bon) })) + '</span><br>' +
     '<span class="ok">' + echapper(t('payer_en_yes_projet', { projet: enYes(projet, apercu.bon), nom: apercu.nomProjet,
       a: enYes(apercu.jauge, apercu.bon), objectif: REGLAGES.objectifProjet + ' ' + apercu.bon })) + '</span></label>';
@@ -2062,9 +2327,11 @@ function proposer(code, tour, chaise, prix) {
   }).catch(function () { document.getElementById('erreur').innerHTML = echapper(t('err_refuse')); });
 }
 
-function ticketAcheteur(k, m, art, course, bon, projet, tour, chaise) {
-  var objectif = REGLAGES.objectifProjet * 100;
-  var h = '<h2 class="ok">' + echapper(t('ticket_achat_fait')) + '</h2><table>';
+// renduDemande : 'YES' ou 'EUR', ce que l'acheteur avait choisi ; robotVendeur : le magasin est tenu par un robot.
+function ticketAcheteur(k, m, art, course, bon, projet, tour, chaise, renduDemande, robotVendeur) {
+  var objectif = REGLAGES.objectifProjet * 100, plafondY = Math.round(REGLAGES.plafondRenduYes * 100);
+  var h = '<h2 class="ok">' + echapper(t('ticket_achat_fait')) + '</h2>';
+  h += '<p class="ok">' + echapper(t(robotVendeur ? 'ticket_accepte_robot' : 'ticket_accepte', { magasin: m.nom, chaise: course.vendeur })) + '</p><table>';
   h += '<tr><td>' + echapper(course.qte + ' × ' + art.nom) + '</td><td>' + echapper(enEuros(k.prix)) + '</td></tr>';
   h += '<tr><td>' + echapper(t('ticket_dont_tva', { taux: Math.round(m.tva * 100) })) + '</td><td>' + echapper(enEuros(k.tva)) + '</td></tr>';
   h += '<tr><td>' + echapper(t('ticket_paye_euros')) + '</td><td>' + echapper(enEuros(k.eurosDonnes)) + '</td></tr>';
@@ -2082,7 +2349,16 @@ function ticketAcheteur(k, m, art, course, bon, projet, tour, chaise) {
       h += '<p class="ok">' + echapper(t('ticket_objectif', { nom: projet ? projet.nom : '', objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
     }
   }
-  if (k.renduYes === 0 && k.monnaie > 0) h += '<p class="note">' + echapper(t('ticket_euros_rien')) + '</p>';
+  // Ce qui est dit de la monnaie dépend de ce que l'acheteur avait CHOISI, et de ce qui a pu être rendu.
+  if (k.monnaie > 0 && renduDemande !== 'YES') {
+    h += '<p class="note">' + echapper(t('ticket_euros_rien')) + '</p>';
+  } else if (k.monnaie > 0 && k.renduYes === 0) {
+    h += '<p class="refus">' + echapper(t('ticket_yes_aucun', { bon: bon, magasin: m.nom, chaise: course.vendeur })) + '</p>';
+  } else if (k.renduEur > 0 && k.renduYes === plafondY) {
+    h += '<p class="note">' + echapper(t('ticket_yes_plafond', { plafond: REGLAGES.plafondRenduYes, bon: bon, euros: enEuros(k.renduEur) })) + '</p>';
+  } else if (k.renduEur > 0) {
+    h += '<p class="refus">' + echapper(t('ticket_yes_court', { bon: bon, magasin: m.nom, chaise: course.vendeur, yes: enYes(k.renduYes, bon), euros: enEuros(k.renduEur) })) + '</p>';
+  }
   if (k.primeManquee) h += '<p class="refus">' + echapper(t('ticket_pot_vide')) + '</p>';
   // Au tour suivant, l'acheteur vend : seulement s'il y a un tour suivant.
   if (tour < REGLAGES.tours) h += '<p class="ok">' + echapper(t('ticket_retourne', { magasin: magasinDeChaise(chaise).nom, chaise: chaise })) + '</p>';
