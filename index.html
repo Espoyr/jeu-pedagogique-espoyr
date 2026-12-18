@@ -1,10 +1,10 @@
-<!-- V3(12) TEST · L'Espoyr par le jeu · réassort entre magasins, avec livraison et facture -->
+<!-- V3(13) TEST · L'Espoyr par le jeu · alerte « Les Yes servent à circuler » et orientation -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(12) TEST</title>
+<title>L'Espoyr par le jeu · V3(13) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -55,7 +55,7 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(12) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(13) TEST</p>
 </header>
 <div id="scene"></div>
 <main id="ecran"></main>
@@ -578,6 +578,95 @@ function choisirProjet(e) {
 </script>
 <script>
 /* ==========================================================================
+   MODULE : circulation               VERSION : 1.0.0          NIVEAU : 0
+   MODIFIE : rien (module nouveau, décision de Didier du 15 déc. 2026, construite le
+             18 déc. à 17:06 : « Les Yes servent à circuler »)
+   DÉCIDE : une personne dont le compte garde au moins `seuil` Yes pendant
+            `toursSansDepense` tours entiers sans en dépenser est en alerte ; à son
+            prochain achat, elle est envoyée chez le commerce de son groupe qui a le
+            moins de Yes, pour l'article le plus cher de ce commerce.
+   AUTRE OPTION : une alerte sur la part détenue (au-delà de 2 × la moyenne du groupe),
+            écartée le 15 déc. : elle visait surtout les magasins, qui gardent des Yes
+            pour rendre la monnaie, pas pour les entasser.
+   CE QUE ÇA COÛTE : l'acheteur en alerte ne choisit pas son magasin (il ne le choisit
+            jamais) ; l'acheteur qui devait aller chez ce commerce va chez l'autre.
+
+   ORGANIGRAMME
+   - Entrées : yesQuiDorment(e), orienter(e).
+   - États : aucun (fonctions sans mémoire).
+   - Sorties : yesQuiDorment rend { alerte, tours, solde } ; orienter rend
+     { courses, orientations: [{ acheteur, vendeur }] } (les courses données ne sont pas modifiées).
+   - Lecture seule : tout le module. Il ne requiert aucun autre module.
+   - Ce qui ne mène nulle part : rien.
+
+   RÈGLES
+   - Un tour compte s'il commence avec au moins `seuil` Yes et qu'aucun Yes n'est dépensé
+     pendant ce tour (payé, même si la monnaie en rend davantage). On compte les tours de suite, en remontant depuis le tour précédent.
+   - Les acheteurs en alerte passent dans l'ordre : le plus de Yes d'abord, puis la plus
+     petite chaise ; chacun prend un commerce que personne en alerte n'a déjà pris.
+   - Égalité de Yes entre commerces : la plus petite chaise.
+   ========================================================================== */
+
+var CIRCULATION_VERSION = '1.0.0';
+
+// e : { mouvements: [{ tour, centimes }] (les Yes du compte personnel), depenses: [tours où la personne
+//       a payé des Yes], tour, toursSansDepense, seuil } (tout obligatoire). Une dépense ne se lit pas
+//       toujours dans le solde : qui paie 1 Yes et reçoit 3 Yes de monnaie a dépensé, et son solde monte.
+function yesQuiDorment(e) {
+  var i, x, compte = 0, total = 0, soldeA, depense;
+  if (!e || !e.mouvements || !e.depenses || !(e.tour >= 1) || !(e.toursSansDepense >= 1) || !(e.seuil >= 1)) throw new Error('yesQuiDorment : paramètres manquants');
+  for (i = 0; i < e.mouvements.length; i++) {
+    if (!(e.mouvements[i].tour >= 0) || e.mouvements[i].tour % 1 !== 0 || typeof e.mouvements[i].centimes !== 'number') throw new Error('yesQuiDorment : mouvement illisible');
+    total += e.mouvements[i].centimes;
+  }
+  soldeA = function (t) { var s = 0, k; for (k = 0; k < e.mouvements.length; k++) if (e.mouvements[k].tour <= t) s += e.mouvements[k].centimes; return s; };
+  for (x = e.tour - 1; x >= 1; x--) {
+    depense = e.depenses.indexOf(x) >= 0;
+    for (i = 0; i < e.mouvements.length; i++) if (e.mouvements[i].tour === x && e.mouvements[i].centimes < 0) depense = true;
+    if (depense || soldeA(x - 1) < e.seuil) break;
+    compte++;
+  }
+  return { alerte: compte >= e.toursSansDepense && total >= e.seuil, tours: compte, solde: total };
+}
+
+// L'article le plus cher d'un magasin du catalogue (le premier en cas d'égalité).
+function articleLePlusCher(m) {
+  var i, k = 0;
+  for (i = 1; i < m.articles.length; i++) if (m.articles[i].prix > m.articles[k].prix) k = i;
+  return k;
+}
+
+// e : { courses: { acheteur: { vendeur, article, qte } }, alertes: [{ chaise, yes }],
+//       yesMagasins: { chaise: centimes }, catalogue, joueursParGroupe } (tout obligatoire).
+function orienter(e) {
+  var courses = {}, c, alertes, i, b, g, vendeur, choix, b2, pris = {}, ancienne, orientations = [];
+  if (!e || !e.courses || !e.alertes || !e.yesMagasins || !e.catalogue || !(e.joueursParGroupe >= 2)) throw new Error('orienter : paramètres manquants');
+  for (c in e.courses) if (Object.prototype.hasOwnProperty.call(e.courses, c) && e.courses[c]) courses[c] = { vendeur: e.courses[c].vendeur, article: e.courses[c].article, qte: e.courses[c].qte };
+  alertes = e.alertes.slice().sort(function (a, z) { return z.yes - a.yes || a.chaise - z.chaise; });
+  for (i = 0; i < alertes.length; i++) {
+    b = String(alertes[i].chaise);
+    if (!courses[b]) continue;                    // pas acheteur ce tour-ci
+    g = Math.ceil(alertes[i].chaise / e.joueursParGroupe);
+    choix = null;
+    for (c in courses) {
+      vendeur = courses[c].vendeur;
+      if (Math.ceil(vendeur / e.joueursParGroupe) !== g || pris[vendeur]) continue;
+      if (choix === null || (e.yesMagasins[vendeur] || 0) < (e.yesMagasins[choix] || 0) ||
+          ((e.yesMagasins[vendeur] || 0) === (e.yesMagasins[choix] || 0) && vendeur < choix)) choix = vendeur;
+    }
+    if (choix === null) continue;
+    pris[choix] = true;
+    b2 = null;
+    for (c in courses) if (courses[c].vendeur === choix) b2 = c;
+    if (b2 !== b) { ancienne = courses[b]; courses[b] = { vendeur: choix, article: 0, qte: courses[b2].qte }; courses[b2] = ancienne; }
+    courses[b].article = articleLePlusCher(e.catalogue[(choix - 1) % e.joueursParGroupe]);
+    orientations.push({ acheteur: alertes[i].chaise, vendeur: choix });
+  }
+  return { courses: courses, orientations: orientations };
+}
+</script>
+<script>
+/* ==========================================================================
    MODULE : reassort                  VERSION : 1.0.0          NIVEAU : 1
    MODIFIE : rien (module nouveau, décision de Didier du 18 déc. 2026, 15:25 : réassort
              avec livraison et facture)
@@ -672,9 +761,22 @@ function calculerReassort(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.8.0          BUILD : V3(12) TEST
-   NIVEAU : 2 (emploie journal, achat et vote, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.7.0 -> 1.8.0 (décision de Didier, 18 déc. 15:25 : réassort, avec livraison
+   MODULE : jeu (index.html)          VERSION : 1.9.0          BUILD : V3(13) TEST
+   NIVEAU : 2 (emploie journal, achat, vote et circulation, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.8.0 -> 1.9.0 (décision de Didier du 15 déc., construite le 18 déc. 17:06 :
+             « Les Yes servent à circuler » ; module circulation 1.0.0 nouveau) :
+             · à l'ouverture d'un tour, un acheteur qui garde au moins 1 Yes depuis 3 tours
+               entiers sans en dépenser est envoyé chez le commerce de son groupe qui a le
+               moins de Yes, pour son article le plus cher (personnes et robots) ;
+             · son téléphone lui dit pourquoi ; la régie voit qui garde ses Yes, et depuis quand ;
+             · la réponse « fait » d'un transfert dit son tour (pour dater les Yes reçus) ;
+             · le réglage orientationSeuil (2 × la moyenne), remplacé le 15 déc., disparaît.
+     DÉCIDE (1.9.0) : l'alerte se déduit du journal à chaque fois ; rien n'est rangé.
+     AUTRE OPTION : marquer la course « orientée » dans la base (une règle de plus à publier).
+     CE QUE ÇA COÛTE : un Yes reçu par un transfert dont la réponse ne dit pas son tour
+               (écrit avant cette version) rend ce compte illisible : il n'est pas examiné,
+               et la régie le dit.
+   (1.8.0 : jeu 1.7.0 -> 1.8.0 (décision de Didier, 18 déc. 15:25 : réassort, avec livraison
              et facture ; journal 1.3.0, module reassort 1.0.0 nouveau) :
              · au début de chaque tour, la régie écrit les réassorts dus (un au plus par
                magasin), puis les transferts des robots ; tout est automatique ;
@@ -687,7 +789,7 @@ function calculerReassort(e) {
                (reassort:C:K:tT) ; ce qui est dû se déduit du journal, rien n'est rangé à côté.
      AUTRE OPTION : compter les ventes dans un chemin à part de la base.
      CE QUE ÇA COÛTE : chaque écran relit tout le journal pour savoir ce qui est dû ;
-               les règles de la base n'ont pas à changer (le journal accepte déjà ce motif).
+               les règles de la base n'ont pas à changer (le journal accepte déjà ce motif).)
    (1.7.0 : jeu 1.6.0 -> 1.7.0 (décisions de Didier, 18 déc. 11:20-14:50, essai 5BXJD) :
              · l'acheteur lit que le commerçant a accepté sa proposition (en attente et
                sur le ticket ; un robot « accepte toujours ») ;
@@ -781,7 +883,7 @@ function calculerReassort(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(12) TEST';
+var BUILD = 'V3(13) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -806,8 +908,8 @@ var REGLAGES = {
   objetsMax: 2,              // 1 ou 2 objets par achat…
   objetEnPlusParYes: 20,     // …+1 objet par tranche de 20 Yes dans l'activité (4 au plus)
   objetsMaxRiche: 4,
-  orientationSeuil: 2,       // au-delà de 2 × la moyenne du groupe : orientation vers un commerce qui manque
-  alerteToursSansDepense: 3, // alerte : Yes gardés sans dépense pendant 3 tours
+  alerteToursSansDepense: 3, // alerte : Yes gardés sans dépense pendant 3 tours entiers…
+  alerteSeuilYes: 1,         // …à partir de 1 Yes sur le compte personnel
   partVacances: 0.10         // part des achats faits dans une autre région (s'il y en a)
 };
 
@@ -941,6 +1043,12 @@ var CLES = {
   regie_reassort_fait: '📦 {client} (chaise {c}) a racheté chez {fournisseur} (chaise {f}) : {montant} ({euros} + {yes})',
   regie_reassort_attente: '⏳ {client} (chaise {c}) doit racheter chez {fournisseur} (chaise {f}) : {montant}, dont {euros} en euros, mais il ne peut en dépenser que {dispo}. Il attend.',
   regie_reassorts_bilan: '{faits} réassort(s) écrit(s) depuis le début, {attente} en attente ({n} magasins examinés).',
+  acheteur_yes_dorment: '💧 Les Yes servent à circuler, pas à être mis de côté : tu en gardes {yes} depuis {tours} tours sans en dépenser. Ce tour-ci, ton téléphone t\'envoie chez {magasin} (chaise {chaise}), un des commerces de ton groupe qui en ont le moins. Pense à le payer en Yes : c\'est en circulant qu\'ils font vivre les commerces.',
+  regie_dorment_titre: 'Les Yes qui dorment : gardés {n} tours ou plus sans être dépensés',
+  regie_dorment_ligne: '💧 {qui} (chaise {chaise}) garde {yes} depuis {tours} tours',
+  regie_dorment_envoye: ' : envoyé ce tour-ci chez {magasin} (chaise {vendeur})',
+  regie_dorment_bilan: '{k} compte(s) en alerte sur {n} examinés.',
+  regie_dorment_illisibles: '⚠ {n} compte(s) non examiné(s) : un transfert dont on ne connaît pas le tour, ou un achat sans ticket.',
   regie_reassorts_illisibles: '⚠ {n} achat(s) du journal sans course ou sans prix : leurs ventes ne comptent pas pour le réassort.',
   regie_compte_achats: '{faits} achat(s) faits sur {attendus}. Les robots paient tout seuls dès que leur prix est dit.',
   regie_etat_robot_sans_argent: 'pas d\'achat ce tour : ce robot n\'a plus assez d\'euros pour ce prix',
@@ -1638,6 +1746,48 @@ function idAchat(tour, chaise) {
   return 'achat:' + tour + ':' + chaise;
 }
 
+/* ---------- LES YES QUI DORMENT (lecture seule) ----------
+   Les mouvements de Yes du compte personnel de la chaise c, datés par tour : achats
+   (achat:T:C), transferts des robots (transfert:C:tourT), transferts des personnes (le tour
+   est dans la réponse de la régie). Les dépenses : les tours où la personne a PAYÉ des Yes,
+   lus sur le ticket de l'achat (la ligne du journal est nette de la monnaie : payer 1 Yes et
+   en recevoir 3 la fait monter). Rend { mouvements, depenses, lisible } ; lisible est faux si
+   un mouvement n'a pas de tour connu, ou un achat pas de ticket (on ne devine pas). */
+function mouvementsYesPersonne(p, c) {
+  var l = [], depenses = [], id, parts, e, i, tour, v, tk, compte = 'chaise:' + c, lisible = true;
+  for (id in (p.journal || {})) {
+    if (!Object.prototype.hasOwnProperty.call(p.journal, id)) continue;
+    e = p.journal[id];
+    for (i = 0; e.lignes && i < e.lignes.length; i++) {
+      if (e.lignes[i].compte !== compte || e.lignes[i].instrument !== 'YES') continue;
+      parts = id.split(':');
+      tour = null;
+      if (parts[0] === 'achat') tour = parseInt(parts[1], 10);
+      else if (parts[0] === 'transfert' && /^tour\d+$/.test(parts[2])) tour = parseInt(parts[2].replace('tour', ''), 10);
+      else if (parts[0] === 'transfert') {
+        v = p.resultatsTransferts && p.resultatsTransferts[parts[1]] && p.resultatsTransferts[parts[1]][parts[2]];
+        if (v && typeof v.tour === 'number') tour = v.tour;
+      }
+      if (tour === null) lisible = false;
+      else l.push({ tour: tour, centimes: e.lignes[i].centimes });
+    }
+    parts = id.split(':');
+    if (parts[0] === 'achat' && parts[2] === String(c)) {
+      tk = p.resultats && p.resultats[parts[1]] && p.resultats[parts[1]][parts[2]];
+      if (!tk || !tk.ticket || typeof tk.ticket.yesDonnes !== 'number') lisible = false;
+      else if (tk.ticket.yesDonnes > 0) depenses.push(parseInt(parts[1], 10));
+    }
+  }
+  return { mouvements: l, depenses: depenses, lisible: lisible };
+}
+
+// L'alerte de la chaise c au tour donné : { alerte, tours, solde }, ou null si son compte est illisible.
+function alerteYes(p, c, tour) {
+  var m = mouvementsYesPersonne(p, c);
+  if (!m.lisible) return null;
+  return yesQuiDorment({ mouvements: m.mouvements, depenses: m.depenses, tour: tour, toursSansDepense: REGLAGES.alerteToursSansDepense, seuil: REGLAGES.alerteSeuilYes * 100 });
+}
+
 /* ---------- RÉASSORT : ce qui est fait et ce qui est dû (lecture seule) ----------
    Tout se déduit du journal : les achats (avec leur course et leur prix) et les réassorts
    déjà écrits (identifiant reassort:C:K:tT = magasin C, K-ième réassort, écrit au tour T). */
@@ -1727,11 +1877,25 @@ function prixCatalogue(course) {
   return Math.round(m.articles[course.article].prix * 100) * course.qte;
 }
 
+// Les acheteurs dont les Yes dorment vont chez le commerce de leur groupe qui en a le moins
+// (module circulation). Rend les courses du tour, changées ou non.
+function orienterLesDormeurs(p, tour, courses) {
+  var total = p.nbGroupes * REGLAGES.joueursParGroupe, alertes = [], yesMagasins = {}, s = soldes(relireJournal(p)), c, a;
+  for (c = 1; c <= total; c++) {
+    yesMagasins[c] = s['magasin:' + c + '|YES'] || 0;
+    a = alerteYes(p, c, tour);
+    if (a && a.alerte) alertes.push({ chaise: c, yes: a.solde });
+  }
+  if (alertes.length === 0) return courses;
+  return orienter({ courses: courses, alertes: alertes, yesMagasins: yesMagasins, catalogue: CATALOGUE, joueursParGroupe: REGLAGES.joueursParGroupe }).courses;
+}
+
 // Ce que la régie écrit pour ouvrir un tour : les courses, et le prix des vendeurs robots.
 function majOuvertureTour(p, tour) {
   var maj = {}, courses, c;
   courses = planDuTour({ nbGroupes: p.nbGroupes, tour: tour, graine: p.cree + ':' + p.regie, joueursParGroupe: REGLAGES.joueursParGroupe,
     catalogue: CATALOGUE, objetsMax: REGLAGES.objetsMax });
+  courses = orienterLesDormeurs(p, tour, courses);
   maj['tour'] = tour;
   maj['courses/' + tour] = courses;
   for (c in courses) {
@@ -1977,7 +2141,7 @@ function traiterUnTransfert(code, p, chaise, envoi, d) {
       verdict = { statut: 'refuse', code: v.code, detail: 0 };
     } else {
       maj['journal/' + id] = { motif: ecr.motif, lignes: ecr.lignes };
-      verdict = { statut: 'fait', euros: d.euros, yes: d.yes };
+      verdict = { statut: 'fait', euros: d.euros, yes: d.yes, tour: p.tour };
     }
   }
   maj['resultatsTransferts/' + chaise + '/' + envoi] = verdict;
@@ -2019,10 +2183,31 @@ function afficherRegieEnCours(code, p) {
     html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p>';
   }
   html += blocReassortsRegie(p);
+  html += blocYesQuiDorment(p);
   html += tableauComptes(p);
   ctl = controlerJournal(relireJournal(p));
   html += '<p class="' + (ctl.problemes.length ? 'refus' : 'note') + '">' + echapper(t('regie_controle', { n: ctl.examinees, problemes: ctl.problemes.length })) + '</p>';
   montrer(html);
+}
+
+// Les comptes dont les Yes dorment, et où ils sont envoyés ce tour-ci. Lecture seule.
+function blocYesQuiDorment(p) {
+  var total = p.nbGroupes * REGLAGES.joueursParGroupe, h = '', c, a, k = 0, illisibles = 0, co, bon, ligne;
+  h += '<h2>' + echapper(t('regie_dorment_titre', { n: REGLAGES.alerteToursSansDepense })) + '</h2>';
+  for (c = 1; c <= total; c++) {
+    a = alerteYes(p, c, p.tour);
+    if (a === null) { illisibles++; continue; }
+    if (!a.alerte) continue;
+    k++;
+    bon = nomBon(p.groupes && p.groupes[groupeDeChaise(c)]);
+    co = p.courses && p.courses[p.tour] && p.courses[p.tour][c];
+    ligne = t('regie_dorment_ligne', { qui: nomAcheteur(p, c), chaise: c, yes: enYes(a.solde, bon), tours: a.tours });
+    if (co) ligne += t('regie_dorment_envoye', { magasin: magasinDeChaise(co.vendeur).nom, vendeur: co.vendeur });
+    h += '<p>' + echapper(ligne) + '</p>';
+  }
+  h += '<p class="note">' + echapper(t('regie_dorment_bilan', { k: k, n: total - illisibles })) + '</p>';
+  if (illisibles) h += '<p class="refus">' + echapper(t('regie_dorment_illisibles', { n: illisibles })) + '</p>';
+  return h;
 }
 
 // Les réassorts du tour, ceux qui attendent, et le bilan depuis le début. Lecture seule.
@@ -2322,7 +2507,7 @@ function afficherTourJoueur(code, p, moi) {
   var signature = [p.etat, tour, r.role, prix, plafond, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
     s['chaise:' + moi.chaise + '|EUR'], s['chaise:' + moi.chaise + '|YES'], s['magasin:' + moi.chaise + '|EUR'], s['magasin:' + moi.chaise + '|YES'],
     tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature].join('|');
-  var html = '', m, art, autre, attente = null;
+  var html = '', m, art, autre, attente = null, dort;
   if (signature === dernierEcranJoueur) return;
   dernierEcranJoueur = signature;
   bonAffiche = bon;
@@ -2344,6 +2529,8 @@ function afficherTourJoueur(code, p, moi) {
     art = m.articles[r.course.article];
     autre = prenomDeChaise(p, r.chaiseAutre);
     if (r.role === 'acheteur') {
+      dort = fait ? null : alerteYes(p, moi.chaise, tour);
+      if (dort && dort.alerte) html += '<p class="ok">' + echapper(t('acheteur_yes_dorment', { yes: enYes(dort.solde, bon), tours: dort.tours, magasin: m.nom, chaise: r.course.vendeur })) + '</p>';
       if (fait && res && res.ticket) {
         html += ticketAcheteur(res.ticket, m, art, r.course, bon, projetDuGroupe(p, g), tour, moi.chaise, dem ? dem.rendu : '', !prenomDeChaise(p, r.course.vendeur));
       } else if (typeof prix !== 'number') {
