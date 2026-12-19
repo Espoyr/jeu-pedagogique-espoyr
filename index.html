@@ -1,10 +1,10 @@
-<!-- V3(13) TEST · L'Espoyr par le jeu · alerte « Les Yes servent à circuler » et orientation -->
+<!-- V3(14) TEST · L'Espoyr par le jeu · accueil, chaise donnée par le jeu, cercles, « vous » -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(13) TEST</title>
+<title>L'Espoyr par le jeu · V3(14) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -55,7 +55,7 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(13) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(14) TEST</p>
 </header>
 <div id="scene"></div>
 <main id="ecran"></main>
@@ -761,9 +761,82 @@ function calculerReassort(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.9.0          BUILD : V3(13) TEST
-   NIVEAU : 2 (emploie journal, achat, vote et circulation, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.8.0 -> 1.9.0 (décision de Didier du 15 déc., construite le 18 déc. 17:06 :
+   MODULE : places                    VERSION : 1.0.0          NIVEAU : 0
+   MODIFIE : rien (module nouveau, décision de Didier du 19 déc. 2026, 06:09 : c'est
+             le jeu qui désigne la chaise, et les cercles se remplissent à tour de rôle)
+   DÉCIDE : la personne qui entre reçoit une chaise libre du cercle qui compte le moins
+            de personnes (égalité : le plus petit numéro de cercle) ; dans ce cercle, la
+            plus petite chaise libre. La même règle sert avant et après le lancement :
+            après, une chaise libre est celle d'un robot.
+   AUTRE OPTION : remplir les cercles l'un après l'autre (le dernier n'aurait presque que
+            des robots) ; ou la chaise scannée (décision du 14 déc., remplacée).
+   CE QUE ÇA COÛTE : la personne ne choisit ni son cercle ni ses voisins ; deux amis
+            arrivés ensemble sont le plus souvent dans deux cercles.
+
+   ORGANIGRAMME
+   - Entrées : choisirChaise(e), cerclesPour(attendus, joueursParGroupe).
+   - États : aucun (fonctions sans mémoire).
+   - Sorties : choisirChaise rend { chaise, cercle }, ou null si aucune chaise n'est libre ;
+     cerclesPour rend le nombre de cercles, ou null si le nombre de personnes n'est pas permis.
+   - Lecture seule : tout le module. Il ne requiert aucun autre module.
+   - Ce qui ne mène nulle part : rien.
+   ========================================================================== */
+
+var PLACES_VERSION = '1.0.0';
+var PLACES_CERCLES_MAX = 8;            // la base n'accepte pas plus de 8 cercles
+
+// e : { chaises: { numéro: uid } des chaises tenues par une personne (null : aucune ;
+//       la base peut aussi le rendre sous forme de tableau), nbGroupes, joueursParGroupe }.
+function choisirChaise(e) {
+  var prises, g, c, n, libre, choix = null, nChoix = 0;
+  if (!e || !(e.nbGroupes >= 1) || e.nbGroupes % 1 !== 0 || !(e.joueursParGroupe >= 1) || e.joueursParGroupe % 1 !== 0) {
+    throw new Error('choisirChaise : paramètres manquants');
+  }
+  prises = e.chaises || {};
+  for (g = 1; g <= e.nbGroupes; g++) {
+    n = 0; libre = null;
+    for (c = (g - 1) * e.joueursParGroupe + 1; c <= g * e.joueursParGroupe; c++) {
+      if (prises[c]) n++;
+      else if (libre === null) libre = c;
+    }
+    if (libre !== null && (choix === null || n < nChoix)) { choix = { chaise: libre, cercle: g }; nChoix = n; }
+  }
+  return choix;
+}
+
+// Le nombre de cercles pour `attendus` personnes : un cercle par joueursParGroupe, arrondi au-dessus.
+function cerclesPour(attendus, joueursParGroupe) {
+  if (!(joueursParGroupe >= 1) || joueursParGroupe % 1 !== 0) throw new Error('cerclesPour : paramètres manquants');
+  if (typeof attendus !== 'number' || attendus % 1 !== 0 || attendus < 1 || attendus > PLACES_CERCLES_MAX * joueursParGroupe) return null;
+  return Math.ceil(attendus / joueursParGroupe);
+}
+</script>
+<script>
+/* ==========================================================================
+   MODULE : jeu (index.html)          VERSION : 1.10.0         BUILD : V3(14) TEST
+   NIVEAU : 2 (emploie journal, achat, vote, circulation et places, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.9.0 -> 1.10.0 (décisions de Didier du 19 déc. 2026, 05:56-06:59 ;
+             module places 1.0.0 nouveau) :
+             · accueil : le texte de bienvenue (les trois fonctions : Améliorer, Anticiper,
+               Aimer), puis « Je joue » et « Je suis la régie » ; le tableau des 12
+               magasins n'est plus montré qu'à la régie (écran de création) ;
+             · la personne tape le code et son prénom ; c'est le jeu qui lui donne sa
+               chaise : le cercle qui compte le moins de personnes, puis la plus petite
+               chaise libre (module places) ; plus de numéro de chaise à taper ni à scanner ;
+             · la régie tape le nombre de personnes attendues : un cercle par 12 ;
+             · une personne qui arrive après le lancement prend la chaise d'un robot, par la
+               même règle, avec son compte et son magasin tels qu'ils sont ;
+             · à l'écran, « groupe » devient « cercle », et tous les textes passent au « vous » ;
+             · le texte de Didier sur les idées de projet ; la case « les joueurs peuvent
+               proposer » est cochée d'office.
+     DÉCIDE (1.10.0) : une seule règle de placement, avant et après le lancement ; le
+               nombre de personnes attendues est rangé dans la partie (attendus).
+     AUTRE OPTION : remplir les cercles l'un après l'autre ; ou laisser la personne
+               choisir sa chaise (décision du 14 déc., remplacée).
+     CE QUE ÇA COÛTE : les règles de la base doivent être republiées (chaise prise en
+               cours de partie, champ attendus) ; une partie créée avant cette version ne
+               peut pas continuer.
+   (1.9.0 : jeu 1.8.0 -> 1.9.0 (décision de Didier du 15 déc., construite le 18 déc. 17:06 :
              « Les Yes servent à circuler » ; module circulation 1.0.0 nouveau) :
              · à l'ouverture d'un tour, un acheteur qui garde au moins 1 Yes depuis 3 tours
                entiers sans en dépenser est envoyé chez le commerce de son groupe qui a le
@@ -775,7 +848,7 @@ function calculerReassort(e) {
      AUTRE OPTION : marquer la course « orientée » dans la base (une règle de plus à publier).
      CE QUE ÇA COÛTE : un Yes reçu par un transfert dont la réponse ne dit pas son tour
                (écrit avant cette version) rend ce compte illisible : il n'est pas examiné,
-               et la régie le dit.
+               et la régie le dit.)
    (1.8.0 : jeu 1.7.0 -> 1.8.0 (décision de Didier, 18 déc. 15:25 : réassort, avec livraison
              et facture ; journal 1.3.0, module reassort 1.0.0 nouveau) :
              · au début de chaque tour, la régie écrit les réassorts dus (un au plus par
@@ -854,14 +927,16 @@ function calculerReassort(e) {
 
    ORGANIGRAMME
    - Entrée : demarrer() au chargement.
-       · sans paramètre            -> accueil (contrôle du catalogue, choix régie / joueur)
-       · ?partie=CODE&chaise=N     -> joueur (lien du QR de la chaise)
-       · ?partie=CODE              -> joueur, qui tape le numéro de sa chaise
+       · sans paramètre            -> accueil (texte de bienvenue ; « Je joue » -> entrée :
+                                      code et prénom ; « Je suis la régie » -> création)
+       · ?partie=CODE              -> joueur : déjà inscrit, sa partie ; sinon l'entrée,
+                                      code déjà rempli
        · ?regie=CODE               -> régie qui revient dans sa partie
    - États régie : creation -> salleRegie (libérer ; voix en direct ; Clore le vote ->
        projet de chaque groupe, tirage montré ; Lancer) -> regieEnCours
        (traite les paiements, Tour suivant) -> finie.
-   - États joueur : connexion -> recherche -> prenom -> salleJoueur (voter, changer son
+   - États joueur : connexion -> recherche -> entrée (code, prénom) -> place donnée par le
+       jeu (en attente, ou en cours : la chaise d'un robot) -> salleJoueur (voter, changer son
        vote, proposer un projet ; après la clôture : le projet du groupe) -> tour :
        acheteur : course -> (le vendeur tape le prix) -> proposer -> (le vendeur
                   accepte, ou fixe un plafond -> proposer de nouveau) -> ticket
@@ -883,7 +958,7 @@ function calculerReassort(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(13) TEST';
+var BUILD = 'V3(14) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1007,23 +1082,37 @@ var monUid = null;
 
 /* ---------- TEXTES : ce que la personne voit. Clé = <écran>_<quoi> ---------- */
 var CLES = {
-  accueil_regie: 'Je suis la régie : créer une partie',
-  accueil_joueur: 'Je suis joueur : rejoindre une partie',
+  accueil_bienvenue: 'Bienvenue dans une expérience immersive.',
+  accueil_constat: 'Dans la vie, nous voyons des choses que l\'on voudrait améliorer, et nous n\'avons pas le temps ni l\'argent, et l\'État est surendetté. Comment, dans une société dite évoluée, pourrions-nous agir ?',
+  accueil_proposition: 'Nous vous proposons de définir une action que la société devrait entreprendre, qui a pour fonction :',
+  accueil_ameliorer: 'Améliorer',
+  accueil_ameliorer_suite: 'la condition humaine ;',
+  accueil_anticiper: 'Anticiper',
+  accueil_anticiper_suite: 'la circularité des matières premières (meilleure gestion des ressources) ;',
+  accueil_aimer: 'Aimer',
+  accueil_aimer_suite: 'la construction d\'un environnement respectueux de tous types de diversité (la richesse des cultures).',
+  accueil_joueur: 'Je joue',
+  accueil_regie: 'Je suis la régie',
+  accueil_joueur_aide: 'Tapez le code de la partie, que la régie vous donne, et votre prénom. Le jeu vous attribue votre chaise.',
   accueil_code: 'Code de la partie (5 caractères)',
-  accueil_chaise: 'Numéro de ta chaise',
-  accueil_rejoindre: 'Rejoindre',
+  accueil_catalogue_problemes: '{n} magasins examinés, {k} problème(s).',
   creation_titre: 'Créer une partie',
-  creation_groupes: 'Nombre de groupes (12 chaises par groupe)',
-  creation_nom: 'Nom du bon du groupe {g}',
-  creation_aide_nom: 'Proposés : {liste}. Tu peux taper un autre nom (20 caractères au plus).',
+  creation_attendus: 'Nombre de personnes attendues (de 1 à 96)',
+  creation_cercles: '{n} cercle(s) de 12 chaises, soit {chaises} chaises. Les chaises qu\'aucune personne n\'occupe seront tenues par des robots.',
+  err_attendus: 'Écrivez un nombre de personnes, de 1 à 96.',
+  creation_nom: 'Nom du bon du cercle {g}',
+  creation_aide_nom: 'Proposés : {liste}. Vous pouvez taper un autre nom (20 caractères au plus).',
   creation_creer: 'Créer la partie',
+  creation_catalogue_titre: 'Les 12 magasins d\'un cercle',
+  creation_catalogue_ok: '{n} magasins examinés, aucun problème.',
+  creation_cercle_suivant: '(cercle suivant)',
   salle_regie_titre: 'Code de la partie : ',
-  salle_regie_lien: 'Lien pour les joueurs (remplace N par le numéro de la chaise) :',
-  salle_regie_compte: '{n} joueur(s) inscrit(s) sur {total} chaises. Les chaises libres seront tenues par des robots.',
+  salle_regie_lien: 'Lien pour les joueurs (ou bien ils tapent le code sur l\'accueil du jeu) :',
+  salle_regie_compte: '{n} personne(s) inscrite(s) sur {attendus} attendue(s), pour {total} chaises. Le jeu donne à chacune sa chaise, à tour de rôle dans les cercles. Les chaises libres seront tenues par des robots.',
   salle_regie_liberer: 'Libérer',
   commun_libre: 'libre (robot)',
   salle_regie_lancer: 'Lancer la partie',
-  salle_regie_lancer_aide: 'Au lancement, chaque participant reçoit 300 € sur son compte, et son magasin 100 € en caisse et 50 Yes ; les chaises libres sont tenues par des robots. On ne peut plus rejoindre la partie ensuite.',
+  salle_regie_lancer_aide: 'Lancez la partie quand vous jugez que tout le monde est là. Au lancement, chaque participant reçoit 300 € sur son compte, et son magasin 100 € en caisse et 50 Yes ; les chaises libres sont tenues par des robots. Une personne qui arrive après le lancement prend la place d\'un robot, avec son compte et son magasin tels qu\'ils sont.',
   regie_finie: 'La partie est finie.',
   regie_col_acheteur: 'Acheteur',
   regie_col_vendeur: 'Vendeur',
@@ -1036,14 +1125,14 @@ var CLES = {
   regie_etat_refuse: 'paiement refusé, l\'acheteur corrige',
   regie_etat_fait: 'fait',
   reassort_facture_titre: '📦 Facture de réassort',
-  reassort_facture: 'Ton magasin a fait {n} ventes : il a racheté de quoi les refaire chez {fournisseur} (chaise {chaise}), qui t\'a livré. Ton magasin a payé {montant} : {euros} et {yes}.',
-  reassort_livraison: '🚚 Livraison faite à {client} (chaise {chaise}) : ton magasin reçoit {euros} et {yes}. Cela compte comme une vente.',
-  reassort_attente: '⏳ Ton magasin doit racheter sa marchandise chez {fournisseur} (chaise {chaise}) : {montant}, dont {euros} en euros. Pour l\'instant, il ne peut dépenser que {dispo} (il garde toujours un tiers de ce qu\'il a). Le réassort se fera au début d\'un prochain tour, dès que ses euros suffiront : tu n\'as rien à faire.',
+  reassort_facture: 'Votre magasin a fait {n} ventes : il a racheté de quoi les refaire chez {fournisseur} (chaise {chaise}), qui vous a livré. Votre magasin a payé {montant} : {euros} et {yes}.',
+  reassort_livraison: '🚚 Livraison faite à {client} (chaise {chaise}) : votre magasin reçoit {euros} et {yes}. Cela compte comme une vente.',
+  reassort_attente: '⏳ Votre magasin doit racheter sa marchandise chez {fournisseur} (chaise {chaise}) : {montant}, dont {euros} en euros. Pour l\'instant, il ne peut dépenser que {dispo} (il garde toujours un tiers de ce qu\'il a). Le réassort se fera au début d\'un prochain tour, dès que ses euros suffiront : vous n\'avez rien à faire.',
   regie_reassorts_titre: 'Réassorts : après {n} ventes, un magasin rachète sa marchandise à son fournisseur',
   regie_reassort_fait: '📦 {client} (chaise {c}) a racheté chez {fournisseur} (chaise {f}) : {montant} ({euros} + {yes})',
   regie_reassort_attente: '⏳ {client} (chaise {c}) doit racheter chez {fournisseur} (chaise {f}) : {montant}, dont {euros} en euros, mais il ne peut en dépenser que {dispo}. Il attend.',
   regie_reassorts_bilan: '{faits} réassort(s) écrit(s) depuis le début, {attente} en attente ({n} magasins examinés).',
-  acheteur_yes_dorment: '💧 Les Yes servent à circuler, pas à être mis de côté : tu en gardes {yes} depuis {tours} tours sans en dépenser. Ce tour-ci, ton téléphone t\'envoie chez {magasin} (chaise {chaise}), un des commerces de ton groupe qui en ont le moins. Pense à le payer en Yes : c\'est en circulant qu\'ils font vivre les commerces.',
+  acheteur_yes_dorment: '💧 Les Yes servent à circuler, pas à être mis de côté : vous en gardez {yes} depuis {tours} tours sans en dépenser. Ce tour-ci, votre téléphone vous envoie chez {magasin} (chaise {chaise}), un des commerces de votre cercle qui en ont le moins. Pensez à le payer en Yes : c\'est en circulant qu\'ils font vivre les commerces.',
   regie_dorment_titre: 'Les Yes qui dorment : gardés {n} tours ou plus sans être dépensés',
   regie_dorment_ligne: '💧 {qui} (chaise {chaise}) garde {yes} depuis {tours} tours',
   regie_dorment_envoye: ' : envoyé ce tour-ci chez {magasin} (chaise {vendeur})',
@@ -1058,9 +1147,9 @@ var CLES = {
   commun_robot_aucun: 'Robot (ne paie qu\'en euros)',
   regie_tour_suivant: 'Tour suivant : tout le monde change de rôle',
   regie_terminer: 'Terminer la partie',
-  regie_garder_ouvert: 'Garde cet écran ouvert : c\'est lui qui enregistre les paiements. S\'il se ferme, rouvre le même lien ; rien n\'est perdu.',
+  regie_garder_ouvert: 'Gardez cet écran ouvert : c\'est lui qui enregistre les paiements. S\'il se ferme, rouvrez le même lien ; rien n\'est perdu.',
   regie_controle: 'Contrôle du journal : {n} écritures examinées, {problemes} problème(s).',
-  regie_comptes_titre: 'Les comptes du groupe {g}',
+  regie_comptes_titre: 'Les comptes du cercle {g}',
   regie_seau_titre: '🎯 « {nom} »',
   regie_seau_jauge: '{a} / {objectif} {bon} · {pc} %',
   regie_seau_ajout: '🎉 +{yes} grâce à {qui} (chaise {chaise}), chez {magasin}',
@@ -1070,164 +1159,171 @@ var CLES = {
   regie_col_qui: 'Qui',
   regie_col_compte: 'Compte personnel',
   regie_col_magasin: 'Magasin',
+  regie_col_articles: 'Articles (TTC)',
+  regie_col_tva: 'TVA',
+  regie_col_fournisseur: 'Fournisseur',
   commun_robot: 'Robot',
-  regie_pot: 'Pot commun du groupe : {yes}',
-  regie_total_ok: 'Total du groupe : {euros} et {yes}, exactement ce qui a été créé au départ : rien ne s\'est perdu ni créé en route.',
-  regie_total_ecart: 'Total du groupe : {euros} et {yes}, alors que {creeEuros} et {creeYes} ont été créés : il y a un écart. Préviens-nous.',
+  regie_pot: 'Pot commun du cercle : {yes}',
+  regie_total_ok: 'Total du cercle : {euros} et {yes}, exactement ce qui a été créé au départ : rien ne s\'est perdu ni créé en route.',
+  regie_total_ecart: 'Total du cercle : {euros} et {yes}, alors que {creeEuros} et {creeYes} ont été créés : il y a un écart. Prévenez-nous.',
   commun_tour: 'Tour {tour} sur {total}',
-  commun_ton_compte: 'Ton compte :',
-  commun_ton_magasin: 'Ton magasin :',
+  commun_votre_compte: 'Votre compte :',
+  commun_votre_magasin: 'Votre magasin :',
   transfert_ouvrir: 'Prendre de mon magasin pour mon compte',
   transfert_euros: 'Euros à prendre',
   transfert_yes: '{bon} à prendre',
   transfert_avertir: 'Cet argent sera intégré dans vos revenus personnels.',
   transfert_confirmer: 'Transférer vers mon compte',
-  transfert_en_cours: 'La régie enregistre ton transfert…',
-  transfert_lent: 'La régie n\'a pas encore enregistré ton transfert. Vérifie avec elle que son écran est ouvert : il partira dès qu\'il le sera. Tu n\'as rien à refaire.',
-  transfert_fait: 'Transfert fait : {euros} et {yes} sont passés de ton magasin à ton compte.',
-  transfert_ferme: 'Le transfert sera possible quand ton achat ou ta vente en cours sera fini.',
-  refus_transfert_vide: 'Écris ce que tu prends : des euros, des {bon}, ou les deux.',
-  transfert_max: 'Tu peux prendre au plus {euros} et {yes} : ton magasin garde toujours un tiers de ce qu\'il a, pour rendre la monnaie.',
-  refus_transfert_garde_euros: 'Ton magasin doit garder un tiers de ce qu\'il a : tu peux prendre au plus {montant}. Prends moins et recommence.',
-  refus_transfert_garde_yes: 'Ton magasin doit garder un tiers de ce qu\'il a : tu peux prendre au plus {max}. Prends moins et recommence.',
+  transfert_en_cours: 'La régie enregistre votre transfert…',
+  transfert_lent: 'La régie n\'a pas encore enregistré votre transfert. Vérifiez avec elle que son écran est ouvert : il partira dès qu\'il le sera. Vous n\'avez rien à refaire.',
+  transfert_fait: 'Transfert fait : {euros} et {yes} sont passés de votre magasin à votre compte.',
+  transfert_ferme: 'Le transfert sera possible quand votre achat ou votre vente en cours sera fini.',
+  refus_transfert_vide: 'Écrivez ce que vous prenez : des euros, des {bon}, ou les deux.',
+  transfert_max: 'Vous pouvez prendre au plus {euros} et {yes} : votre magasin garde toujours un tiers de ce qu\'il a, pour rendre la monnaie.',
+  refus_transfert_garde_euros: 'Votre magasin doit garder un tiers de ce qu\'il a : vous pouvez prendre au plus {montant}. Prenez moins et recommencez.',
+  refus_transfert_garde_yes: 'Votre magasin doit garder un tiers de ce qu\'il a : vous pouvez prendre au plus {max}. Prenez moins et recommencez.',
   joueur_finie: 'La partie est finie. Merci !',
-  joueur_rien: 'Ce tour-ci, tu n\'as ni achat ni vente. Attends le tour suivant.',
-  acheteur_titre: 'CE TOUR, TU ACHÈTES',
-  acheteur_va: 'Va à la chaise {chaise} : {magasin}',
-  acheteur_achete: 'Achète {qte} × {article}.',
-  acheteur_prix_humain: 'Quand tu es devant le vendeur, il te dit le prix et le tape sur son téléphone. Ton écran te le montrera ici.',
+  joueur_rien: 'Ce tour-ci, vous n\'avez ni achat ni vente. Attendez le tour suivant.',
+  acheteur_titre: 'CE TOUR, VOUS ACHETEZ',
+  acheteur_va: 'Allez à la chaise {chaise} : {magasin}',
+  acheteur_achete: 'Achetez {qte} × {article}.',
+  acheteur_prix_humain: 'Quand vous êtes devant le vendeur, il vous dit le prix et le tape sur son téléphone. Votre écran vous le montrera ici.',
   acheteur_prix_robot: 'Ce magasin est tenu par un robot : son prix va s\'afficher ici.',
-  acheteur_enregistre: '{magasin} (chaise {chaise}) a accepté ta proposition. La régie enregistre ton paiement…',
-  vendeur_titre: 'CE TOUR, TU VENDS : reste à ta chaise',
+  acheteur_enregistre: '{magasin} (chaise {chaise}) a accepté votre proposition. La régie enregistre votre paiement…',
+  vendeur_titre: 'CE TOUR, VOUS VENDEZ : restez à votre chaise',
   vendeur_client: '{prenom} arrive de la chaise {chaise}',
-  vendeur_veut: 'Il ou elle veut {qte} × {article}. Dis-lui le prix, puis tape-le ici.',
-  vendeur_prix_demande: 'Tu as demandé {prix}. {prenom} prépare sa proposition.',
+  vendeur_veut: 'Il ou elle veut {qte} × {article}. Dites-lui le prix, puis tapez-le ici.',
+  vendeur_prix_demande: 'Vous avez demandé {prix}. {prenom} prépare sa proposition.',
   vendeur_proposition: '{prenom} propose {euros} + {yes}, {monnaie}.',
   vendeur_monnaie_euros: 'monnaie en euros',
   vendeur_monnaie_yes: 'monnaie en {bon}',
-  vendeur_monnaie_yes_court: 'monnaie en {bon}, mais ton magasin ne peut en rendre que {yes} : le reste, {euros}, sera rendu en euros',
+  vendeur_monnaie_yes_court: 'monnaie en {bon}, mais votre magasin ne peut en rendre que {yes} : le reste, {euros}, sera rendu en euros',
   vendeur_monnaie_aucune: 'compte juste, sans monnaie',
   vendeur_accepter: 'J\'accepte',
   vendeur_plafond: 'Je veux bien au plus',
   vendeur_renvoyer: 'Renvoyer avec ce plafond',
-  vendeur_attend_correction: 'Tu acceptes au plus {max}. {prenom} corrige sa proposition.',
-  vendeur_accepte: 'Tu as accepté. La régie enregistre la vente…',
+  vendeur_attend_correction: 'Vous acceptez au plus {max}. {prenom} corrige sa proposition.',
+  vendeur_accepte: 'Vous avez accepté. La régie enregistre la vente…',
   vendeur_tape_prix: 'Le prix (TVA comprise), en euros',
-  vendeur_repere: 'Prix du catalogue, pour repère : {prix}. Tu peux demander un autre prix.',
+  vendeur_repere: 'Prix du catalogue, pour repère : {prix}. Vous pouvez demander un autre prix.',
   vendeur_encaisser: 'Encaisser',
   vendeur_changer: 'Changer le prix',
-  vendeur_robot_ne_peut_pas: 'Ce client n\'a pas assez pour payer ce prix. Tu peux le baisser.',
-  payer_demande: '{magasin} (chaise {chaise}) te demande {prix}',
+  vendeur_robot_ne_peut_pas: 'Ce client n\'a pas assez pour payer ce prix. Vous pouvez le baisser.',
+  payer_demande: '{magasin} (chaise {chaise}) vous demande {prix}',
   payer_quoi: '{qte} × {article}, dont TVA {tva} (la TVA se paie en euros).',
-  payer_yes: 'Combien de {bon} donnes-tu ? (jusqu\'à {max})',
-  payer_euros: 'Combien d\'euros donnes-tu ?',
-  payer_euros_aide: 'Le reste du prix, ou plus : on te rendra la monnaie.',
-  payer_monnaie: 'Veux-tu de la monnaie ?',
-  payer_plafond: '{magasin} accepte au plus {max}. Complète en euros et renvoie.',
-  acheteur_attend_vendeur: '{magasin} regarde ta proposition…',
-  acheteur_vendeur_lent: 'Le commerçant n\'a pas encore répondu. Va le voir.',
+  payer_yes: 'Combien de {bon} donnez-vous ? (jusqu\'à {max})',
+  payer_euros: 'Combien d\'euros donnez-vous ?',
+  payer_euros_aide: 'Le reste du prix, ou plus : on vous rendra la monnaie.',
+  payer_monnaie: 'Voulez-vous de la monnaie ?',
+  payer_plafond: '{magasin} accepte au plus {max}. Complétez en euros et renvoyez.',
+  acheteur_attend_vendeur: '{magasin} regarde votre proposition…',
+  acheteur_vendeur_lent: 'Le commerçant n\'a pas encore répondu. Allez le voir.',
   payer_en_euros: 'En euros : {montant}',
-  payer_en_euros_rien: 'Rien de plus : ni prime pour toi, ni rien pour le projet de ton groupe.',
-  payer_en_yes_prime: '+ {prime} de prime pour toi, payés par le pot commun',
-  payer_en_yes_projet: '+ {projet} pour le projet de ton groupe, « {nom} » (déjà {a} sur {objectif}), payés par le pot commun',
-  payer_trop_de_yes: 'Tu peux donner au plus {max} ici. Les {bon} ne se rendent jamais en euros, et la TVA se paie en euros. Diminue tes {bon} et complète en euros.',
-  payer_pas_de_monnaie: 'Compte juste : pas de monnaie à rendre. Donne un peu plus d\'euros pour recevoir ta monnaie en Yes, avec une prime et une part pour le projet de ton groupe.',
-  payer_euros_manquent: 'Avec {yes}, il te faut donner au moins {du} en euros (la TVA se paie toujours en euros). Tape les euros que tu donnes.',
-  acheteur_regie_lente: 'La régie n\'a pas encore enregistré ton paiement. Vérifie avec elle que son écran est ouvert : ton paiement partira dès qu\'il le sera. Tu n\'as rien à refaire.',
+  payer_en_euros_rien: 'Rien de plus : ni prime pour vous, ni rien pour le projet de votre cercle.',
+  payer_en_yes_prime: '+ {prime} de prime pour vous, payés par le pot commun',
+  payer_en_yes_projet: '+ {projet} pour le projet de votre cercle, « {nom} » (déjà {a} sur {objectif}), payés par le pot commun',
+  payer_trop_de_yes: 'Vous pouvez donner au plus {max} ici. Les {bon} ne se rendent jamais en euros, et la TVA se paie en euros. Diminuez vos {bon} et complétez en euros.',
+  payer_pas_de_monnaie: 'Compte juste : pas de monnaie à rendre. Donnez un peu plus d\'euros pour recevoir votre monnaie en Yes, avec une prime et une part pour le projet de votre cercle.',
+  payer_euros_manquent: 'Avec {yes}, il vous faut donner au moins {du} en euros (la TVA se paie toujours en euros). Tapez les euros que vous donnez.',
+  acheteur_regie_lente: 'La régie n\'a pas encore enregistré votre paiement. Vérifiez avec elle que son écran est ouvert : votre paiement partira dès qu\'il le sera. Vous n\'avez rien à refaire.',
   creation_projets: 'Projets à soutenir',
-  creation_projets_aide: 'De 1 à 5 projets. Chaque groupe en soutient UN SEUL pendant toute la partie : celui que ses joueurs choisissent par un vote ou, sans vote, le projet 1, pour tous les groupes.',
+  creation_projets_aide: 'De 1 à 5 projets. Chaque cercle en soutient UN SEUL pendant toute la partie : celui que ses joueurs choisissent par un vote ou, sans vote, le projet 1, pour tous les cercles.',
   creation_projet_n: 'Projet {n}',
-  creation_vote: 'Les joueurs votent pour le projet de leur groupe',
-  creation_vote_proposer: 'Les joueurs peuvent aussi proposer leur propre projet (il ne compte que dans leur groupe)',
-  err_projet_vide: 'Écris au moins un projet à soutenir.',
-  err_un_seul_projet: 'Sans vote, écris un seul projet (le projet 1) : il sera celui de tous les groupes. Ou coche le vote.',
-  err_proposer_sans_vote: 'Les joueurs ne peuvent proposer un projet que s\'il y a un vote : coche aussi le vote, ou décoche les propositions.',
+  creation_vote: 'Les joueurs votent pour le projet de leur cercle',
+  creation_vote_proposer: 'Les joueurs peuvent aussi proposer leur propre projet (il ne compte que dans leur cercle)',
+  err_projet_vide: 'Écrivez au moins un projet à soutenir.',
+  err_un_seul_projet: 'Sans vote, écrivez un seul projet (le projet 1) : il sera celui de tous les cercles. Ou cochez le vote.',
+  err_proposer_sans_vote: 'Les joueurs ne peuvent proposer un projet que s\'il y a un vote : cochez aussi le vote, ou décochez les propositions.',
   salle_regie_vote_titre: 'Vote du projet',
-  salle_regie_vote_compte: '{votants} vote(s) sur {inscrits} joueur(s) inscrit(s) dans ce groupe. Les robots ne votent pas.',
-  salle_regie_vote_hors: '{n} vote(s) pour un projet qui n\'est plus dans la liste du groupe : ils ne comptent pas.',
+  salle_regie_vote_compte: '{votants} vote(s) sur {inscrits} joueur(s) inscrit(s) dans ce cercle. Les robots ne votent pas.',
+  salle_regie_vote_hors: '{n} vote(s) pour un projet qui n\'est plus dans la liste du cercle : ils ne comptent pas.',
   salle_regie_clore: 'Clore le vote',
-  salle_regie_clore_aide: 'Quand tout le monde a voté, clos le vote : plus personne ne pourra voter ni changer son vote. Dans chaque groupe, le projet qui a le plus de voix est retenu ; en cas d\'égalité, l\'écran tire au sort entre les projets à égalité et le montre. Le bouton « Lancer la partie » vient ensuite.',
+  salle_regie_clore_aide: 'Quand tout le monde a voté, closez le vote : plus personne ne pourra voter ni changer son vote. Dans chaque cercle, le projet qui a le plus de voix est retenu ; en cas d\'égalité, l\'écran tire au sort entre les projets à égalité et le montre. Le bouton « Lancer la partie » vient ensuite.',
   commun_voix: '{n} voix',
   commun_propose_par: 'proposé par {prenom}, chaise {chaise}',
-  commun_projet_groupe: 'Projet du groupe : « {nom} »',
-  commun_projet_impose: 'Projet du groupe, choisi par la régie : « {nom} »',
+  commun_projet_groupe: 'Projet du cercle : « {nom} »',
+  commun_projet_impose: 'Projet du cercle, choisi par la régie : « {nom} »',
   commun_projet_voix: '{voix} voix sur {votants} vote(s).',
   commun_projet_tirage: 'Égalité entre {liste} : tiré au sort.',
   commun_projet_jauge: '{a} sur {objectif}',
-  joueur_vote_titre: 'Quel projet ton groupe doit-il soutenir ?',
-  joueur_vote_aide: 'Choisis-en un : c\'est ton vote. Tu peux le changer jusqu\'à ce que la régie clôture le vote. Le projet qui a le plus de voix dans ton groupe recevra la part « projet » de tous vos achats.',
-  joueur_vote_fait: 'Ton vote est enregistré : « {nom} ».',
-  joueur_vote_pas_encore: 'Tu n\'as pas encore voté.',
-  joueur_proposer_titre: 'Proposer un projet pour ta région',
-  joueur_proposer_aide: '40 caractères au plus. Il s\'ajoute à la liste de ton groupe, et tu ne pourras plus le changer.',
-  joueur_proposer: 'Proposer ce projet',
-  err_projet_joueur_vide: 'Écris ton projet (de 1 à 40 caractères).',
+  joueur_vote_consigne: 'Définissez ce que vous souhaiteriez que l\'on améliore ou que l\'on mette en place pour répondre aux trois critères. Si vous avez une idée, inscrivez-la dans la case ci-dessous ; sinon, nous attendons les derniers.',
+  joueur_vote_titre: 'Quel projet votre cercle doit-il soutenir ?',
+  joueur_vote_aide: 'Choisissez-en un : c\'est votre vote. Vous pouvez le changer jusqu\'à ce que la régie clôture le vote. Le projet qui a le plus de voix dans votre cercle recevra la part « projet » de tous vos achats.',
+  joueur_vote_fait: 'Votre vote est enregistré : « {nom} ».',
+  joueur_vote_pas_encore: 'Vous n\'avez pas encore voté.',
+  joueur_proposer_titre: 'Votre idée de projet',
+  joueur_proposer_aide: '40 caractères au plus. Elle s\'ajoute aux choix de votre cercle, et vous ne pourrez plus la changer.',
+  joueur_proposer: 'Proposer cette idée',
+  err_projet_joueur_vide: 'Écrivez votre idée (de 1 à 40 caractères).',
   payer_en_yes: 'En Yes : {yes}',
   payer_en_yes_reste: 'et {euros} en euros (on rend {plafond} {bon} au plus par achat)',
-  payer_magasin_court: '{magasin} (chaise {chaise}) ne peut te rendre que {yes} : le reste, {euros}, t\'est rendu en euros.',
-  payer_magasin_sans_yes: '{magasin} (chaise {chaise}) n\'a plus de {bon} : ta monnaie sera rendue en euros, sans prime.',
-  payer_magasin_sans_yes_payer: 'Si tu paies une partie en {bon}, il pourra te les rendre.',
+  payer_magasin_court: '{magasin} (chaise {chaise}) ne peut vous rendre que {yes} : le reste, {euros}, vous est rendu en euros.',
+  payer_magasin_sans_yes: '{magasin} (chaise {chaise}) n\'a plus de {bon} : votre monnaie sera rendue en euros, sans prime.',
+  payer_magasin_sans_yes_payer: 'Si vous payez une partie en {bon}, il pourra vous les rendre.',
   payer_envoyer: 'Envoyer au commerçant',
-  refus_plafond: 'Le commerçant accepte au plus {max}. Diminue tes {bon}, complète en euros et renvoie.',
-  refus_trop_de_yes: 'Trop de Yes : tu peux en donner au plus {max}. Les Yes ne se rendent jamais en euros, et la TVA se paie en euros. Corrige et repaie.',
-  refus_pas_assez_de_yes: 'Tu n\'as que {max}. Donne moins de Yes et repaie.',
-  refus_euros_trop_peu: 'Il manque des euros : il faut au moins {montant} avec ces Yes. Corrige et repaie.',
-  refus_pas_assez_euros: 'Tu n\'as que {montant}. Donne plus de Yes ou demande un autre prix.',
-  refus_prix_change: 'Le vendeur a changé le prix pendant que tu payais. Regarde le nouveau prix et repaie.',
-  refus_solde: 'Un des comptes n\'a pas assez pour ce paiement. Change le montant et repaie.',
-  refus_autre: 'La régie a refusé ce paiement. Vérifie les montants et repaie ; si cela recommence, préviens la régie.',
+  refus_plafond: 'Le commerçant accepte au plus {max}. Diminuez vos {bon}, complétez en euros et renvoyez.',
+  refus_trop_de_yes: 'Trop de Yes : vous pouvez en donner au plus {max}. Les Yes ne se rendent jamais en euros, et la TVA se paie en euros. Corrigez et repayez.',
+  refus_pas_assez_de_yes: 'Vous n\'avez que {max}. Donnez moins de Yes et repayez.',
+  refus_euros_trop_peu: 'Il manque des euros : il faut au moins {montant} avec ces Yes. Corrigez et repayez.',
+  refus_pas_assez_euros: 'Vous n\'avez que {montant}. Donnez plus de Yes ou demandez un autre prix.',
+  refus_prix_change: 'Le vendeur a changé le prix pendant que vous payiez. Regardez le nouveau prix et repayez.',
+  refus_solde: 'Un des comptes n\'a pas assez pour ce paiement. Changez le montant et repayez.',
+  refus_autre: 'La régie a refusé ce paiement. Vérifiez les montants et repayez ; si cela recommence, prévenez la régie.',
   ticket_achat_fait: 'Achat fait',
-  ticket_accepte: '✔ {magasin} (chaise {chaise}) a accepté ta proposition.',
-  ticket_accepte_robot: '✔ {magasin} (chaise {chaise}) a accepté ta proposition. C\'est un robot : il accepte toujours.',
-  ticket_yes_court: 'Tu voulais ta monnaie en {bon}, mais {magasin} (chaise {chaise}) ne pouvait t\'en rendre que {yes} : le reste, {euros}, t\'est rendu en euros.',
-  ticket_yes_aucun: 'Tu voulais ta monnaie en {bon}, mais {magasin} (chaise {chaise}) n\'en avait plus : elle t\'est rendue en euros, sans prime.',
-  ticket_yes_plafond: 'On rend {plafond} {bon} au plus par achat : le reste, {euros}, t\'est rendu en euros.',
+  ticket_accepte: '✔ {magasin} (chaise {chaise}) a accepté votre proposition.',
+  ticket_accepte_robot: '✔ {magasin} (chaise {chaise}) a accepté votre proposition. C\'est un robot : il accepte toujours.',
+  ticket_yes_court: 'Vous vouliez votre monnaie en {bon}, mais {magasin} (chaise {chaise}) ne pouvait vous en rendre que {yes} : le reste, {euros}, vous est rendu en euros.',
+  ticket_yes_aucun: 'Vous vouliez votre monnaie en {bon}, mais {magasin} (chaise {chaise}) n\'en avait plus : elle vous est rendue en euros, sans prime.',
+  ticket_yes_plafond: 'On rend {plafond} {bon} au plus par achat : le reste, {euros}, vous est rendu en euros.',
   ticket_dont_tva: 'dont TVA {taux} %',
   ticket_paye_euros: 'Payé en euros',
   ticket_paye_yes: 'Payé en {bon}',
   ticket_rendu_euros: 'Monnaie en euros',
   ticket_rendu_yes: 'Monnaie en {bon}',
   ticket_prime_ligne: 'Prime',
-  ticket_prime: 'Tu reçois {prime} de prime, parce que tu as pris ta monnaie en Yes.',
-  ticket_projet: '🎉 Le projet « {nom} » te dit merci 💚 : il reçoit {projet} et en est à {jauge} sur {objectif}.',
+  ticket_prime: 'Vous recevez {prime} de prime, parce que vous avez pris votre monnaie en Yes.',
+  ticket_projet: '🎉 Le projet « {nom} » vous dit merci 💚 : il reçoit {projet} et en est à {jauge} sur {objectif}.',
   ticket_objectif: '🏆 Bravo ! Le projet « {nom} » a atteint ses {objectif} grâce à vous tous.',
-  ticket_euros_rien: 'Tu as pris ta monnaie en euros : ni prime pour toi, ni rien pour ton projet.',
+  ticket_euros_rien: 'Vous avez pris votre monnaie en euros : ni prime pour vous, ni rien pour votre projet.',
   ticket_pot_vide: 'Le pot commun n\'avait plus assez : pas de prime ni de part du projet cette fois-ci.',
-  ticket_retourne: 'Un client va venir acheter dans ton magasin, {magasin} (chaise {chaise}) : dépêche-toi !',
+  ticket_retourne: 'Un client va venir acheter dans votre magasin, {magasin} (chaise {chaise}) : dépêchez-vous !',
   ticket_vente_faite: 'Vente faite : {prix}',
-  ticket_vente_detail: '{prenom} t\'a acheté {qte} × {article}.',
-  ticket_recu_euros: 'Ton magasin reçoit en euros',
-  ticket_tu_rends_euros: 'Ton magasin rend en euros (monnaie)',
-  ticket_tu_rends_yes: 'Ton magasin rend en {bon} (monnaie)',
-  ticket_recu_yes: 'Ton magasin reçoit en {bon}',
+  ticket_vente_detail: '{prenom} vous a acheté {qte} × {article}.',
+  ticket_recu_euros: 'Votre magasin reçoit en euros',
+  ticket_magasin_rend_euros: 'Votre magasin rend en euros (monnaie)',
+  ticket_magasin_rend_yes: 'Votre magasin rend en {bon} (monnaie)',
+  ticket_recu_yes: 'Votre magasin reçoit en {bon}',
   ticket_tva_a_reverser: 'TVA à reverser à l\'État',
-  ticket_tu_achetes: 'Au prochain tour, c\'est toi qui fais tes courses : ton téléphone te dira chez qui aller et quoi acheter.',
-  err_montant: 'Écris un montant en euros, par exemple 52,14.',
-  err_partie_lancee: 'La partie {code} a déjà commencé : on ne peut plus la rejoindre. Demande à la régie.',
-  joueur_prenom: 'Ton prénom (20 caractères au plus)',
+  ticket_prochain_tour: 'Au prochain tour, c\'est vous qui faites vos courses : votre téléphone vous dira chez qui aller et quoi acheter.',
+  err_montant: 'Écrivez un montant en euros, par exemple 52,14.',
+  err_partie_finie: 'La partie {code} est finie : on ne peut plus la rejoindre. Demandez à la régie.',
+  err_partie_complete: 'Toutes les chaises de la partie {code} sont déjà tenues par des personnes : il n\'en reste aucune pour vous. Demandez à la régie.',
+  err_regie_joue: 'Ce téléphone est celui de la régie de la partie {code} : il ne peut pas aussi tenir une chaise. Jouez avec un autre téléphone.',
+  joueur_prenom: 'Votre prénom (20 caractères au plus)',
   joueur_entrer: 'Entrer dans la partie',
   joueur_bienvenue: 'Bonjour {prenom}.',
-  joueur_place: 'Tu es à la chaise {chaise} : {magasin}, groupe {g}. Ici, le bon s\'appelle {bon}.',
-  joueur_attente: 'Attends que la régie lance la partie. Tu n\'as rien d\'autre à faire.',
-  joueur_attente_vote: 'Vote ci-dessous pour le projet de ton groupe, puis attends que la régie lance la partie.',
-  joueur_groupe: 'Dans ton groupe',
+  joueur_place: 'Vous êtes à la chaise {chaise} : {magasin}, cercle {g}. Allez vous asseoir à la chaise {chaise}. Ici, le bon s\'appelle {bon}.',
+  joueur_retard: 'Vous arrivez en cours de partie : vous prenez la place du robot de la chaise {chaise} ({magasin}, cercle {g}). Son compte et son magasin sont maintenant les vôtres, tels qu\'il les a laissés. Allez vous asseoir à la chaise {chaise}.',
+  acheteur_par_robot: 'Cet achat a été fait par le robot qui tenait votre chaise, avant votre arrivée.',
+  vendeur_par_robot: 'Cette vente a été faite par le robot qui tenait votre chaise, avant votre arrivée.',
+  joueur_attente: 'Attendez que la régie lance la partie. Vous n\'avez rien d\'autre à faire.',
+  joueur_attente_vote: 'Votez ci-dessous pour le projet de votre cercle, puis attendez que la régie lance la partie.',
+  joueur_groupe: 'Dans votre cercle',
   commun_connexion: 'Je me connecte au jeu…',
   commun_recherche: 'Je cherche la partie {code}…',
   creation_en_cours: 'Je crée la partie…',
-  joueur_inscription: 'Je t\'inscris à la chaise {chaise}…',
-  err_lent: 'La connexion ne répond pas depuis 15 secondes. Vérifie que le téléphone a du réseau (wifi ou données mobiles). Je continue d\'essayer.',
-  err_partie_inconnue: 'La partie {code} n\'existe pas. Vérifie le code avec la régie.',
+  joueur_inscription: 'Je vous cherche une chaise…',
+  err_lent: 'La connexion ne répond pas depuis 15 secondes. Vérifiez que le téléphone a du réseau (wifi ou données mobiles). Je continue d\'essayer.',
+  err_partie_inconnue: 'La partie {code} n\'existe pas. Vérifiez le code avec la régie.',
   err_partie_ancienne: 'La partie {code} a été créée avec une version précédente du jeu : elle ne peut pas continuer avec celle-ci. Il faut une nouvelle partie, que la régie crée.',
-  err_chaise_invalide: 'La chaise {chaise} n\'existe pas dans cette partie : elle a des chaises de 1 à {max}. Vérifie le numéro écrit sur ta chaise.',
-  err_chaise_prise: 'La chaise {chaise} est déjà prise par {prenom}. Vérifie le numéro écrit sur ta chaise ; si c\'est bien la tienne, demande à la régie de la libérer.',
-  err_prenom_vide: 'Écris ton prénom (de 1 à 20 caractères).',
-  err_nom_bon: 'Le nom du bon du groupe {g} doit faire de 1 à 20 caractères.',
-  err_refuse: 'La base a refusé cette action. Recharge la page ; si cela recommence, montre ce message à la régie.',
+  err_prenom_vide: 'Écrivez votre prénom (de 1 à 20 caractères).',
+  err_nom_bon: 'Le nom du bon du cercle {g} doit faire de 1 à 20 caractères.',
+  err_refuse: 'La base a refusé cette action. Rechargez la page ; si cela recommence, montrez ce message à la régie.',
   err_pas_regie: 'Ce téléphone n\'est pas celui qui a créé la partie {code} : seule la régie peut la gérer.',
   err_code_format: 'Le code fait 5 caractères (lettres et chiffres), par exemple K7MPA.',
   err_catalogue: 'Le catalogue a un problème : le jeu ne peut pas démarrer.',
   commun_retour: 'Retour à l\'accueil',
-  commun_groupe: 'Groupe {g}',
+  commun_groupe: 'Cercle {g}',
   commun_bon: 'bon :',
   joueur_chaise: 'Chaise {chaise} : {magasin}'
 };
@@ -1339,49 +1435,52 @@ function connecter(suite) {
 
 /* ---------- ACCUEIL ---------- */
 
+// L'accueil : le texte de bienvenue, puis « Je joue » ou « Je suis la régie ».
+// Le contrôle du catalogue se montre à la régie (création) ; ici, seulement s'il échoue.
 function afficherAccueil() {
   var v = verifierCatalogue(CATALOGUE);
-  var html = '';
-  var i, m;
-  if (v.problemes.length === 0) {
-    html += '<p class="ok">' + v.examines + ' magasins examinés, aucun problème.</p>';
-    html += '<p><button onclick="afficherCreation()">' + echapper(t('accueil_regie')) + '</button></p>';
-    html += '<div class="carte"><b>' + echapper(t('accueil_joueur')) + '</b><br>';
-    html += '<label>' + echapper(t('accueil_code')) + '<br><input id="code" maxlength="5" autocapitalize="characters"></label><br>';
-    html += '<label>' + echapper(t('accueil_chaise')) + '<br><input id="chaise" type="number" min="1" inputmode="numeric"></label><br>';
-    html += '<button onclick="rejoindreDepuisAccueil()">' + echapper(t('accueil_rejoindre')) + '</button><p class="refus" id="erreur"></p></div>';
-  } else {
-    html += '<p class="refus">' + v.examines + ' magasins examinés, ' + v.problemes.length + ' problème(s). ' + echapper(t('err_catalogue')) + '</p><ul>';
+  var html = '', i;
+  if (v.problemes.length > 0) {
+    html += '<p class="refus">' + echapper(t('accueil_catalogue_problemes', { n: v.examines, k: v.problemes.length })) + ' ' + echapper(t('err_catalogue')) + '</p><ul>';
     for (i = 0; i < v.problemes.length; i++) html += '<li>' + echapper(v.problemes[i]) + '</li>';
-    html += '</ul>';
+    montrer(html + '</ul>');
+    return;
   }
-  html += '<h2>Les 12 magasins d\'un groupe</h2><table><tr><th>Chaise</th><th>Magasin</th><th>Articles (TTC)</th><th>TVA</th><th>Fournisseur</th></tr>';
-  for (i = 0; i < CATALOGUE.length; i++) {
-    m = CATALOGUE[i];
-    html += '<tr><td>' + m.chaise + '</td><td>' + echapper(m.nom) + '</td><td>' +
-      echapper(m.articles[0].nom) + ' : ' + euros(m.articles[0].prix) + ' (TVA ' + euros(tvaDansPrix(m.articles[0].prix, m.tva)) + ')<br>' +
-      echapper(m.articles[1].nom) + ' : ' + euros(m.articles[1].prix) + ' (TVA ' + euros(tvaDansPrix(m.articles[1].prix, m.tva)) + ')</td><td>' +
-      Math.round(m.tva * 100) + ' %</td><td>' + echapper(m.fournisseur) + (m.regionSuivante ? ' (groupe suivant)' : '') + '</td></tr>';
-  }
-  html += '</table>';
+  html += '<div class="carte"><p><b>' + echapper(t('accueil_bienvenue')) + '</b></p>';
+  html += '<p>' + echapper(t('accueil_constat')) + '</p><p>' + echapper(t('accueil_proposition')) + '</p><ol>';
+  html += '<li><b>' + echapper(t('accueil_ameliorer')) + '</b> ' + echapper(t('accueil_ameliorer_suite')) + '</li>';
+  html += '<li><b>' + echapper(t('accueil_anticiper')) + '</b> ' + echapper(t('accueil_anticiper_suite')) + '</li>';
+  html += '<li><b>' + echapper(t('accueil_aimer')) + '</b> ' + echapper(t('accueil_aimer_suite')) + '</li></ol></div>';
+  html += '<p><button id="jeJoue" onclick="afficherEntree(\'\')">' + echapper(t('accueil_joueur')) + '</button></p>';
+  html += '<p><button id="jeSuisRegie" class="second" onclick="afficherCreation()">' + echapper(t('accueil_regie')) + '</button></p>';
   montrer(html);
 }
 
-function rejoindreDepuisAccueil() {
+// L'entrée du joueur : le code de la partie (déjà rempli s'il vient du lien) et son prénom.
+function afficherEntree(code) {
+  var html = '<h2>' + echapper(t('accueil_joueur')) + '</h2><p class="note">' + echapper(t('accueil_joueur_aide')) + '</p>';
+  html += '<label>' + echapper(t('accueil_code')) + '<br><input id="code" maxlength="5" autocapitalize="characters" value="' + echapper(code) + '"></label><br>';
+  html += '<label>' + echapper(t('joueur_prenom')) + '<br><input id="prenom" maxlength="20"></label><br>';
+  html += '<button onclick="entrer()">' + echapper(t('joueur_entrer')) + '</button><p class="refus" id="erreur"></p>';
+  montrer(html);
+}
+
+function entrer() {
   var code = document.getElementById('code').value.toUpperCase().replace(/\s/g, '');
-  var chaise = document.getElementById('chaise').value;
+  var prenom = document.getElementById('prenom').value.replace(/^\s+|\s+$/g, '');
   if (!codeValide(code)) { document.getElementById('erreur').innerHTML = echapper(t('err_code_format')); return; }
-  window.location.href = window.location.pathname + '?partie=' + code + (chaise ? '&chaise=' + encodeURIComponent(chaise) : '');
+  if (prenom.length < 1 || prenom.length > 20) { document.getElementById('erreur').innerHTML = echapper(t('err_prenom_vide')); return; }
+  connecter(function () { prendrePlace(code, prenom, 1); });
 }
 
 /* ---------- RÉGIE : CRÉATION ---------- */
 
 function afficherCreation() {
+  var v = verifierCatalogue(CATALOGUE);
   var html = '<h2>' + echapper(t('creation_titre')) + '</h2>';
-  var i;
-  html += '<label>' + echapper(t('creation_groupes')) + '<br><select id="nbGroupes" onchange="afficherNomsGroupes()">';
-  for (i = 1; i <= 8; i++) html += '<option value="' + i + '">' + i + '</option>';
-  html += '</select></label>';
+  var i, m;
+  html += '<label>' + echapper(t('creation_attendus')) + '<br><input id="attendus" type="number" min="1" max="96" inputmode="numeric" value="12" oninput="afficherNomsGroupes()"></label>';
+  html += '<p class="note" id="cercles"></p>';
   html += '<datalist id="nomsProposes">';
   for (i = 0; i < NOMS_PROPOSES.length; i++) html += '<option value="' + echapper(NOMS_PROPOSES[i]) + '">';
   html += '</datalist><div id="nomsGroupes"></div>';
@@ -1389,16 +1488,39 @@ function afficherCreation() {
   html += '<h2>' + echapper(t('creation_projets')) + '</h2><p class="note">' + echapper(t('creation_projets_aide')) + '</p>';
   for (i = 1; i <= VOTE_PROJETS_REGIE_MAX; i++) html += '<input id="projet' + i + '" maxlength="40" placeholder="' + echapper(t('creation_projet_n', { n: i })) + '"><br>';
   html += '<label class="choix"><input type="checkbox" id="voteActif" checked> ' + echapper(t('creation_vote')) + '</label>';
-  html += '<label class="choix"><input type="checkbox" id="voteProposer"> ' + echapper(t('creation_vote_proposer')) + '</label>';
+  html += '<label class="choix"><input type="checkbox" id="voteProposer" checked> ' + echapper(t('creation_vote_proposer')) + '</label>';
   html += '<button onclick="creerPartie()">' + echapper(t('creation_creer')) + '</button><p class="refus" id="erreur"></p>';
+  // Le tableau des magasins : pour la régie seulement (décision du 19 déc.).
+  html += '<h2>' + echapper(t('creation_catalogue_titre')) + '</h2><p class="ok">' + echapper(t('creation_catalogue_ok', { n: v.examines })) + '</p>';
+  html += '<table><tr><th>' + echapper(t('regie_col_chaise')) + '</th><th>' + echapper(t('regie_col_magasin')) + '</th><th>' + echapper(t('regie_col_articles')) +
+    '</th><th>' + echapper(t('regie_col_tva')) + '</th><th>' + echapper(t('regie_col_fournisseur')) + '</th></tr>';
+  for (i = 0; i < CATALOGUE.length; i++) {
+    m = CATALOGUE[i];
+    html += '<tr><td>' + m.chaise + '</td><td>' + echapper(m.nom) + '</td><td>' +
+      echapper(m.articles[0].nom) + ' : ' + euros(m.articles[0].prix) + ' (' + echapper(t('regie_col_tva')) + ' ' + euros(tvaDansPrix(m.articles[0].prix, m.tva)) + ')<br>' +
+      echapper(m.articles[1].nom) + ' : ' + euros(m.articles[1].prix) + ' (' + echapper(t('regie_col_tva')) + ' ' + euros(tvaDansPrix(m.articles[1].prix, m.tva)) + ')</td><td>' +
+      Math.round(m.tva * 100) + ' %</td><td>' + echapper(m.fournisseur) + (m.regionSuivante ? ' ' + echapper(t('creation_cercle_suivant')) : '') + '</td></tr>';
+  }
+  html += '</table>';
   montrer(html);
   afficherNomsGroupes();
 }
 
+// Le nombre de personnes attendues, lu dans la case ; null s'il n'est pas permis.
+function attendusTapes() {
+  var texte = document.getElementById('attendus').value.replace(/\s/g, '');
+  if (!/^[0-9]{1,3}$/.test(texte)) return null;
+  return parseInt(texte, 10);
+}
+
+// Un nom de bon par cercle ; le nombre de cercles suit le nombre de personnes attendues.
 function afficherNomsGroupes() {
-  var n = parseInt(document.getElementById('nbGroupes').value, 10);
+  var a = attendusTapes(), n = a === null ? null : cerclesPour(a, REGLAGES.joueursParGroupe);
   var html = '';
   var g, ancien;
+  document.getElementById('cercles').innerHTML = n === null ? '<span class="refus">' + echapper(t('err_attendus')) + '</span>' :
+    echapper(t('creation_cercles', { n: n, chaises: n * REGLAGES.joueursParGroupe }));
+  if (n === null) return;                       // les noms déjà tapés restent tant que le nombre est faux
   for (g = 1; g <= n; g++) {
     ancien = document.getElementById('nom' + g);
     html += '<label>' + echapper(t('creation_nom', { g: g })) + '<br><input id="nom' + g + '" list="nomsProposes" maxlength="20" value="' +
@@ -1408,9 +1530,10 @@ function afficherNomsGroupes() {
 }
 
 function creerPartie() {
-  var n = parseInt(document.getElementById('nbGroupes').value, 10);
+  var attendus = attendusTapes(), n = attendus === null ? null : cerclesPour(attendus, REGLAGES.joueursParGroupe);
   var groupes = {};
   var g, nom;
+  if (n === null) { document.getElementById('erreur').innerHTML = echapper(t('err_attendus')); return; }
   for (g = 1; g <= n; g++) {
     nom = document.getElementById('nom' + g).value.replace(/^\s+|\s+$/g, '');
     if (nom.length < 1 || nom.length > 20) { document.getElementById('erreur').innerHTML = echapper(t('err_nom_bon', { g: g })); return; }
@@ -1425,19 +1548,19 @@ function creerPartie() {
   if (nb === 0) { document.getElementById('erreur').innerHTML = echapper(t('err_projet_vide')); return; }
   if (!vote.actif && nb > 1) { document.getElementById('erreur').innerHTML = echapper(t('err_un_seul_projet')); return; }
   if (!vote.actif && vote.joueursProposent) { document.getElementById('erreur').innerHTML = echapper(t('err_proposer_sans_vote')); return; }
-  connecter(function () { essayerCreer(n, groupes, projets, vote, 1); });
+  connecter(function () { essayerCreer(n, attendus, groupes, projets, vote, 1); });
 }
 
 // Le code est tiré au hasard ; s'il existe déjà, la base refuse et l'on en tire un autre (5 essais).
-function essayerCreer(n, groupes, projets, vote, essai) {
+function essayerCreer(n, attendus, groupes, projets, vote, essai) {
   var code = nouveauCode();
   horloge(t('creation_en_cours'));
   base.ref('parties/' + code).set({
-    regie: monUid, etat: 'attente', nbGroupes: n, cree: Date.now(), groupes: groupes, projets: projets, vote: vote
+    regie: monUid, etat: 'attente', nbGroupes: n, attendus: attendus, cree: Date.now(), groupes: groupes, projets: projets, vote: vote
   }).then(function () {
     window.location.href = window.location.pathname + '?regie=' + code;
   }).catch(function () {
-    if (essai < 5) essayerCreer(n, groupes, projets, vote, essai + 1);
+    if (essai < 5) essayerCreer(n, attendus, groupes, projets, vote, essai + 1);
     else refus(t('err_refuse'));
   });
 }
@@ -1453,7 +1576,7 @@ function ouvrirRegie(code) {
       arreterHorloge();
       if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
       if (p.regie !== monUid) { refus(t('err_pas_regie', { code: code })); return; }
-      if (!p.vote) { refus(t('err_partie_ancienne', { code: code })); return; }
+      if (!p.vote || !p.attendus) { refus(t('err_partie_ancienne', { code: code })); return; }
       if (p.etat === 'attente') { afficherSalleRegie(code, p); return; }
       afficherRegieEnCours(code, p);
       // Les écritures partent APRÈS l'affichage, hors de cet appel : la base prévient
@@ -1474,8 +1597,8 @@ function afficherSalleRegie(code, p) {
   var g, c, uid, j;
   for (uid in joueurs) { if (Object.prototype.hasOwnProperty.call(joueurs, uid)) inscrits++; }
   html += '<h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>';
-  html += '<p>' + echapper(t('salle_regie_lien')) + '<br><b>' + echapper(lien) + '&amp;chaise=N</b></p>';
-  html += '<p class="ok">' + echapper(t('salle_regie_compte', { n: inscrits, total: total })) + '</p>';
+  html += '<p>' + echapper(t('salle_regie_lien')) + '<br><b>' + echapper(lien) + '</b></p>';
+  html += '<p class="ok">' + echapper(t('salle_regie_compte', { n: inscrits, attendus: p.attendus, total: total })) + '</p>';
   for (g = 1; g <= p.nbGroupes; g++) {
     html += '<div class="carte"><b>' + echapper(t('commun_groupe', { g: g })) + '</b> · ' + echapper(t('commun_bon')) + ' <b class="yes">' + echapper(nomBon(p.groupes && p.groupes[g])) + '</b><table>';
     for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) {
@@ -1592,74 +1715,67 @@ function libererChaise(code, chaise, uid) {
 
 /* ---------- JOUEUR ---------- */
 
-function ouvrirJoueur(code, chaiseTexte) {
+// Le lien ?partie=CODE : déjà inscrit dans cette partie, on y retourne ; sinon, l'entrée.
+function ouvrirJoueur(code) {
   if (!codeValide(code)) { refus(t('err_code_format')); return; }
   connecter(function () {
     horloge(t('commun_recherche', { code: code }));
     base.ref('parties/' + code).once('value').then(function (snap) {
       var p = snap.val();
-      var chaise = parseInt(chaiseTexte, 10);
-      var max, occupant, moi;
       arreterHorloge();
       if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
-      if (!p.vote) { refus(t('err_partie_ancienne', { code: code })); return; }
-      max = p.nbGroupes * REGLAGES.joueursParGroupe;
-      moi = p.joueurs && p.joueurs[monUid];
-      if (!chaiseTexte && moi) chaise = moi.chaise;
-      if (!(chaise >= 1 && chaise <= max && String(chaise) === String(chaiseTexte || chaise))) {
-        refus(t('err_chaise_invalide', { chaise: chaiseTexte || '?', max: max })); return;
-      }
-      occupant = p.chaises && p.chaises[chaise];
-      if (occupant && occupant !== monUid) {
-        refus(t('err_chaise_prise', { chaise: chaise, prenom: (p.joueurs && p.joueurs[occupant]) ? p.joueurs[occupant].prenom : '?' }));
-        return;
-      }
-      if (occupant === monUid && moi && moi.chaise === chaise) { suivreSalleJoueur(code, monUid); return; }
-      if (p.etat !== 'attente') { refus(t('err_partie_lancee', { code: code })); return; }
-      afficherPrenom(code, chaise, moi);
+      if (!p.vote || !p.attendus) { refus(t('err_partie_ancienne', { code: code })); return; }
+      if (p.joueurs && p.joueurs[monUid]) { suivreSalleJoueur(code, monUid); return; }
+      afficherEntree(code);
     }).catch(function () { refus(t('err_refuse')); });
   });
 }
 
-function afficherPrenom(code, chaise, moi) {
-  var m = magasinDeChaise(chaise);
-  var html = '<h2>' + echapper(t('joueur_chaise', { chaise: chaise, magasin: m.nom })) + '</h2>';
-  html += '<label>' + echapper(t('joueur_prenom')) + '<br><input id="prenom" maxlength="20" value="' + echapper(moi ? moi.prenom : '') + '"></label><br>';
-  html += '<button onclick="inscrire(\'' + code + '\',' + chaise + ')">' + echapper(t('joueur_entrer')) + '</button><p class="refus" id="erreur"></p>';
-  montrer(html);
+// Le tour où cette personne est arrivée, si elle est arrivée après le lancement (sinon null) :
+// pendant ce tour, son écran lui dit qu'elle prend la place d'un robot.
+var tourArrivee = null;
+
+// Lit la partie, choisit la chaise (module places) et la prend avec la fiche, en un seul geste.
+// Si quelqu'un a pris cette chaise entre-temps, la base refuse : on relit et l'on recommence
+// (5 essais). Déjà inscrit : on garde sa chaise et son prénom.
+function prendrePlace(code, prenom, essai) {
+  horloge(t('joueur_inscription'));
+  base.ref('parties/' + code).once('value').then(function (snap) {
+    var p = snap.val(), place, maj = {};
+    if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
+    if (!p.vote || !p.attendus) { refus(t('err_partie_ancienne', { code: code })); return; }
+    if (p.joueurs && p.joueurs[monUid]) { allerDansLaPartie(code); return; }
+    if (p.regie === monUid) { refus(t('err_regie_joue', { code: code })); return; }
+    if (p.etat !== 'attente' && p.etat !== 'en_cours') { refus(t('err_partie_finie', { code: code })); return; }
+    place = choisirChaise({ chaises: p.chaises || null, nbGroupes: p.nbGroupes, joueursParGroupe: REGLAGES.joueursParGroupe });
+    if (!place) { refus(t('err_partie_complete', { code: code })); return; }
+    maj['chaises/' + place.chaise] = monUid;
+    maj['joueurs/' + monUid] = { chaise: place.chaise, prenom: prenom };
+    return base.ref('parties/' + code).update(maj).then(function () {
+      if (p.etat === 'en_cours') tourArrivee = p.tour;
+      allerDansLaPartie(code);
+    }, function () {
+      if (essai < 5) prendrePlace(code, prenom, essai + 1);
+      else refus(t('err_refuse'));
+    });
+  }).catch(function () { refus(t('err_refuse')); });
 }
 
-// Réserve la chaise et écrit la fiche en un seul geste ; libère l'ancienne chaise s'il en avait une.
-function inscrire(code, chaise) {
-  var prenom = document.getElementById('prenom').value.replace(/^\s+|\s+$/g, '');
-  var maj = {};
-  if (prenom.length < 1 || prenom.length > 20) { document.getElementById('erreur').innerHTML = echapper(t('err_prenom_vide')); return; }
-  horloge(t('joueur_inscription', { chaise: chaise }));
-  base.ref('parties/' + code + '/joueurs/' + monUid + '/chaise').once('value').then(function (snap) {
-    var ancienne = snap.val();
-    if (ancienne && ancienne !== chaise) {
-      maj['chaises/' + ancienne] = null;
-      maj['votes/' + ancienne] = null;
-      maj['projetsJoueurs/' + ancienne] = null;
-    }
-    maj['chaises/' + chaise] = monUid;
-    maj['joueurs/' + monUid] = { chaise: chaise, prenom: prenom };
-    return base.ref('parties/' + code).update(maj);
-  }).then(function () {
-    suivreSalleJoueur(code, monUid);
-  }).catch(function () {
-    // Refus le plus probable : quelqu'un a pris la chaise entre-temps. On relit pour le dire.
-    ouvrirJoueur(code, String(chaise));
-  });
+// L'adresse devient ?partie=CODE : si la page se recharge, la personne retrouve sa partie.
+function allerDansLaPartie(code) {
+  if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + '?partie=' + code);
+  suivreSalleJoueur(code, monUid);
 }
 
 // Ce qu'un joueur voit du vote de son groupe : voter, changer son vote, proposer un projet ;
 // après la clôture, le projet retenu.
 function blocVoteJoueur(code, p, moi, g) {
-  var pr = projetDuGroupe(p, g), cands = candidatsDe(p, g), monVote = p.votes && p.votes[moi.chaise], nomVote = null, h, i;
+  var pr = projetDuGroupe(p, g), cands = candidatsDe(p, g), monVote = p.votes && p.votes[moi.chaise], nomVote = null, h, i, peutProposer;
   if (pr) return '<div class="carte">' + texteProjet(p, pr) + '</div>';
   if (!p.vote.actif) return '<div class="carte"><p class="ok">' + echapper(t('commun_projet_impose', { nom: cands.length ? cands[0].nom : '' })) + '</p></div>';
-  h = '<div class="carte"><h2>' + echapper(t('joueur_vote_titre')) + '</h2><p class="note">' + echapper(t('joueur_vote_aide')) + '</p>';
+  peutProposer = !!(p.vote.joueursProposent && !(p.projetsJoueurs && p.projetsJoueurs[moi.chaise]));
+  h = '<div class="carte">' + (peutProposer ? '<p>' + echapper(t('joueur_vote_consigne')) + '</p>' : '') +
+    '<h2>' + echapper(t('joueur_vote_titre')) + '</h2><p class="note">' + echapper(t('joueur_vote_aide')) + '</p>';
   for (i = 0; i < cands.length; i++) {
     if (cands[i].id === monVote) nomVote = cands[i].nom;
     h += '<label class="choix"><input type="radio" name="vote" value="' + echapper(cands[i].id) + '"' + (cands[i].id === monVote ? ' checked' : '') +
@@ -1667,7 +1783,7 @@ function blocVoteJoueur(code, p, moi, g) {
       (cands[i].chaise ? ' <span class="note">(' + echapper(t('commun_propose_par', { prenom: prenomDeChaise(p, cands[i].chaise) || '?', chaise: cands[i].chaise })) + ')</span>' : '') + '</label>';
   }
   h += '<p class="' + (nomVote ? 'ok' : 'note') + '">' + echapper(nomVote ? t('joueur_vote_fait', { nom: nomVote }) : t('joueur_vote_pas_encore')) + '</p><p class="refus" id="erreurVote"></p>';
-  if (p.vote.joueursProposent && !(p.projetsJoueurs && p.projetsJoueurs[moi.chaise])) {
+  if (peutProposer) {
     h += '<h2>' + echapper(t('joueur_proposer_titre')) + '</h2><p class="note">' + echapper(t('joueur_proposer_aide')) + '</p>';
     h += '<input id="projetJoueur" maxlength="40"><br><button onclick="proposerProjet(\'' + code + '\',' + moi.chaise + ')">' + echapper(t('joueur_proposer')) + '</button><p class="refus" id="erreurProjetJoueur"></p>';
   }
@@ -1700,7 +1816,7 @@ function suivreSalleJoueur(code, uid) {
     arreterHorloge();
     if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
     moi = p.joueurs && p.joueurs[uid];
-    if (!moi) { base.ref('parties/' + code).off(); ouvrirJoueur(code, parametre('chaise')); return; }
+    if (!moi) { base.ref('parties/' + code).off(); afficherEntree(code); return; }   // la régie l'a libéré
     if (p.etat !== 'attente') { afficherTourJoueur(code, p, moi); return; }
     g = groupeDeChaise(moi.chaise);
     html = '<h2>' + echapper(t('joueur_bienvenue', { prenom: moi.prenom })) + '</h2>';
@@ -2432,8 +2548,8 @@ var REFUS_TRANSFERT = {
 // Les deux soldes, EN HAUT de l'écran (demande de Didier, 18 déc.), et le transfert du magasin vers le compte.
 function carteSoldes(code, chaise, s, bon, tr, ouvert) {
   var h = '<div class="carte">';
-  h += '<b>' + echapper(t('commun_ton_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + chaise + '|YES'] || 0, bon)) + '</span><br>';
-  h += '<b>' + echapper(t('commun_ton_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + chaise + '|YES'] || 0, bon)) + '</span>';
+  h += '<b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + chaise + '|YES'] || 0, bon)) + '</span><br>';
+  h += '<b>' + echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + chaise + '|YES'] || 0, bon)) + '</span>';
   if (tr && !tr.verdict) {
     h += '<p class="horloge">' + echapper(t('transfert_en_cours')) + '</p><p class="refus" id="lentTransfert"></p>';
     return h + '</div>';
@@ -2506,7 +2622,7 @@ function afficherTourJoueur(code, p, moi) {
   var transfertOuvert = p.etat === 'en_cours' && !(enCours && !auDela);
   var signature = [p.etat, tour, r.role, prix, plafond, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
     s['chaise:' + moi.chaise + '|EUR'], s['chaise:' + moi.chaise + '|YES'], s['magasin:' + moi.chaise + '|EUR'], s['magasin:' + moi.chaise + '|YES'],
-    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature].join('|');
+    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour].join('|');
   var html = '', m, art, autre, attente = null, dort;
   if (signature === dernierEcranJoueur) return;
   dernierEcranJoueur = signature;
@@ -2518,6 +2634,9 @@ function afficherTourJoueur(code, p, moi) {
   html += '<p class="note">' + echapper(t('commun_groupe', { g: g })) + ' · ' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + ' · ' +
     echapper(t('joueur_chaise', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '<br>' +
     echapper(t('commun_projet_groupe', { nom: projetDuGroupe(p, g) ? projetDuGroupe(p, g).nom : '' })) + '</p>';
+  if (tourArrivee === tour && p.etat === 'en_cours') {
+    html += '<p class="ok">' + echapper(t('joueur_retard', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
+  }
   html += carteSoldes(code, moi.chaise, s, bon, tr, transfertOuvert);
   html += reass.html;
   if (p.etat === 'finie') {
@@ -2532,6 +2651,8 @@ function afficherTourJoueur(code, p, moi) {
       dort = fait ? null : alerteYes(p, moi.chaise, tour);
       if (dort && dort.alerte) html += '<p class="ok">' + echapper(t('acheteur_yes_dorment', { yes: enYes(dort.solde, bon), tours: dort.tours, magasin: m.nom, chaise: r.course.vendeur })) + '</p>';
       if (fait && res && res.ticket) {
+        // Une personne arrivée en cours de partie lit que cet achat est celui du robot qu'elle remplace.
+        if (/^robot/.test(res.envoi || '')) html += '<p class="note">' + echapper(t('acheteur_par_robot')) + '</p>';
         html += ticketAcheteur(res.ticket, m, art, r.course, bon, projetDuGroupe(p, g), tour, moi.chaise, dem ? dem.rendu : '', !prenomDeChaise(p, r.course.vendeur));
       } else if (typeof prix !== 'number') {
         html += '<p class="note">' + echapper(t('acheteur_titre')) + '</p><h2>' + echapper(t('acheteur_va', { chaise: r.course.vendeur, magasin: m.nom })) + '</h2>';
@@ -2549,6 +2670,8 @@ function afficherTourJoueur(code, p, moi) {
     } else {
       autre = nomAcheteur(p, r.chaiseAutre);
       if (fait && res && res.ticket) {
+        // Une vente sans l'accord d'une personne a été acceptée par le robot qui tenait la chaise.
+        if (!(p.accords && p.accords[tour] && p.accords[tour][chaiseAchat] === res.envoi)) html += '<p class="note">' + echapper(t('vendeur_par_robot')) + '</p>';
         html += ticketVendeur(res.ticket, autre, art, r.course, bon, tour);
       } else {
         html += '<p class="note">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t('vendeur_client', { prenom: autre, chaise: r.chaiseAutre })) + '</h2>';
@@ -2797,10 +2920,10 @@ function ticketVendeur(k, prenom, art, course, bon, tour) {
   // Chaque mouvement sur sa ligne, toujours positif : « reçu » et « rendu » se lisent sans calcul.
   h += '<tr><td>' + echapper(t('ticket_recu_euros')) + '</td><td>' + echapper(enEuros(k.eurosDonnes)) + '</td></tr>';
   if (k.yesDonnes > 0) h += '<tr><td>' + echapper(t('ticket_recu_yes', { bon: bon })) + '</td><td>' + echapper(enYes(k.yesDonnes, bon)) + '</td></tr>';
-  if (k.renduEur > 0) h += '<tr><td>' + echapper(t('ticket_tu_rends_euros')) + '</td><td>' + echapper(enEuros(k.renduEur)) + '</td></tr>';
-  if (k.renduYes > 0) h += '<tr><td>' + echapper(t('ticket_tu_rends_yes', { bon: bon })) + '</td><td>' + echapper(enYes(k.renduYes, bon)) + '</td></tr>';
+  if (k.renduEur > 0) h += '<tr><td>' + echapper(t('ticket_magasin_rend_euros')) + '</td><td>' + echapper(enEuros(k.renduEur)) + '</td></tr>';
+  if (k.renduYes > 0) h += '<tr><td>' + echapper(t('ticket_magasin_rend_yes', { bon: bon })) + '</td><td>' + echapper(enYes(k.renduYes, bon)) + '</td></tr>';
   h += '<tr><td>' + echapper(t('ticket_tva_a_reverser')) + '</td><td>' + echapper(enEuros(k.tva)) + '</td></tr></table>';
-  if (tour < REGLAGES.tours) h += '<p class="ok">' + echapper(t('ticket_tu_achetes')) + '</p>';
+  if (tour < REGLAGES.tours) h += '<p class="ok">' + echapper(t('ticket_prochain_tour')) + '</p>';
   return h;
 }
 
@@ -2811,7 +2934,7 @@ function demarrer() {
   var partie = parametre('partie');
   if (verifierCatalogue(CATALOGUE).problemes.length > 0) { afficherAccueil(); return; }
   if (regie) { ouvrirRegie(regie.toUpperCase()); return; }
-  if (partie) { ouvrirJoueur(partie.toUpperCase(), parametre('chaise')); return; }
+  if (partie) { ouvrirJoueur(partie.toUpperCase()); return; }
   afficherAccueil();
 }
 
