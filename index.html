@@ -1,10 +1,10 @@
-<!-- V3(15) TEST · L'Espoyr par le jeu · membre contributeur, pot commun par cercle, courses entre cercles, mode présentation -->
+<!-- V3(16) TEST · L'Espoyr par le jeu · qui je suis, client ou commerçant, la course, solde insuffisant -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(15) TEST</title>
+<title>L'Espoyr par le jeu · V3(16) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -26,6 +26,10 @@ button.petit { font-size: 13px; padding: 4px 10px; }
 input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border-radius: 8px; margin: 4px 0; }
 .code { font-size: 34px; letter-spacing: 6px; font-weight: 700; }
 .carte { border: 1px solid #dde3e9; border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
+.identite { font-size: 20px; font-weight: 700; margin: 4px 0; }
+.role { font-size: 18px; font-weight: 700; padding: 10px 14px; border-radius: 10px; margin: 10px 0; }
+.role.client { background: #dbeafe; color: #1e3a8a; }
+.role.commercant { background: #fef3c7; color: #78350f; }
 .choix { display: block; border: 1px solid #dde3e9; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
 /* Le seau du projet, sur l'écran de la régie (projeté devant la salle) */
 .seau { max-width: 520px; margin: 8px auto 16px; text-align: center; }
@@ -72,7 +76,7 @@ body.presentation header, body.presentation #ecran { display: none; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(15) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(16) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -984,9 +988,19 @@ function attendusDuCercle(attendus, nbGroupes, g) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.11.0         BUILD : V3(15) TEST
+   MODULE : jeu (index.html)          VERSION : 1.12.0         BUILD : V3(16) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation et places, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.10.0 -> 1.11.0 (décisions de Didier du 19 déc. 2026, 08:01-14:38 ;
+   MODIFIE : jeu 1.11.0 -> 1.12.0 (premier essai réel de Didier, 19 déc. 2026 15:59-16:01) :
+             · en haut de l'écran du joueur, en gros : son prénom, sa chaise, son magasin, son cercle ;
+             · un bandeau de couleur dit le rôle du tour : CLIENT ou COMMERÇANT ;
+             · la course en une phrase : « Vous devez vous rendre au magasin « … » (chaise …)
+               pour acheter … » ;
+             · trop de bons tapés : si c'est le solde qui manque, l'écran dit « Votre solde en …
+               est insuffisant », et non plus « au plus 0,00 ».
+     DÉCIDE (1.12.0) : rien de neuf dans la base ; les règles de V3(15) restent valables.
+     AUTRE OPTION : un seul message pour les deux limites (solde et TVA), comme avant.
+     CE QUE ÇA COÛTE : deux textes de refus au lieu d'un, à tenir à jour ensemble.
+   (1.11.0 : jeu 1.10.0 -> 1.11.0 (décisions de Didier du 19 déc. 2026, 08:01-14:38 ;
              journal 1.4.0, circulation 1.1.0, places 1.1.0) :
              · après la clôture du vote (ou sans vote), le joueur lit le texte de Didier
                (le projet sans euros, le salaire, l'indemnité, le service public, 20 parts)
@@ -1012,7 +1026,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
                tours de voyage se tirent d'une graine de la partie et ne sont pas rangés.
      AUTRE OPTION : un compte « membre » dans le journal ; ranger les tours de voyage.
      CE QUE ÇA COÛTE : les règles de la base doivent être republiées (membres, lieu) ;
-               une partie créée avant cette version ne peut pas continuer.
+               une partie créée avant cette version ne peut pas continuer.)
    (1.10.0 : jeu 1.9.0 -> 1.10.0 (décisions de Didier du 19 déc. 2026, 05:56-06:59 ;
              module places 1.0.0 nouveau) :
              · accueil : le texte de bienvenue (les trois fonctions : Améliorer, Anticiper,
@@ -1157,7 +1171,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(15) TEST';
+var BUILD = 'V3(16) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1383,13 +1397,13 @@ var CLES = {
   refus_transfert_garde_yes: 'Votre magasin doit garder un tiers de ce qu\'il a : vous pouvez prendre au plus {max}. Prenez moins et recommencez.',
   joueur_finie: 'La partie est finie. Merci !',
   joueur_rien: 'Ce tour-ci, vous n\'avez ni achat ni vente. Attendez le tour suivant.',
-  acheteur_titre: 'CE TOUR, VOUS ACHETEZ',
-  acheteur_va: 'Allez à la chaise {chaise} : {magasin}',
-  acheteur_achete: 'Achetez {qte} × {article}.',
+  acheteur_titre: '🛒 Ce tour-ci, vous êtes CLIENT',
+  acheteur_va: 'Vous devez vous rendre au magasin « {magasin} » (chaise {chaise}) pour acheter {qte} × {article}.',
+  acheteur_va_court: 'Magasin « {magasin} » (chaise {chaise})',
   acheteur_prix_humain: 'Quand vous êtes devant le vendeur, il vous dit le prix et le tape sur son téléphone. Votre écran vous le montrera ici.',
   acheteur_prix_robot: 'Ce magasin est tenu par un robot : son prix va s\'afficher ici.',
   acheteur_enregistre: '{magasin} (chaise {chaise}) a accepté votre proposition. La régie enregistre votre paiement…',
-  vendeur_titre: 'CE TOUR, VOUS VENDEZ : restez à votre chaise',
+  vendeur_titre: '🏪 Ce tour-ci, vous êtes COMMERÇANT : restez à votre chaise, un client vient chez vous',
   vendeur_client: '{prenom} arrive de la chaise {chaise}',
   vendeur_veut: 'Il ou elle veut {qte} × {article}. Dites-lui le prix, puis tapez-le ici.',
   vendeur_prix_demande: 'Vous avez demandé {prix}. {prenom} prépare sa proposition.',
@@ -1421,6 +1435,7 @@ var CLES = {
   payer_en_euros_rien: 'Rien de plus : ni prime pour vous, ni rien pour le projet de votre cercle.',
   payer_en_yes_prime: '+ {prime} de prime pour vous, payés par le pot commun',
   payer_en_yes_projet: '+ {projet} pour le projet de votre cercle, « {nom} » (déjà {a} sur {objectif}), payés par le pot commun',
+  payer_solde_insuffisant: 'Votre solde en {bon} est insuffisant : vous en avez {solde}. Donnez moins {de_bon} et complétez en euros.',
   payer_trop_de_yes: 'Vous pouvez donner au plus {max} ici. Les {bon} ne se rendent jamais en euros, et la TVA se paie en euros. Diminuez vos {bon} et complétez en euros.',
   payer_pas_de_monnaie: 'Compte juste : pas de monnaie à rendre. Donnez un peu plus d\'euros pour recevoir votre monnaie en Yes, avec une prime et une part pour le projet de votre cercle.',
   payer_euros_manquent: 'Avec {yes}, il vous faut donner au moins {du} en euros (la TVA se paie toujours en euros). Tapez les euros que vous donnez.',
@@ -1524,7 +1539,7 @@ var CLES = {
   commun_retour: 'Retour à l\'accueil',
   commun_groupe: 'Cercle {g}',
   commun_bon: 'bon :',
-  joueur_chaise: 'Chaise {chaise} : {magasin}',
+  joueur_identite: '{prenom} · chaise {chaise} : {magasin} · cercle {g}',
   creation_lieu: 'Les cercles représentent',
   creation_lieu_pays: 'des pays',
   creation_lieu_region: 'des régions',
@@ -3216,8 +3231,9 @@ function afficherTourJoueur(code, p, moi) {
   if (minuterieAttente) clearTimeout(minuterieAttente);
   if (minuterieTransfert) clearTimeout(minuterieTransfert);
   minuterieAttente = null; minuterieTransfert = null;
-  html += '<p class="note">' + echapper(t('commun_groupe', { g: g })) + ' · ' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + ' · ' +
-    echapper(t('joueur_chaise', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '<br>' +
+  // Qui je suis, en gros (essai de Didier, 19 déc. : « je ne vois pas qui je suis »).
+  html += '<p class="identite">' + echapper(t('joueur_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
+  html += '<p class="note">' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '<br>' +
     echapper(t('commun_projet_groupe', { nom: projetDuGroupe(p, g) ? projetDuGroupe(p, g).nom : '' })) + '</p>';
   if (tourArrivee === tour && p.etat === 'en_cours') {
     html += '<p class="ok">' + echapper(t('joueur_retard', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
@@ -3247,8 +3263,7 @@ function afficherTourJoueur(code, p, moi) {
         if (/^robot/.test(res.envoi || '')) html += '<p class="note">' + echapper(t('acheteur_par_robot')) + '</p>';
         html += ticketAcheteur(res.ticket, m, art, r.course, bon, projetDuGroupe(p, g), tour, moi.chaise, dem ? dem.rendu : '', !prenomDeChaise(p, r.course.vendeur));
       } else if (typeof prix !== 'number') {
-        html += '<p class="note">' + echapper(t('acheteur_titre')) + '</p><h2>' + echapper(t('acheteur_va', { chaise: r.course.vendeur, magasin: m.nom })) + '</h2>';
-        html += '<p>' + echapper(t('acheteur_achete', { qte: r.course.qte, article: art.nom })) + '</p>';
+        html += '<p class="role client">' + echapper(t('acheteur_titre')) + '</p><h2>' + echapper(t('acheteur_va', { chaise: r.course.vendeur, magasin: m.nom, qte: r.course.qte, article: art.nom })) + '</h2>';
         html += '<p class="note">' + echapper(t(autre ? 'acheteur_prix_humain' : 'acheteur_prix_robot')) + '</p>';
       } else if (acceptee) {
         html += '<p class="horloge">' + echapper(t('acheteur_enregistre', { magasin: m.nom, chaise: r.course.vendeur })) + '</p><p class="refus" id="lent"></p>';
@@ -3266,7 +3281,7 @@ function afficherTourJoueur(code, p, moi) {
         if (!(p.accords && p.accords[tour] && p.accords[tour][chaiseAchat] === res.envoi)) html += '<p class="note">' + echapper(t('vendeur_par_robot')) + '</p>';
         html += ticketVendeur(res.ticket, autre, art, r.course, bon, tour);
       } else {
-        html += '<p class="note">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t('vendeur_client', { prenom: autre, chaise: r.chaiseAutre })) + '</h2>';
+        html += '<p class="role commercant">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t('vendeur_client', { prenom: autre, chaise: r.chaiseAutre })) + '</h2>';
         gv = cercleDeVacances(r.chaiseAutre, r.course) === null ? null : groupeDeChaise(r.chaiseAutre);
         if (gv !== null) html += '<p class="ok">' + echapper(t('vendeur_visiteur', { g: gv, bon: nomBon(p.groupes && p.groupes[gv]) })) + '</p>';
         html += '<p>' + echapper(t('vendeur_veut', { qte: r.course.qte, article: art.nom })) + '</p>';
@@ -3379,7 +3394,7 @@ function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, 
   var tva = Math.round(prix * m.tva / (1 + m.tva));
   var maxYes = Math.min(Math.floor((prix - tva) * REGLAGES.plafondClientYes), mesYes);
   if (plafond !== null) maxYes = Math.min(maxYes, plafond);
-  var html = '<p class="note">' + echapper(t('acheteur_titre')) + ' · ' + echapper(t('acheteur_va', { chaise: course.vendeur, magasin: m.nom })) + '</p>';
+  var html = '<p class="role client">' + echapper(t('acheteur_titre')) + '</p><p class="note">' + echapper(t('acheteur_va_court', { chaise: course.vendeur, magasin: m.nom })) + '</p>';
   html += '<h2>' + echapper(t('payer_demande', { magasin: m.nom, chaise: course.vendeur, prix: enEuros(prix) })) + '</h2>';
   html += '<p class="note">' + echapper(t('payer_quoi', { qte: course.qte, article: art.nom, tva: enEuros(tva) })) + '</p>';
   if (res && res.statut === 'refuse' && dem && res.envoi === dem.envoi) {
@@ -3393,7 +3408,7 @@ function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, 
   html += '<p class="refus" id="erreur"></p><button id="boutonPayer" onclick="proposer(\'' + code + '\',' + tour + ',' + chaise + ',' + prix + ')">' + echapper(t('payer_envoyer')) + '</button>';
   // L'aperçu se recalcule à chaque chiffre tapé : on voit ce que chaque choix rapporte AVANT d'envoyer.
   apercu = { prix: prix, bon: bon, nomProjet: projet ? projet.nom : '', jauge: sld['projet:' + g + '|YES'] || 0,
-    vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes, magasin: m.nom, chaiseMagasin: course.vendeur };
+    vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes, mesYes: mesYes, magasin: m.nom, chaiseMagasin: course.vendeur };
   return html;
 }
 
@@ -3408,7 +3423,10 @@ function majMonnaie() {
   e = lireMontant(document.getElementById('eurosDonnes').value || '0');
   // Garde de l'écran (la régie et la base refusent aussi) : des Yes ne se rendent jamais en euros.
   if (y !== null && y > apercu.maxYes) {
-    document.getElementById('choixMonnaie').innerHTML = '<p class="refus">' + echapper(t('payer_trop_de_yes', { max: enYes(apercu.maxYes, apercu.bon), bon: apercu.bon })) + '</p>';
+    // Si c'est le solde qui manque, on le dit tel quel (essai de Didier, 19 déc.) ; sinon, la limite du prix (TVA en euros).
+    document.getElementById('choixMonnaie').innerHTML = '<p class="refus">' + echapper(y > apercu.mesYes ?
+      t('payer_solde_insuffisant', { bon: apercu.bon, solde: enYes(apercu.mesYes, apercu.bon).replace(' ' + apercu.bon, ''), de_bon: (/^[aeiouhàâéèêëîïôûü]/i.test(apercu.bon) ? 'd\'' : 'de ') + apercu.bon }) :
+      t('payer_trop_de_yes', { max: enYes(apercu.maxYes, apercu.bon), bon: apercu.bon })) + '</p>';
     document.getElementById('boutonPayer').disabled = true;
     return;
   }
