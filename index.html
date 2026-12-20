@@ -1,10 +1,10 @@
-<!-- V3(21) TEST · L'Espoyr par le jeu · le texte d'accueil : votre chaise, vos deux rôles -->
+<!-- V3(22) TEST · L'Espoyr par le jeu · le texte d'accueil dit l'activité : « vous tenez une Ferme » -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(21) TEST</title>
+<title>L'Espoyr par le jeu · V3(22) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -71,6 +71,7 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 .pluie { opacity: 0; animation: pluie .9s cubic-bezier(.55,0,1,.45) forwards; }
 @keyframes pluie { 0% { transform: translateY(-14px); opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(var(--fin)); opacity: 0; } }
 details.info { display: inline-block; }
+button.info-bouton { background: none; border: none; padding: 0 2px; margin: 0; color: #1d4ed8; font-size: 20px; cursor: pointer; width: auto; min-height: 0; }
 details.info summary { cursor: pointer; color: #1d4ed8; font-size: 20px; list-style: none; }
 /* Le mode présentation : un cercle à la fois, sans l'écran de la régie */
 #presentation { display: none; }
@@ -112,7 +113,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(21) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(22) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -958,15 +959,24 @@ function calculerReassort(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : places                    VERSION : 1.1.0          NIVEAU : 0
-   MODIFIE : places 1.0.0 -> 1.1.0 (décision de Didier, 19 déc. 14:00 : la réserve du pot
+   MODULE : places                    VERSION : 1.2.0          NIVEAU : 0
+   MODIFIE : places 1.1.0 -> 1.2.0 (Didier, 20 déc. 10:43-10:46 : « ne mets pas les personnes
+             les unes à côté des autres… en étoile ») : dans le cercle choisi, la chaise est la
+             première libre dans l'ordre en étoile PLACES_ORDRE_ETOILE (1, 7, 4, 10, 2, 8, 5,
+             11, 3, 9, 6, 12), et non plus la plus petite chaise libre.
+     DÉCIDE : chaque personne nouvelle s'assoit le plus loin possible des autres : à 2, face
+       à face ; à 4, en croix ; à 6, en étoile, un robot entre chaque personne.
+     AUTRE OPTION : une chaise sur deux (1, 3, 5…) ; ou le hasard.
+     CE QUE ÇA COÛTE : l'ordre est écrit pour 12 chaises par cercle ; si ce nombre change,
+       choisirChaise refuse de placer tant que l'ordre n'est pas réécrit.
+   (1.1.0 : places 1.0.0 -> 1.1.0 (décision de Didier, 19 déc. 14:00 : la réserve du pot
              commun d'un cercle vaut 10 bons par personne attendue DANS CE CERCLE) :
-             ajoute attendusDuCercle, qui répartit les personnes attendues comme les chaises.
+             ajoute attendusDuCercle, qui répartit les personnes attendues comme les chaises.)
    (1.0.0 : module nouveau, décision de Didier du 19 déc. 2026, 06:09 : c'est
              le jeu qui désigne la chaise, et les cercles se remplissent à tour de rôle)
    DÉCIDE : la personne qui entre reçoit une chaise libre du cercle qui compte le moins
             de personnes (égalité : le plus petit numéro de cercle) ; dans ce cercle, la
-            plus petite chaise libre. La même règle sert avant et après le lancement :
+            première chaise libre dans l'ordre en étoile (depuis 1.2.0). La même règle sert avant et après le lancement :
             après, une chaise libre est celle d'un robot.
    AUTRE OPTION : remplir les cercles l'un après l'autre (le dernier n'aurait presque que
             des robots) ; ou la chaise scannée (décision du 14 déc., remplacée).
@@ -978,26 +988,34 @@ function calculerReassort(e) {
      attendusDuCercle(attendus, nbGroupes, g).
    - États : aucun (fonctions sans mémoire).
    - Sorties : choisirChaise rend { chaise, cercle }, ou null si aucune chaise n'est libre ;
+     il lève une erreur si l'ordre en étoile n'a pas autant de places que joueursParGroupe ;
      cerclesPour rend le nombre de cercles, ou null si le nombre de personnes n'est pas permis ;
      attendusDuCercle rend le nombre de personnes attendues dans le cercle g.
    - Lecture seule : tout le module. Il ne requiert aucun autre module.
    - Ce qui ne mène nulle part : rien.
    ========================================================================== */
 
-var PLACES_VERSION = '1.1.0';
+var PLACES_VERSION = '1.2.0';
+// L'ordre dans lequel les chaises d'un cercle se remplissent (place 1 à 12 dans le cercle) :
+// chaque personne nouvelle s'assoit le plus loin possible de celles qui sont déjà là.
+var PLACES_ORDRE_ETOILE = [1, 7, 4, 10, 2, 8, 5, 11, 3, 9, 6, 12];
 var PLACES_CERCLES_MAX = 8;            // la base n'accepte pas plus de 8 cercles
 
 // e : { chaises: { numéro: uid } des chaises tenues par une personne (null : aucune ;
 //       la base peut aussi le rendre sous forme de tableau), nbGroupes, joueursParGroupe }.
 function choisirChaise(e) {
-  var prises, g, c, n, libre, choix = null, nChoix = 0;
+  var prises, g, c, i, n, libre, choix = null, nChoix = 0;
   if (!e || !(e.nbGroupes >= 1) || e.nbGroupes % 1 !== 0 || !(e.joueursParGroupe >= 1) || e.joueursParGroupe % 1 !== 0) {
     throw new Error('choisirChaise : paramètres manquants');
+  }
+  if (PLACES_ORDRE_ETOILE.length !== e.joueursParGroupe) {
+    throw new Error('choisirChaise : l\'ordre en étoile compte ' + PLACES_ORDRE_ETOILE.length + ' places et le cercle ' + e.joueursParGroupe + ' chaises ; réécrire PLACES_ORDRE_ETOILE');
   }
   prises = e.chaises || {};
   for (g = 1; g <= e.nbGroupes; g++) {
     n = 0; libre = null;
-    for (c = (g - 1) * e.joueursParGroupe + 1; c <= g * e.joueursParGroupe; c++) {
+    for (i = 0; i < PLACES_ORDRE_ETOILE.length; i++) {
+      c = (g - 1) * e.joueursParGroupe + PLACES_ORDRE_ETOILE[i];
       if (prises[c]) n++;
       else if (libre === null) libre = c;
     }
@@ -1024,11 +1042,23 @@ function attendusDuCercle(attendus, nbGroupes, g) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.16.1         BUILD : V3(21) TEST
+   MODULE : jeu (index.html)          VERSION : 1.16.2         BUILD : V3(22) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation et places, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.16.0 -> 1.16.1 (Didier, 20 déc. 09:17-09:18) : le texte qui donne sa chaise à la
+   MODIFIE : jeu 1.16.1 -> 1.16.2 (Didier, 20 déc. 10:33-10:41) :
+             · le texte d'accueil dit l'activité (« Votre activité : vous tenez une Ferme. ») ;
+               chaque magasin du CATALOGUE porte sa phrase ;
+             · au vote, « …répondre aux trois critères ⓘ » : le ⓘ ouvre les trois critères
+               en entier, les mêmes lignes qu'à l'accueil (lignesCriteres, listeCriteres,
+               basculerCriteres).
+             · les personnes sont placées en étoile autour du cercle : module places 1.2.0
+               (rien à changer ici : choisirChaise rend déjà la chaise).
+     DÉCIDE : la phrase est écrite magasin par magasin (champ activite), « vous tenez un/une … »
+       pour un lieu, « vous êtes … » pour un métier.
+     AUTRE OPTION : la construire depuis le nom avec un article deviné.
+     CE QUE ÇA COÛTE : un magasin ajouté au catalogue doit recevoir sa phrase, sinon une suite échoue.
+   (1.16.1 : jeu 1.16.0 -> 1.16.1 (Didier, 20 déc. 09:17-09:18) : le texte qui donne sa chaise à la
              personne dit ses deux rôles et l'invite à regagner sa chaise en attendant tout le monde.
-     DÉCIDE : rien.
+     DÉCIDE : rien.)
    (1.16.0 : jeu 1.15.0 -> 1.16.0 (Didier, 20 déc. 08:39-08:43) :
              · un client qui n'a aucun bon sur son compte ne voit plus la case des bons
                (« jusqu'à 0,00 ») : à sa place, comment en obtenir (monnaie en bons, prime,
@@ -1276,7 +1306,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(21) TEST';
+var BUILD = 'V3(22) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1310,31 +1340,33 @@ var REGLAGES = {
 
 /* ---------- CATALOGUE : 12 magasins, prix TTC en euros, TVA belge ----------
    cout = part du prix de vente payée au fournisseur lors du réassort.
-   regionSuivante = s'il y a plusieurs groupes, le fournisseur est dans le groupe suivant. */
+   regionSuivante = s'il y a plusieurs groupes, le fournisseur est dans le groupe suivant.
+   activite = la phrase écrite à la personne : « vous tenez une Ferme », « vous êtes Fleuriste ».
+     Écrite pour chaque magasin, jamais déduite du nom (un, une, ou un métier). */
 var CATALOGUE = [
-  { chaise: 1,  nom: 'Ferme',                     tva: 0.06, cout: 0.30, fournisseur: 'Quincaillerie',
+  { chaise: 1,  nom: 'Ferme',                     activite: 'vous tenez une Ferme', tva: 0.06, cout: 0.30, fournisseur: 'Quincaillerie',
     articles: [{ nom: 'Panier de légumes moches', prix: 12 }, { nom: 'Œufs de poules qui chantent', prix: 4 }] },
-  { chaise: 2,  nom: 'Boulangerie',               tva: 0.06, cout: 0.33, fournisseur: 'Grossiste alimentaire',
+  { chaise: 2,  nom: 'Boulangerie',               activite: 'vous tenez une Boulangerie', tva: 0.06, cout: 0.33, fournisseur: 'Grossiste alimentaire',
     articles: [{ nom: 'Pain en forme de vélo', prix: 5 }, { nom: 'Croissant au boudin', prix: 3 }] },
-  { chaise: 3,  nom: 'Restaurant',                tva: 0.12, cout: 0.29, fournisseur: 'Ferme',
+  { chaise: 3,  nom: 'Restaurant',                activite: 'vous tenez un Restaurant', tva: 0.12, cout: 0.29, fournisseur: 'Ferme',
     articles: [{ nom: 'Menu du chef distrait', prix: 18 }, { nom: 'Soupe du jour d\'hier', prix: 7 }] },
-  { chaise: 4,  nom: 'Fleuriste',                 tva: 0.06, cout: 0.40, fournisseur: 'Ferme',
+  { chaise: 4,  nom: 'Fleuriste',                 activite: 'vous êtes Fleuriste', tva: 0.06, cout: 0.40, fournisseur: 'Ferme',
     articles: [{ nom: 'Bouquet pour s\'excuser', prix: 25 }, { nom: 'Cactus de compagnie', prix: 9 }] },
-  { chaise: 5,  nom: 'Coiffeur',                  tva: 0.21, cout: 0.15, fournisseur: 'Grossiste non alimentaire',
+  { chaise: 5,  nom: 'Coiffeur',                  activite: 'vous êtes Coiffeur', tva: 0.21, cout: 0.15, fournisseur: 'Grossiste non alimentaire',
     articles: [{ nom: 'Coupe de moustache', prix: 15 }, { nom: 'Brushing pour perruque', prix: 22 }] },
-  { chaise: 6,  nom: 'Peintre décorateur',        tva: 0.21, cout: 0.25, fournisseur: 'Quincaillerie',
+  { chaise: 6,  nom: 'Peintre décorateur',        activite: 'vous êtes Peintre décorateur', tva: 0.21, cout: 0.25, fournisseur: 'Quincaillerie',
     articles: [{ nom: 'Porte repeinte en vert pomme', prix: 40 }, { nom: 'Conseil couleur par téléphone', prix: 20 }] },
-  { chaise: 7,  nom: 'Garage pneus',              tva: 0.21, cout: 0.74, fournisseur: 'Grossiste non alimentaire',
+  { chaise: 7,  nom: 'Garage pneus',              activite: 'vous tenez un Garage pneus', tva: 0.21, cout: 0.74, fournisseur: 'Grossiste non alimentaire',
     articles: [{ nom: 'Pneu pour brouette', prix: 35 }, { nom: 'Gonflage de ballon', prix: 2 }] },
-  { chaise: 8,  nom: 'Tatoueur',                  tva: 0.21, cout: 0.10, fournisseur: 'Grossiste non alimentaire',
+  { chaise: 8,  nom: 'Tatoueur',                  activite: 'vous êtes Tatoueur', tva: 0.21, cout: 0.10, fournisseur: 'Grossiste non alimentaire',
     articles: [{ nom: 'Tatouage temporaire de licorne', prix: 10 }, { nom: 'Petit cœur à la cheville', prix: 60 }] },
-  { chaise: 9,  nom: 'Quincaillerie',             tva: 0.21, cout: 0.71, fournisseur: 'Grossiste non alimentaire',
+  { chaise: 9,  nom: 'Quincaillerie',             activite: 'vous tenez une Quincaillerie', tva: 0.21, cout: 0.71, fournisseur: 'Grossiste non alimentaire',
     articles: [{ nom: 'Clou de remplacement', prix: 1 }, { nom: 'Échelle de trois marches', prix: 45 }] },
-  { chaise: 10, nom: 'Brasserie',                 tva: 0.21, cout: 0.33, fournisseur: 'Ferme',
+  { chaise: 10, nom: 'Brasserie',                 activite: 'vous tenez une Brasserie', tva: 0.21, cout: 0.33, fournisseur: 'Ferme',
     articles: [{ nom: 'Bière de la vallée', prix: 3 }, { nom: 'Bac de 24 bières', prix: 40 }] },
-  { chaise: 11, nom: 'Grossiste alimentaire',     tva: 0.06, cout: 0.89, fournisseur: 'Ferme', regionSuivante: true,
+  { chaise: 11, nom: 'Grossiste alimentaire',     activite: 'vous êtes Grossiste alimentaire', tva: 0.06, cout: 0.89, fournisseur: 'Ferme', regionSuivante: true,
     articles: [{ nom: 'Sac de farine de 25 kg', prix: 20 }, { nom: 'Caisse de 100 croquettes', prix: 40 }] },
-  { chaise: 12, nom: 'Grossiste non alimentaire', tva: 0.21, cout: 0.89, fournisseur: 'Peintre décorateur', regionSuivante: true,
+  { chaise: 12, nom: 'Grossiste non alimentaire', activite: 'vous êtes Grossiste non alimentaire', tva: 0.21, cout: 0.89, fournisseur: 'Peintre décorateur', regionSuivante: true,
     articles: [{ nom: 'Bidon de shampoing de 5 litres', prix: 30 }, { nom: 'Lot de chambres à air', prix: 25 }] }
 ];
 
@@ -1578,7 +1610,9 @@ var CLES = {
   commun_projet_voix: '{voix} voix sur {votants} vote(s).',
   commun_projet_tirage: 'Égalité entre {liste} : tiré au sort.',
   commun_projet_jauge: '{a} sur {objectif}',
-  joueur_vote_consigne: 'Définissez ce que vous souhaiteriez que l\'on améliore ou que l\'on mette en place pour répondre aux trois critères. Si vous avez une idée, inscrivez-la dans la case ci-dessous ; sinon, nous attendons les derniers.',
+  joueur_vote_consigne: 'Définissez ce que vous souhaiteriez que l\'on améliore ou que l\'on mette en place pour répondre aux trois critères',
+  joueur_vote_consigne_suite: '. Si vous avez une idée, inscrivez-la dans la case ci-dessous ; sinon, nous attendons les derniers.',
+  joueur_vote_criteres_info: 'Voir les trois critères',
   joueur_vote_titre: 'Quel projet votre cercle doit-il soutenir ?',
   joueur_vote_aide: 'Choisissez-en un : c\'est votre vote. Vous pouvez le changer jusqu\'à ce que la régie clôture le vote. Le projet qui a le plus de voix dans votre cercle recevra la part « projet » de tous vos achats.',
   joueur_vote_fait: 'Votre vote est enregistré : « {nom} ».',
@@ -1634,7 +1668,7 @@ var CLES = {
   joueur_prenom: 'Votre prénom (20 caractères au plus)',
   joueur_entrer: 'Entrer dans la partie',
   joueur_bienvenue: 'Bonjour {prenom}.',
-  joueur_place: 'Nous vous avons réservé la chaise {chaise}, dans le cercle {g}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, {magasin}, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, le bon s\'appelle {bon}.',
+  joueur_place: 'Nous vous avons réservé la chaise {chaise}, dans le cercle {g}. Votre activité : {activite}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, le bon s\'appelle {bon}.',
   joueur_retard: 'Vous arrivez en cours de partie : vous prenez la place du robot de la chaise {chaise} ({magasin}, cercle {g}). Son compte et son magasin sont maintenant les vôtres, tels qu\'il les a laissés. Allez vous asseoir à la chaise {chaise}.',
   acheteur_par_robot: 'Cet achat a été fait par le robot qui tenait votre chaise, avant votre arrivée.',
   vendeur_par_robot: 'Cette vente a été faite par le robot qui tenait votre chaise, avant votre arrivée.',
@@ -1832,9 +1866,7 @@ function afficherAccueil() {
   }
   html += '<div class="carte"><p><b>' + echapper(t('accueil_bienvenue')) + '</b></p>';
   html += '<p>' + echapper(t('accueil_constat')) + '</p><p>' + echapper(t('accueil_proposition')) + '</p><ol>';
-  html += '<li><b>' + echapper(t('accueil_ameliorer')) + '</b> ' + echapper(t('accueil_ameliorer_suite')) + '</li>';
-  html += '<li><b>' + echapper(t('accueil_anticiper')) + '</b> ' + echapper(t('accueil_anticiper_suite')) + '</li>';
-  html += '<li><b>' + echapper(t('accueil_aimer')) + '</b> ' + echapper(t('accueil_aimer_suite')) + '</li></ol></div>';
+  html += lignesCriteres() + '</ol></div>';
   html += '<p><button id="jeJoue" onclick="afficherEntree(\'\')">' + echapper(t('accueil_joueur')) + '</button></p>';
   html += '<p><button id="jeSuisRegie" class="second" onclick="afficherCreation()">' + echapper(t('accueil_regie')) + '</button></p>';
   montrer(html);
@@ -2160,12 +2192,30 @@ function allerDansLaPartie(code) {
 
 // Ce qu'un joueur voit du vote de son groupe : voter, changer son vote, proposer un projet ;
 // après la clôture, le projet retenu.
+// Les trois critères (Améliorer, Anticiper, Aimer) : les mêmes lignes à l'accueil et sous le ⓘ du vote.
+function lignesCriteres() {
+  return '<li><b>' + echapper(t('accueil_ameliorer')) + '</b> ' + echapper(t('accueil_ameliorer_suite')) + '</li>' +
+    '<li><b>' + echapper(t('accueil_anticiper')) + '</b> ' + echapper(t('accueil_anticiper_suite')) + '</li>' +
+    '<li><b>' + echapper(t('accueil_aimer')) + '</b> ' + echapper(t('accueil_aimer_suite')) + '</li>';
+}
+
+// Le ⓘ du vote ouvre ou referme la liste ; l'état survit à un nouvel affichage de l'écran.
+var criteresOuverts = false;
+function listeCriteres(id, ouvert) {
+  return '<ol class="note" id="' + id + '"' + (ouvert ? '' : ' hidden') + '>' + lignesCriteres() + '</ol>';
+}
+function basculerCriteres() {
+  var l = document.getElementById('criteresListe');
+  criteresOuverts = !criteresOuverts;
+  if (l) l.hidden = !criteresOuverts;
+}
+
 function blocVoteJoueur(code, p, moi, g) {
   var pr = projetDuGroupe(p, g), cands = candidatsDe(p, g), monVote = p.votes && p.votes[moi.chaise], nomVote = null, h, i, peutProposer;
   if (pr) return '<div class="carte">' + texteProjet(p, pr) + '</div>';
   if (!p.vote.actif) return '<div class="carte"><p class="ok">' + echapper(t('commun_projet_impose', { nom: cands.length ? cands[0].nom : '' })) + '</p></div>';
   peutProposer = !!(p.vote.joueursProposent && !(p.projetsJoueurs && p.projetsJoueurs[moi.chaise]));
-  h = '<div class="carte">' + (peutProposer ? '<p>' + echapper(t('joueur_vote_consigne')) + '</p>' : '') +
+  h = '<div class="carte">' + (peutProposer ? '<p>' + echapper(t('joueur_vote_consigne')) + ' <button type="button" class="info-bouton" id="criteresInfo" aria-label="' + echapper(t('joueur_vote_criteres_info')) + '" onclick="basculerCriteres()">ⓘ</button>' + echapper(t('joueur_vote_consigne_suite')) + '</p>' + listeCriteres('criteresListe', criteresOuverts) : '') +
     '<h2>' + echapper(t('joueur_vote_titre')) + '</h2><p class="note">' + echapper(t('joueur_vote_aide')) + '</p>';
   for (i = 0; i < cands.length; i++) {
     if (cands[i].id === monVote) nomVote = cands[i].nom;
@@ -2211,7 +2261,7 @@ function suivreSalleJoueur(code, uid) {
     if (p.etat !== 'attente') { afficherTourJoueur(code, p, moi); return; }
     g = groupeDeChaise(moi.chaise);
     html = '<h2>' + echapper(t('joueur_bienvenue', { prenom: moi.prenom })) + '</h2>';
-    html += '<p>' + echapper(t('joueur_place', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
+    html += '<p>' + echapper(t('joueur_place', { chaise: moi.chaise, activite: magasinDeChaise(moi.chaise).activite, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
     // Tant que le vote est ouvert, il y a une chose à faire : voter. Ensuite, le texte et
     // le bouton « Devenir membre contributeur » (décision de Didier, 19 déc. 08:01-08:10).
     if (p.vote.actif && !p.voteClos) {
