@@ -1,10 +1,10 @@
-<!-- V3(16) TEST · L'Espoyr par le jeu · qui je suis, client ou commerçant, la course, solde insuffisant -->
+<!-- V3(17) TEST · L'Espoyr par le jeu · présentation : cercles côte à côte, chaises, tour suivant -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(16) TEST</title>
+<title>L'Espoyr par le jeu · V3(17) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -29,10 +29,20 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 .identite { font-size: 20px; font-weight: 700; margin: 4px 0; }
 .role { font-size: 18px; font-weight: 700; padding: 10px 14px; border-radius: 10px; margin: 10px 0; }
 .role.client { background: #dbeafe; color: #1e3a8a; }
+.role.acceleration { background: #ede9fe; color: #4c1d95; }
 .role.commercant { background: #fef3c7; color: #78350f; }
 .choix { display: block; border: 1px solid #dde3e9; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
 /* Le seau du projet, sur l'écran de la régie (projeté devant la salle) */
-.seau { max-width: 520px; margin: 8px auto 16px; text-align: center; }
+.seau { max-width: 520px; margin: 8px auto 16px; text-align: center; position: relative; }
+.merci { position: absolute; right: -4px; top: 170px; width: 120px; text-align: center; }
+.seau .merci svg { width: 90px; height: 130px; display: block; margin: 0 auto; }
+.merci-bulle { background: #fff7ed; border: 2px solid #f59e0b; border-radius: 12px; padding: 4px 6px; font-size: 14px; font-weight: 700; color: #78350f; margin: 0 0 4px; }
+.merci.anime { animation: merciArrive .8s ease-out; }
+.merci.anime .bras { animation: merciSalut .6s ease-in-out 10 alternate; }
+.bras-g { transform-origin: 34px 62px; }
+.bras-d { transform-origin: 56px 62px; }
+@keyframes merciArrive { 0% { transform: translateX(60px) scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes merciSalut { 0% { transform: rotate(-14deg); } 100% { transform: rotate(14deg); } }
 .seau-titre { font-size: 26px; font-weight: 700; margin: 8px 0 0; }
 .seau-jauge { font-size: 22px; margin: 4px 0 8px; }
 .seau-jauge b { color: #1d4ed8; }
@@ -66,7 +76,19 @@ details.info summary { cursor: pointer; color: #1d4ed8; font-size: 20px; list-st
 #presentation { display: none; }
 body.presentation #presentation { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid #dde3e9; }
 body.presentation header, body.presentation #ecran { display: none; }
-.cercle-scene.cache { display: none; }
+#scene { display: flex; overflow-x: auto; }
+.cercle-scene { flex: 1 0 380px; min-width: 0; padding: 0 8px; box-sizing: border-box; }
+body.presentation #scene { overflow-x: hidden; }
+@media (max-width: 759px) { body.presentation .cercle-scene { flex: 0 0 100%; } }
+.pot-membres { font-size: 18px; margin: 0; color: #4a5662; }
+.chaises-compte { text-align: center; font-weight: 700; margin: 4px 0; }
+.chaises { display: flex; gap: 3px; justify-content: center; margin: 0 0 16px; }
+.chaise-case { flex: 1 1 0; min-width: 0; max-width: 64px; border: 2px solid #9aa5b1; border-radius: 6px; background: #e5e7eb; text-align: center; padding: 2px 1px; }
+.chaise-case b { display: block; font-size: 20px; }
+.chaise-case span { display: block; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chaise-case.fait { background: #bbf7d0; border-color: #15803d; }
+.chaise-case.sans-achat { background: #fed7aa; border-color: #c2410c; }
+.chaise-case.libre { background: #ffffff; border-color: #d1d5db; color: #9aa5b1; }
 .presentation-tour { font-size: 18px; font-weight: 700; margin-right: 12px; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
@@ -76,7 +98,7 @@ body.presentation header, body.presentation #ecran { display: none; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(16) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(17) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -988,9 +1010,34 @@ function attendusDuCercle(attendus, nbGroupes, g) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.12.0         BUILD : V3(16) TEST
+   MODULE : jeu (index.html)          VERSION : 1.13.0         BUILD : V3(17) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation et places, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.11.0 -> 1.12.0 (premier essai réel de Didier, 19 déc. 2026 15:59-16:01) :
+   MODIFIE : jeu 1.12.0 -> 1.13.0 (demandes de Didier, 20 déc. 2026 04:46-06:06) :
+             · l'écran de la régie : les cercles côte à côte (pot, projet, chaises), et dans
+               le mode présentation des flèches ◀ ▶ qui font glisser d'un cercle à l'autre ;
+               une flèche arrête le défilement de 5 minutes, comme un bouton de cercle ;
+             · sous le titre du pot, à la ligne : le nombre de membres contributeurs ;
+             · sous le projet, les 12 chaises du cercle sur une rangée : grises tant que
+               l'achat du tour n'est pas fini, vertes quand il l'est ; l'acheteur et son
+               magasin passent au vert ensemble ; « X achat(s) fini(s) sur Y » au-dessus ;
+             · le bouton « Tour suivant » reste dans la barre du mode présentation ;
+             · l'état d'un achat se lit par une seule fonction, etatCourse, pour le tableau
+               de la régie et pour les chaises ;
+             · quand le projet d'un cercle atteint son objectif, un personnage souriant
+               arrive à côté du seau et dit merci (une fois par cercle) ;
+             · l'accélération : la régie choisit un tour d'arrivée (p.acceleration) ; jusque-là
+               le jeu joue pour tout le monde, à moitié en bons pour les personnes, un tour
+               toutes les 3 secondes environ, et la régie peut l'arrêter.
+     DÉCIDE (1.13.0) : une chaise sans achat ce tour reste blanche ; un achat qui n'aura pas
+       lieu (robot sans assez d'euros, ou personne en accélération) est orange. Pendant
+       l'accélération, la régie écrit le prix des vendeurs humains et paie pour les acheteurs
+       humains SANS écrire de demande ni d'accord à leur nom ; une seule clé neuve dans la
+       base, « acceleration », écrite par la régie seule, pendant la partie.
+     AUTRE OPTION : une seule couleur pour « pas fini » ; ou une accélération sans clé dans la
+       base (les téléphones ne sauraient pas qu'elle a lieu).
+     CE QUE ÇA COÛTE : trois couleurs à expliquer ; les règles de la base sont à republier ;
+       pendant l'accélération, une personne ne décide plus de ses achats.
+   (1.12.0 : jeu 1.11.0 -> 1.12.0 (premier essai réel de Didier, 19 déc. 2026 15:59-16:01) :
              · en haut de l'écran du joueur, en gros : son prénom, sa chaise, son magasin, son cercle ;
              · un bandeau de couleur dit le rôle du tour : CLIENT ou COMMERÇANT ;
              · la course en une phrase : « Vous devez vous rendre au magasin « … » (chaise …)
@@ -999,7 +1046,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
                est insuffisant », et non plus « au plus 0,00 ».
      DÉCIDE (1.12.0) : rien de neuf dans la base ; les règles de V3(15) restent valables.
      AUTRE OPTION : un seul message pour les deux limites (solde et TVA), comme avant.
-     CE QUE ÇA COÛTE : deux textes de refus au lieu d'un, à tenir à jour ensemble.
+     CE QUE ÇA COÛTE : deux textes de refus au lieu d'un, à tenir à jour ensemble.)
    (1.11.0 : jeu 1.10.0 -> 1.11.0 (décisions de Didier du 19 déc. 2026, 08:01-14:38 ;
              journal 1.4.0, circulation 1.1.0, places 1.1.0) :
              · après la clôture du vote (ou sans vote), le joueur lit le texte de Didier
@@ -1171,7 +1218,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(16) TEST';
+var BUILD = 'V3(17) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1198,7 +1245,9 @@ var REGLAGES = {
   alerteToursSansDepense: 3, // alerte : Yes gardés sans dépense pendant 3 tours entiers…
   alerteSeuilYes: 1,         // …à partir de 1 Yes sur le compte personnel
   rotationsParPartie: 2,     // courses dans le cercle voisin : 2 fois par partie, s'il y a 2 cercles ou plus (19 déc.)
-  presentationMinutes: 5     // mode présentation : on passe au cercle suivant toutes les 5 minutes (19 déc.)
+  presentationMinutes: 5,    // mode présentation : on passe au cercle suivant toutes les 5 minutes (19 déc.)
+  accelerationSecondes: 3,   // accélération : un tour toutes les 3 secondes environ, une fois les achats faits (20 déc.)
+  comportementAcceleration: 'moyen'   // accélération : le jeu paie pour une personne à moitié en bons (Didier, 20 déc. 06:27)
 };
 
 /* ---------- CATALOGUE : 12 magasins, prix TTC en euros, TVA belge ----------
@@ -1360,6 +1409,11 @@ var CLES = {
   commun_robot_aucun: 'Robot (ne paie qu\'en euros)',
   regie_tour_suivant: 'Tour suivant : tout le monde change de rôle',
   regie_terminer: 'Terminer la partie',
+  regie_acceleration_case: 'Tour d\'arrivée',
+  regie_acceleration_bouton: '⏩ Accélérer jusqu\'à ce tour',
+  regie_acceleration_aide: 'Pendant l\'accélération, le jeu joue pour tout le monde, personnes comprises, à moitié en bons : un tour toutes les {secondes} secondes environ. Le tour d\'arrivée se joue normalement.',
+  regie_acceleration_en_cours: '⏩ Accélération en cours : le jeu joue pour tout le monde jusqu\'au tour {cible}.',
+  regie_acceleration_arreter: 'Arrêter l\'accélération',
   regie_garder_ouvert: 'Gardez cet écran ouvert : c\'est lui qui enregistre les paiements. S\'il se ferme, rouvrez le même lien ; rien n\'est perdu.',
   regie_controle: 'Contrôle du journal : {n} écritures examinées, {problemes} problème(s).',
   regie_comptes_titre: 'Les comptes du cercle {g}',
@@ -1368,6 +1422,7 @@ var CLES = {
   regie_seau_ajout: '🎉 +{yes} grâce à {qui} (chaise {chaise}), chez {magasin}',
   regie_seau_ligne: '+{yes} · {qui} (chaise {chaise}), chez {magasin}',
   regie_seau_objectif: '🏆 Objectif atteint : {objectif} {bon} pour « {nom} » !',
+  regie_merci: 'Merci ! Grâce à vous, «\u00a0{nom}\u00a0» va voir le jour !',
   regie_col_chaise: 'Chaise',
   regie_col_qui: 'Qui',
   regie_col_compte: 'Compte personnel',
@@ -1527,6 +1582,7 @@ var CLES = {
   commun_recherche: 'Je cherche la partie {code}…',
   creation_en_cours: 'Je crée la partie…',
   joueur_inscription: 'Je vous cherche une chaise…',
+  err_acceleration_tour: 'Tapez un tour entre {min} et {max}, puis touchez de nouveau le bouton.',
   err_lent: 'La connexion ne répond pas depuis 15 secondes. Vérifiez que le téléphone a du réseau (wifi ou données mobiles). Je continue d\'essayer.',
   err_partie_inconnue: 'La partie {code} n\'existe pas. Vérifiez le code avec la régie.',
   err_partie_ancienne: 'La partie {code} a été créée avec une version précédente du jeu : elle ne peut pas continuer avec celle-ci. Il faut une nouvelle partie, que la régie crée.',
@@ -1539,6 +1595,7 @@ var CLES = {
   commun_retour: 'Retour à l\'accueil',
   commun_groupe: 'Cercle {g}',
   commun_bon: 'bon :',
+  joueur_acceleration: '⏩ La régie accélère le jeu : vos achats se font tout seuls jusqu\'au tour {cible}.',
   joueur_identite: '{prenom} · chaise {chaise} : {magasin} · cercle {g}',
   creation_lieu: 'Les cercles représentent',
   creation_lieu_pays: 'des pays',
@@ -1572,13 +1629,21 @@ var CLES = {
   regie_voyage_ligne: '✈️ {qui} (chaise {chaise}, cercle {de}) fait ses courses dans le cercle {vers}, chez {magasin} (chaise {vendeur}).',
   regie_voyage_impossible: '⚠ Ce tour-ci devait envoyer des personnes en vacances, mais chaque magasin possible avait déjà reçu un client dont les Yes dorment : personne ne part.',
   regie_presentation: 'Mode présentation',
-  regie_pot_titre: 'Pot commun : {yes} · {n} membre(s) contributeur(s)',
+  regie_pot_titre: 'Pot commun : {yes}',
+  regie_pot_membres: '{n} membre(s) contributeur(s)',
+  regie_chaises_compte: '{faits} achat(s) fini(s) sur {attendus}',
+  regie_chaise_fait: 'achat fini',
+  regie_chaise_attente: 'achat pas encore fini',
+  regie_chaise_sans_achat: 'pas d\'achat ce tour',
+  regie_chaise_libre: 'ni achat ni vente ce tour',
+  presentation_avant: '◀',
+  presentation_apres: '▶',
   regie_pot_pluie: '🌧 +{yes} : {n} membre(s) contributeur(s), {part} {bon} chacun',
   presentation_cercle: 'Cercle {g}',
   presentation_arreter: '⏸ Arrêter le défilement',
   presentation_reprendre: '▶ Reprendre le défilement',
   presentation_quitter: 'Quitter le mode présentation',
-  presentation_aide: 'L\'écran passe d\'un cercle à l\'autre toutes les {minutes} minutes. Touchez un cercle pour le garder à l\'écran.',
+  presentation_aide: 'L\'écran passe d\'un cercle à l\'autre toutes les {minutes} minutes. Touchez une flèche ou un cercle pour le garder à l\'écran.',
   presentation_membres: '{n} membre(s) contributeur(s) dans la salle'
 };
 
@@ -2524,6 +2589,95 @@ function traiterPaiements(code, p) {
       if (traiterAchatRobot(code, p, tour, parseInt(c, 10))) return;
     }
   }
+  if (accelere(p)) accelerer(code, p);
+}
+
+/* ---------- ACCÉLÉRATION (régie) ----------
+   Demande de Didier, 20 déc. 06:11-06:27 : la régie peut faire passer des tours tout seuls
+   jusqu'à un tour d'arrivée (p.acceleration). Tant que p.tour < p.acceleration, le jeu joue
+   pour tout le monde : il dit le prix des vendeurs humains (prix du catalogue), accepte à
+   leur place, et paie pour les acheteurs humains comme un robot « à moitié en bons »
+   (REGLAGES.comportementAcceleration), avec leurs propres comptes. Quand chaque achat du
+   tour est fait ou impossible, il passe au tour suivant après REGLAGES.accelerationSecondes.
+   Le tour d'arrivée se joue normalement. Ni demande ni accord n'est écrit au nom d'une
+   personne : la régie écrit le prix, le journal et le résultat, comme pour un robot. */
+var accelerationTourPrevu = 0;
+// L'écran de la régie se redessine à chaque achat : la case garde ce qu'on y tape, et la main.
+var accelerationSaisie = null, accelerationMain = false, accelerationErreur = '';
+
+function accelere(p) {
+  return !!p && p.etat === 'en_cours' && typeof p.acceleration === 'number' && p.tour < p.acceleration;
+}
+
+// Une course est réglée quand son achat est écrit, ou refusé à un robot ou à l'accélération
+// (personne ne corrigera la proposition).
+function courseReglee(p, tour, c) {
+  var res = p.resultats && p.resultats[tour] && p.resultats[tour][c];
+  if (p.journal && p.journal[idAchat(tour, c)]) return true;
+  return !!(res && res.statut === 'refuse' && /^(robot|acc)/.test(res.envoi || ''));
+}
+
+function accelerer(code, p) {
+  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, c, co, maj, toutes = true, prix, s, pay, envoi;
+  for (c in courses) {
+    if (!Object.prototype.hasOwnProperty.call(courses, c) || !courses[c]) continue;
+    co = courses[c];
+    if (courseReglee(p, tour, c)) continue;
+    toutes = false;
+    prix = p.prix && p.prix[tour] && p.prix[tour][c];
+    if (typeof prix !== 'number') {               // le vendeur humain n'a pas encore dit son prix
+      if (envoisTraites['prix:' + tour + ':' + c]) continue;
+      envoisTraites['prix:' + tour + ':' + c] = true;
+      maj = {}; maj['prix/' + tour + '/' + c] = prixCatalogue(co);
+      ecrireRegie(code, maj, 'prix:' + tour + ':' + c);
+      return;
+    }
+    if (!prenomDeChaise(p, c)) continue;          // l'acheteur robot fait sa proposition lui-même
+    envoi = 'acc' + prix + 'p' + (plafondDe(p, tour, c) === null ? 'x' : plafondDe(p, tour, c));
+    s = soldes(relireJournal(p));
+    pay = paiementRobot({ comportement: REGLAGES.comportementAcceleration, prix: prix, tauxTva: magasinDeChaise(co.vendeur).tva,
+      soldeEur: s['chaise:' + c + '|EUR'] || 0, soldeYes: s['chaise:' + c + '|YES'] || 0,
+      plafondClientYes: REGLAGES.plafondClientYes, plafondVendeur: plafondDe(p, tour, c) });
+    if (traiterUnPaiement(code, p, tour, parseInt(c, 10), pay ? { prix: prix, yes: pay.yes, euros: pay.euros, rendu: pay.rendu, envoi: envoi } : { prix: prix, yes: 0, euros: 0, rendu: 'EUR', envoi: envoi })) return;
+  }
+  if (!toutes || accelerationTourPrevu === tour) return;
+  accelerationTourPrevu = tour;
+  setTimeout(function () {
+    if (accelere(dernierePartie) && dernierePartie.tour === tour) tourSuivant(code);
+  }, REGLAGES.accelerationSecondes * 1000);
+}
+
+function lancerAcceleration(code) {
+  var p = dernierePartie, el = document.getElementById('toursAcceleration'), cible = el ? parseInt(el.value, 10) : NaN;
+  if (!p) return;
+  if (isNaN(cible) || cible <= p.tour || cible > REGLAGES.tours) {
+    // Le refus s'écrit sous la case, l'écran de la régie reste en place.
+    accelerationErreur = t('err_acceleration_tour', { min: p.tour + 1, max: REGLAGES.tours });
+    afficherRegieEnCours(code, p);
+    return;
+  }
+  accelerationSaisie = null; accelerationMain = false; accelerationErreur = '';
+  base.ref('parties/' + code + '/acceleration').set(cible).catch(function () { refus(t('err_refuse')); });
+}
+
+function arreterAcceleration(code) {
+  base.ref('parties/' + code + '/acceleration').remove().catch(function () { refus(t('err_refuse')); });
+}
+
+// Le bloc de la régie : la case et le bouton, ou l'accélération en cours et « Arrêter ».
+function blocAcceleration(code, p) {
+  var h = '<div class="carte" id="blocAcceleration">';
+  if (accelere(p)) {
+    h += '<p class="role acceleration">' + echapper(t('regie_acceleration_en_cours', { cible: p.acceleration })) + '</p>' +
+      '<p><button class="second" id="arreterAcceleration" onclick="arreterAcceleration(\'' + code + '\')">' + echapper(t('regie_acceleration_arreter')) + '</button></p>';
+  } else {
+    h += '<label>' + echapper(t('regie_acceleration_case')) + ' <input id="toursAcceleration" inputmode="numeric" size="3" value="' + echapper(accelerationSaisie === null ? String(REGLAGES.tours - 1) : accelerationSaisie) + '"' +
+      ' oninput="accelerationSaisie = this.value" onfocus="accelerationMain = true" onblur="accelerationMain = false"></label> ' +
+      '<button class="second" id="boutonAcceleration" onclick="lancerAcceleration(\'' + code + '\')">' + echapper(t('regie_acceleration_bouton')) + '</button>' +
+      (accelerationErreur ? '<p class="refus" id="erreurAcceleration">' + echapper(accelerationErreur) + '</p>' : '') +
+      '<p class="note">' + echapper(t('regie_acceleration_aide', { secondes: REGLAGES.accelerationSecondes })) + '</p>';
+  }
+  return h + '</div>';
 }
 
 // Plafond de Yes fixé par le commerçant pour cet achat, en centimes, ou null s'il n'en a pas fixé.
@@ -2537,7 +2691,7 @@ function plafondDe(p, tour, chaise) {
 function propositionAcceptee(p, tour, chaise, d) {
   var course = p.courses && p.courses[tour] && p.courses[tour][chaise];
   if (!course || !d) return false;
-  if (!prenomDeChaise(p, course.vendeur)) return true;
+  if (!prenomDeChaise(p, course.vendeur) || accelere(p)) return true;
   return !!(p.accords && p.accords[tour] && p.accords[tour][chaise] === d.envoi);
 }
 
@@ -2654,8 +2808,27 @@ function traiterUnTransfert(code, p, chaise, envoi, d) {
   return true;
 }
 
+// L'état de l'achat de la chaise c au tour donné : la clé du texte que lit la régie.
+// Lecture seule. Le tableau de la régie et la rangée des chaises lisent la même chose.
+function etatCourse(p, tour, c) {
+  var co = p.courses && p.courses[tour] && p.courses[tour][c],
+    res = p.resultats && p.resultats[tour] && p.resultats[tour][c],
+    dem = p.demandes && p.demandes[tour] && p.demandes[tour][c],
+    plafond = plafondDe(p, tour, c);
+  if (p.journal && p.journal[idAchat(tour, c)]) return 'regie_etat_fait';
+  if (res && res.statut === 'refuse' && /^acc/.test(res.envoi || '')) return 'regie_etat_robot_sans_argent';
+  if (res && res.statut === 'refuse' && (!dem || res.envoi === dem.envoi) && !prenomDeChaise(p, c)) return co && prenomDeChaise(p, co.vendeur) ? 'regie_etat_robot_refuse' : 'regie_etat_robot_sans_argent';
+  if (res && res.statut === 'refuse' && dem && res.envoi === dem.envoi) return 'regie_etat_refuse';
+  if (dem && plafond !== null && dem.yes > plafond) return 'regie_etat_plafond';
+  if (dem && propositionAcceptee(p, tour, c, dem)) return 'regie_etat_paiement';
+  if (dem) return 'regie_etat_proposition';
+  if (p.prix && p.prix[tour] && typeof p.prix[tour][c] === 'number') return 'regie_etat_prix';
+  return 'regie_etat_route';
+}
+
 function afficherRegieEnCours(code, p) {
-  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, html = '', c, co, res, dem, plafond, faits = 0, attendus = 0, etat, ctl;
+  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, html = '', c, co, faits = 0, attendus = 0, etat, ctl;
+  presentation.code = code;
   majSeaux(p);
   majPresentation(p);
   html += '<h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>';
@@ -2671,22 +2844,15 @@ function afficherRegieEnCours(code, p) {
       co = courses[c];
       if (!co) continue;                         // la base rend parfois une liste à trous
       attendus++;
-      res = p.resultats && p.resultats[tour] && p.resultats[tour][c];
-      dem = p.demandes && p.demandes[tour] && p.demandes[tour][c];
-      plafond = plafondDe(p, tour, c);
-      if (p.journal && p.journal[idAchat(tour, c)]) { etat = t('regie_etat_fait'); faits++; }
-      else if (res && res.statut === 'refuse' && (!dem || res.envoi === dem.envoi) && !prenomDeChaise(p, c)) etat = t(prenomDeChaise(p, co.vendeur) ? 'regie_etat_robot_refuse' : 'regie_etat_robot_sans_argent');
-      else if (res && res.statut === 'refuse' && dem && res.envoi === dem.envoi) etat = t('regie_etat_refuse');
-      else if (dem && plafond !== null && dem.yes > plafond) etat = t('regie_etat_plafond');
-      else if (dem && propositionAcceptee(p, tour, c, dem)) etat = t('regie_etat_paiement');
-      else if (dem) etat = t('regie_etat_proposition');
-      else if (p.prix && p.prix[tour] && typeof p.prix[tour][c] === 'number') etat = t('regie_etat_prix');
-      else etat = t('regie_etat_route');
+      etat = etatCourse(p, tour, c);
+      if (etat === 'regie_etat_fait') faits++;
+      etat = t(etat);
       html += '<tr><td>' + c + ' ' + echapper(nomAcheteur(p, c)) + '</td><td>' + (cercleDeVacances(parseInt(c, 10), co) !== null ? '✈️ ' : '') + co.vendeur + ' ' + echapper(magasinDeChaise(co.vendeur).nom) +
         (prenomDeChaise(p, co.vendeur) ? ' (' + echapper(prenomDeChaise(p, co.vendeur)) + ')' : ' (robot)') + '</td><td>' + echapper(etat) + '</td></tr>';
     }
     html += '</table><p>' + echapper(t('regie_compte_achats', { faits: faits, attendus: attendus })) + '</p>';
     html += '<p><button onclick="tourSuivant(\'' + code + '\')">' + echapper(t(tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant')) + '</button></p>';
+    if (tour < REGLAGES.tours) html += blocAcceleration(code, p);
     html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p>';
   }
   html += blocVoyages(p);
@@ -2697,6 +2863,7 @@ function afficherRegieEnCours(code, p) {
   ctl = controlerJournal(relireJournal(p));
   html += '<p class="' + (ctl.problemes.length ? 'refus' : 'note') + '">' + echapper(t('regie_controle', { n: ctl.examinees, problemes: ctl.problemes.length })) + '</p>';
   montrer(html);
+  if (accelerationMain && document.getElementById('toursAcceleration')) document.getElementById('toursAcceleration').focus();
 }
 
 // « 5 et 14 » ; « 3, 9 et 15 ».
@@ -2877,6 +3044,34 @@ function poserSeau(p, g) {
   document.getElementById('seauObjectif' + g).innerHTML = sa.affiche >= obj ? echapper(t('regie_seau_objectif', { objectif: REGLAGES.objectifProjet, bon: bon, nom: pr ? pr.nom : '' })) : '';
   for (i = 0; i < sa.lignes.length; i++) h += '<li>' + echapper(sa.lignes[i]) + '</li>';
   document.getElementById('seauLignes' + g).innerHTML = h;
+  if (sa.affiche >= obj) montrerMerci(g, pr ? pr.nom : '', !!sa.pose);
+  sa.pose = true;
+}
+
+/* Le personnage qui dit merci (demande de Didier, 20 déc. 06:08-06:11) : quand la jauge du
+   projet passe l'objectif, un bonhomme souriant arrive à côté du seau, lève les bras et salue
+   pendant 6 secondes, une bulle au-dessus de la tête ; ensuite il reste, immobile. Joué une
+   seule fois par cercle : si le seau était déjà plein au premier dessin (page rouverte), il
+   est là d'emblée, sans animation. Dessin fait ici, aucune image chargée ailleurs. */
+var MERCI_DUREE_MS = 6000;
+function montrerMerci(g, nom, anime) {
+  var seau = document.getElementById('seau' + g), el;
+  if (!seau || document.getElementById('merci' + g)) return;
+  el = document.createElement('div');
+  el.id = 'merci' + g;
+  el.className = 'merci' + (anime ? ' anime' : '');
+  el.innerHTML = '<p class="merci-bulle">' + echapper(t('regie_merci', { nom: nom })) + '</p>' +
+    '<svg viewBox="0 0 90 130" aria-hidden="true">' +
+    '<g class="bras bras-g"><path d="M34 62 L14 30" stroke="#b45309" stroke-width="7" stroke-linecap="round"/><circle cx="13" cy="27" r="6" fill="#fcd34d"/></g>' +
+    '<g class="bras bras-d"><path d="M56 62 L76 30" stroke="#b45309" stroke-width="7" stroke-linecap="round"/><circle cx="77" cy="27" r="6" fill="#fcd34d"/></g>' +
+    '<rect x="30" y="56" width="30" height="42" rx="12" fill="#f59e0b"/>' +
+    '<path d="M37 96 L34 124 M53 96 L56 124" stroke="#4a5662" stroke-width="7" stroke-linecap="round"/>' +
+    '<circle cx="45" cy="34" r="20" fill="#fcd34d" stroke="#b45309" stroke-width="2"/>' +
+    '<circle cx="38" cy="29" r="2.6" fill="#1f2937"/><circle cx="52" cy="29" r="2.6" fill="#1f2937"/>' +
+    '<circle cx="33" cy="38" r="3" fill="#fca5a5"/><circle cx="57" cy="38" r="3" fill="#fca5a5"/>' +
+    '<path d="M34 37 Q45 52 56 37 Z" fill="#7f1d1d"/></svg>';
+  seau.appendChild(el);
+  if (anime) setTimeout(function () { el.className = 'merci'; }, MERCI_DUREE_MS);
 }
 
 // Qui a apporté l'ajout, et chez quel magasin.
@@ -2916,14 +3111,22 @@ function gouttesSuivantes(g) {
 }
 
 function majSeaux(p) {
-  var scene = document.getElementById('scene'), g, sa, l, i, bon, premier;
+  var scene = document.getElementById('scene'), g, sa, l, i, bon, premier, rangee, annonce;
   if (!scene) return;
   if (!document.getElementById('seau1')) {
     l = '';
     for (g = 1; g <= p.nbGroupes; g++) l += '<div class="cercle-scene" id="cercleScene' + g + '">' + dessinPot(g) + dessinSeau(g) + '</div>';
     scene.innerHTML = l;
+    // Les chaises juste sous le dessin du projet, avant les annonces et l'historique.
+    for (g = 1; g <= p.nbGroupes; g++) {
+      rangee = document.createElement('div');
+      rangee.innerHTML = '<p class="chaises-compte" id="chaisesCompte' + g + '"></p><div class="chaises" id="chaises' + g + '"></div>';
+      annonce = document.getElementById('seauAnnonce' + g);
+      annonce.parentNode.insertBefore(rangee, annonce);
+    }
   }
   majPots(p);
+  majChaises(p);
   for (g = 1; g <= p.nbGroupes; g++) {
     bon = nomBon(p.groupes && p.groupes[g]);
     premier = !seaux[g];
@@ -2958,7 +3161,7 @@ var pots = {};                        // par cercle : { vus, voulu, minuterie, m
 var POT_HAUT = 30, POT_BAS = 130, POT_GOUTTES_MAX = 24, POT_DUREE_PLUIE_MS = 1600;
 
 function dessinPot(g) {
-  return '<div class="pot"><p class="pot-titre" id="potTitre' + g + '"></p>' +
+  return '<div class="pot"><p class="pot-titre" id="potTitre' + g + '"></p><p class="pot-membres" id="potMembres' + g + '"></p>' +
     '<svg viewBox="0 0 320 150" aria-hidden="true" id="potSvg' + g + '"><defs>' +
     '<clipPath id="potDedans' + g + '"><rect x="50" y="' + POT_HAUT + '" width="220" height="' + (POT_BAS - POT_HAUT) + '" rx="12"/></clipPath></defs>' +
     '<rect class="pot-eau" id="potEau' + g + '" x="50" y="' + POT_BAS + '" width="220" height="0" fill="#93c5fd" clip-path="url(#potDedans' + g + ')"/>' +
@@ -3021,7 +3224,8 @@ function majPots(p) {
       pots[g].vus[id] = true;
       if (!premier) nouvelles++;
     }
-    document.getElementById('potTitre' + g).innerHTML = (p.nbGroupes > 1 ? echapper(t('commun_groupe', { g: g })) + ' · ' : '') + echapper(t('regie_pot_titre', { yes: enYes(pots[g].voulu, bon), n: membresDuCercle(p, g).length }));
+    document.getElementById('potTitre' + g).innerHTML = (p.nbGroupes > 1 ? echapper(t('commun_groupe', { g: g })) + ' · ' : '') + echapper(t('regie_pot_titre', { yes: enYes(pots[g].voulu, bon) }));
+    document.getElementById('potMembres' + g).innerHTML = echapper(t('regie_pot_membres', { n: membresDuCercle(p, g).length }));
     if (nouvelles > 0) {
       el = document.getElementById('potAnnonce' + g);
       el.innerHTML = echapper(t('regie_pot_pluie', { yes: enYes(nouvelles * REGLAGES.contributionParTour * 100, bon), n: nouvelles, part: REGLAGES.contributionParTour, bon: bon }));
@@ -3034,12 +3238,48 @@ function majPots(p) {
   }
 }
 
+/* ---------- LES CHAISES DE CHAQUE CERCLE (régie) ----------
+   Demande de Didier, 20 déc. 06:02-06:03 : sous le pot et le projet, les 12 chaises du
+   cercle sur une rangée, vertes quand l'achat du tour est fini. Une chaise suit l'achat où
+   elle est acheteuse, sinon celui où elle est le magasin visité (en vacances, le magasin
+   est dans un autre cercle : chacun suit le même achat). Lecture seule. */
+function majChaises(p) {
+  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, suivi = {}, c, co, g, k, h, etat, classe, faits, attendus, el, titre, n;
+  for (c in courses) {
+    if (!Object.prototype.hasOwnProperty.call(courses, c) || !courses[c]) continue;
+    co = courses[c];
+    suivi[c] = c;
+    if (!suivi[co.vendeur]) suivi[co.vendeur] = c;
+  }
+  for (g = 1; g <= p.nbGroupes; g++) {
+    el = document.getElementById('chaises' + g);
+    if (!el) continue;
+    h = ''; faits = 0; attendus = 0;
+    for (k = 1; k <= REGLAGES.joueursParGroupe; k++) {
+      n = (g - 1) * REGLAGES.joueursParGroupe + k;
+      if (p.etat !== 'en_cours' || !suivi[n]) { classe = 'libre'; titre = t('regie_chaise_libre'); }
+      else {
+        etat = etatCourse(p, tour, suivi[n]);
+        if (String(suivi[n]) === String(n)) attendus++;
+        if (etat === 'regie_etat_fait') { classe = 'fait'; titre = t('regie_chaise_fait'); if (String(suivi[n]) === String(n)) faits++; }
+        else if (etat === 'regie_etat_robot_sans_argent') { classe = 'sans-achat'; titre = t('regie_chaise_sans_achat'); }
+        else { classe = ''; titre = t('regie_chaise_attente'); }
+      }
+      h += '<div class="chaise-case' + (classe ? ' ' + classe : '') + '" id="chaiseCase' + n + '" title="' + echapper(magasinDeChaise(n).nom + ' · ' + titre) + '"><b>' + n + '</b><span>' + echapper(magasinDeChaise(n).nom) + '</span></div>';
+    }
+    el.innerHTML = h;
+    document.getElementById('chaisesCompte' + g).innerHTML = p.etat === 'en_cours' ? echapper(t('regie_chaises_compte', { faits: faits, attendus: attendus })) : '';
+  }
+}
+
 /* ---------- MODE PRÉSENTATION (régie) ----------
-   Décision de Didier, 19 déc. 08:10 et 10:19 : pendant le jeu, l'écran projeté ne montre
-   qu'un cercle (son pot et son seau) et passe au suivant toutes les 5 minutes ; la régie
-   peut arrêter le défilement et choisir un cercle. Les boutons vivent dans #presentation,
-   hors de l'écran redessiné. Rien n'est écrit dans la base. */
-var presentation = { actif: false, cercle: 1, defile: true, minuterie: null, nb: 1 };
+   Décision de Didier, 19 déc. 08:10 et 10:19 : pendant le jeu, l'écran projeté passe d'un
+   cercle au suivant toutes les 5 minutes ; la régie peut arrêter le défilement et choisir
+   un cercle. 20 déc. 04:46 : les cercles sont côte à côte (pot, projet, chaises) et des
+   flèches ◀ ▶ font glisser la vue d'un cercle à l'autre ; une flèche arrête le défilement.
+   Le bouton « Tour suivant » reste dans la barre. Les boutons vivent dans #presentation,
+   hors de l'écran redessiné. Rien n'est écrit dans la base, sauf par « Tour suivant ». */
+var presentation = { actif: false, cercle: 1, defile: true, minuterie: null, nb: 1, code: '' };
 
 function entrerPresentation() {
   presentation.actif = true;
@@ -3059,14 +3299,18 @@ function quitterPresentation() {
   montrerCercle(0);
 }
 
-// Montre le cercle g seul (0 : tous les cercles).
+// Fait glisser la rangée des cercles vers le cercle g (0 : retour au premier) : il vient à
+// gauche, ou entier à droite si la rangée ne peut glisser plus loin. Les cercles qui tiennent
+// à côté restent visibles.
 function montrerCercle(g) {
-  var k, el;
-  for (k = 1; k <= presentation.nb; k++) {
-    el = document.getElementById('cercleScene' + k);
-    if (el) el.className = 'cercle-scene' + (g && k !== g ? ' cache' : '');
-  }
+  var scene = document.getElementById('scene'), el = document.getElementById('cercleScene' + (g || 1)), premier = document.getElementById('cercleScene1');
+  if (scene && el && premier) scene.scrollLeft = el.offsetLeft - premier.offsetLeft;
   if (g) presentation.cercle = g;
+}
+
+// Flèche ◀ (d = -1) ou ▶ (d = +1) : le cercle d'à côté, en boucle ; le défilement s'arrête.
+function cercleVoisin(d) {
+  choisirCercle((presentation.cercle - 1 + d + presentation.nb) % presentation.nb + 1);
 }
 
 function relancerDefilement() {
@@ -3100,10 +3344,18 @@ function majPresentation(p) {
   if (!presentation.actif) { el.innerHTML = ''; return; }
   for (g = 1; g <= p.nbGroupes; g++) n += membresDuCercle(p, g).length;
   h += '<span class="presentation-tour">' + echapper(t('commun_tour', { tour: p.tour, total: REGLAGES.tours })) + ' · ' + echapper(t('presentation_membres', { n: n })) + '</span>';
+  if (p.etat === 'en_cours' && presentation.code) {
+    h += '<button class="petit" id="presentationTourSuivant" onclick="tourSuivant(\'' + presentation.code + '\')">' + echapper(t(p.tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant')) + '</button>';
+  }
+  if (accelere(p) && presentation.code) {
+    h += '<button class="petit second" id="presentationArreterAcceleration" onclick="arreterAcceleration(\'' + presentation.code + '\')">' + echapper(t('regie_acceleration_en_cours', { cible: p.acceleration })) + ' · ' + echapper(t('regie_acceleration_arreter')) + '</button>';
+  }
   if (p.nbGroupes > 1) {
+    h += '<button class="petit second" id="presentationAvant" onclick="cercleVoisin(-1)">' + echapper(t('presentation_avant')) + '</button>';
     for (g = 1; g <= p.nbGroupes; g++) {
       h += '<button class="petit' + (g === presentation.cercle ? '' : ' second') + '" id="presentationCercle' + g + '" onclick="choisirCercle(' + g + ')">' + echapper(t('presentation_cercle', { g: g })) + '</button>';
     }
+    h += '<button class="petit second" id="presentationApres" onclick="cercleVoisin(1)">' + echapper(t('presentation_apres')) + '</button>';
     h += '<button class="petit second" id="presentationDefile" onclick="basculerDefilement()">' + echapper(t(presentation.defile ? 'presentation_arreter' : 'presentation_reprendre')) + '</button>';
   }
   h += '<button class="petit second" id="presentationQuitter" onclick="quitterPresentation()">' + echapper(t('presentation_quitter')) + '</button>';
@@ -3222,7 +3474,7 @@ function afficherTourJoueur(code, p, moi) {
   var transfertOuvert = p.etat === 'en_cours' && !(enCours && !auDela);
   var signature = [p.etat, tour, r.role, prix, plafond, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
     s['chaise:' + moi.chaise + '|EUR'], s['chaise:' + moi.chaise + '|YES'], s['magasin:' + moi.chaise + '|EUR'], s['magasin:' + moi.chaise + '|YES'],
-    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour, estMembre(p, moi.chaise)].join('|');
+    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour, estMembre(p, moi.chaise), accelere(p) ? p.acceleration : ''].join('|');
   var html = '', m, art, autre, attente = null, dort, gv;
   if (signature === dernierEcranJoueur) return;
   dernierEcranJoueur = signature;
@@ -3233,6 +3485,7 @@ function afficherTourJoueur(code, p, moi) {
   minuterieAttente = null; minuterieTransfert = null;
   // Qui je suis, en gros (essai de Didier, 19 déc. : « je ne vois pas qui je suis »).
   html += '<p class="identite">' + echapper(t('joueur_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
+  if (accelere(p)) html += '<p class="role acceleration" id="joueurAcceleration">' + echapper(t('joueur_acceleration', { cible: p.acceleration })) + '</p>';
   html += '<p class="note">' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '<br>' +
     echapper(t('commun_projet_groupe', { nom: projetDuGroupe(p, g) ? projetDuGroupe(p, g).nom : '' })) + '</p>';
   if (tourArrivee === tour && p.etat === 'en_cours') {
