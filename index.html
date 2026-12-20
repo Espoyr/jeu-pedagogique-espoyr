@@ -1,10 +1,10 @@
-<!-- V3(18) TEST · L'Espoyr par le jeu · l'écran du commerçant, une chose à la fois -->
+<!-- V3(19) TEST · L'Espoyr par le jeu · les commandes de la régie toujours visibles en haut -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(18) TEST</title>
+<title>L'Espoyr par le jeu · V3(19) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -74,7 +74,9 @@ details.info { display: inline-block; }
 details.info summary { cursor: pointer; color: #1d4ed8; font-size: 20px; list-style: none; }
 /* Le mode présentation : un cercle à la fois, sans l'écran de la régie */
 #presentation { display: none; }
-body.presentation #presentation { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid #dde3e9; }
+body.regie #presentation { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid #dde3e9; position: sticky; top: 0; z-index: 5; background: #ffffff; }
+#presentation input { width: 3em; }
+#presentation .refus { margin: 0; }
 body.presentation header, body.presentation #ecran { display: none; }
 #scene { display: flex; overflow-x: auto; }
 .cercle-scene { flex: 1 0 380px; min-width: 0; padding: 0 8px; box-sizing: border-box; }
@@ -110,7 +112,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(18) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(19) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1022,9 +1024,20 @@ function attendusDuCercle(attendus, nbGroupes, g) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.14.0         BUILD : V3(18) TEST
+   MODULE : jeu (index.html)          VERSION : 1.15.0         BUILD : V3(19) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation et places, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.13.0 -> 1.14.0 (Didier, 20 déc. 07:41-07:42, « je ne comprends rien ») :
+   MODIFIE : jeu 1.14.0 -> 1.15.0 (Didier, 20 déc. 08:11-08:12 : « le régisseur ne voit rien ») :
+             · pendant la partie, une barre de commandes reste en haut de l'écran de la
+               régie, même quand on fait défiler, en mode normal comme en présentation :
+               le tour, « Tour suivant », le tour d'arrivée et « ⏩ Accélérer » (ou
+               « Arrêter »), « Mode présentation » ; en présentation s'y ajoutent les
+               flèches, les cercles, le défilement et « Quitter ». La case et le bouton
+               d'accélération quittent le bas de l'écran pour cette barre.
+     DÉCIDE (1.15.0) : rien de neuf dans la base. La barre vit dans #presentation (hors de
+       l'écran redessiné) ; le corps de la page porte la classe « regie ».
+     AUTRE OPTION : remonter les commandes en tête de #ecran, sans les garder visibles.
+     CE QUE ÇA COÛTE : la barre prend une ou deux lignes en haut de l'écran projeté.
+   (1.14.0 : jeu 1.13.0 -> 1.14.0 (Didier, 20 déc. 07:41-07:42, « je ne comprends rien ») :
              · l'écran du commerçant ne montre plus qu'une chose à faire à la fois :
                1. le client arrive : « Votre client : … », la case du prix déjà remplie avec
                   le prix du catalogue, un seul bouton « Annoncer ce prix » ;
@@ -1042,7 +1055,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
      DÉCIDE (1.14.0) : rien de neuf dans la base. La monnaie dite au commerçant se calcule
        comme dans calculerAchat (au plus plafondRenduYes en bons, et ce que la caisse a).
      AUTRE OPTION : garder tous les boutons visibles, comme avant.
-     CE QUE ÇA COÛTE : changer le prix pendant une proposition demande un geste de plus.
+     CE QUE ÇA COÛTE : changer le prix pendant une proposition demande un geste de plus.)
    (1.13.0 : jeu 1.12.0 -> 1.13.0 (demandes de Didier, 20 déc. 2026 04:46-06:06) :
              · l'écran de la régie : les cercles côte à côte (pot, projet, chaises), et dans
                le mode présentation des flèches ◀ ▶ qui font glisser d'un cercle à l'autre ;
@@ -1249,7 +1262,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(18) TEST';
+var BUILD = 'V3(19) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -2691,7 +2704,7 @@ function lancerAcceleration(code) {
   if (isNaN(cible) || cible <= p.tour || cible > REGLAGES.tours) {
     // Le refus s'écrit sous la case, l'écran de la régie reste en place.
     accelerationErreur = t('err_acceleration_tour', { min: p.tour + 1, max: REGLAGES.tours });
-    afficherRegieEnCours(code, p);
+    majPresentation(p);
     return;
   }
   accelerationSaisie = null; accelerationMain = false; accelerationErreur = '';
@@ -2702,20 +2715,17 @@ function arreterAcceleration(code) {
   base.ref('parties/' + code + '/acceleration').remove().catch(function () { refus(t('err_refuse')); });
 }
 
-// Le bloc de la régie : la case et le bouton, ou l'accélération en cours et « Arrêter ».
-function blocAcceleration(code, p) {
-  var h = '<div class="carte" id="blocAcceleration">';
+// Dans la barre de la régie : la case et le bouton, ou l'accélération en cours et « Arrêter ».
+function commandesAcceleration(code, p) {
   if (accelere(p)) {
-    h += '<p class="role acceleration">' + echapper(t('regie_acceleration_en_cours', { cible: p.acceleration })) + '</p>' +
-      '<p><button class="second" id="arreterAcceleration" onclick="arreterAcceleration(\'' + code + '\')">' + echapper(t('regie_acceleration_arreter')) + '</button></p>';
-  } else {
-    h += '<label>' + echapper(t('regie_acceleration_case')) + ' <input id="toursAcceleration" inputmode="numeric" size="3" value="' + echapper(accelerationSaisie === null ? String(REGLAGES.tours - 1) : accelerationSaisie) + '"' +
-      ' oninput="accelerationSaisie = this.value" onfocus="accelerationMain = true" onblur="accelerationMain = false"></label> ' +
-      '<button class="second" id="boutonAcceleration" onclick="lancerAcceleration(\'' + code + '\')">' + echapper(t('regie_acceleration_bouton')) + '</button>' +
-      (accelerationErreur ? '<p class="refus" id="erreurAcceleration">' + echapper(accelerationErreur) + '</p>' : '') +
-      '<p class="note">' + echapper(t('regie_acceleration_aide', { secondes: REGLAGES.accelerationSecondes })) + '</p>';
+    return '<span class="presentation-tour">' + echapper(t('regie_acceleration_en_cours', { cible: p.acceleration })) + '</span>' +
+      '<button class="petit second" id="arreterAcceleration" onclick="arreterAcceleration(\'' + code + '\')">' + echapper(t('regie_acceleration_arreter')) + '</button>';
   }
-  return h + '</div>';
+  if (p.tour >= REGLAGES.tours) return '';
+  return '<label>' + echapper(t('regie_acceleration_case')) + ' <input id="toursAcceleration" inputmode="numeric" size="3" value="' + echapper(accelerationSaisie === null ? String(REGLAGES.tours - 1) : accelerationSaisie) + '"' +
+    ' oninput="accelerationSaisie = this.value" onfocus="accelerationMain = true" onblur="accelerationMain = false"></label>' +
+    '<button class="petit second" id="boutonAcceleration" onclick="lancerAcceleration(\'' + code + '\')">' + echapper(t('regie_acceleration_bouton')) + '</button>' +
+    (accelerationErreur ? '<span class="refus" id="erreurAcceleration">' + echapper(accelerationErreur) + '</span>' : '');
 }
 
 // Plafond de Yes fixé par le commerçant pour cet achat, en centimes, ou null s'il n'en a pas fixé.
@@ -2867,10 +2877,10 @@ function etatCourse(p, tour, c) {
 function afficherRegieEnCours(code, p) {
   var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, html = '', c, co, faits = 0, attendus = 0, etat, ctl;
   presentation.code = code;
+  if (document.body.className.indexOf('regie') < 0) document.body.className = presentation.actif ? 'regie presentation' : 'regie';
   majSeaux(p);
   majPresentation(p);
   html += '<h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>';
-  html += '<p><button id="boutonPresentation" class="second" onclick="entrerPresentation()">' + echapper(t('regie_presentation')) + '</button></p>';
   if (p.etat === 'finie') {
     html += '<p class="ok">' + echapper(t('regie_finie')) + '</p>';
   } else {
@@ -2890,7 +2900,7 @@ function afficherRegieEnCours(code, p) {
     }
     html += '</table><p>' + echapper(t('regie_compte_achats', { faits: faits, attendus: attendus })) + '</p>';
     html += '<p><button onclick="tourSuivant(\'' + code + '\')">' + echapper(t(tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant')) + '</button></p>';
-    if (tour < REGLAGES.tours) html += blocAcceleration(code, p);
+    if (tour < REGLAGES.tours && !accelere(p)) html += '<p class="note">' + echapper(t('regie_acceleration_aide', { secondes: REGLAGES.accelerationSecondes })) + '</p>';
     html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p>';
   }
   html += blocVoyages(p);
@@ -2901,7 +2911,6 @@ function afficherRegieEnCours(code, p) {
   ctl = controlerJournal(relireJournal(p));
   html += '<p class="' + (ctl.problemes.length ? 'refus' : 'note') + '">' + echapper(t('regie_controle', { n: ctl.examinees, problemes: ctl.problemes.length })) + '</p>';
   montrer(html);
-  if (accelerationMain && document.getElementById('toursAcceleration')) document.getElementById('toursAcceleration').focus();
 }
 
 // « 5 et 14 » ; « 3, 9 et 15 ».
@@ -3347,7 +3356,7 @@ var presentation = { actif: false, cercle: 1, defile: true, minuterie: null, nb:
 function entrerPresentation() {
   presentation.actif = true;
   presentation.defile = true;
-  document.body.className = 'presentation';
+  document.body.className = 'regie presentation';
   montrerCercle(presentation.cercle);
   relancerDefilement();
   if (dernierePartie) majPresentation(dernierePartie);
@@ -3357,9 +3366,9 @@ function quitterPresentation() {
   presentation.actif = false;
   if (presentation.minuterie) clearInterval(presentation.minuterie);
   presentation.minuterie = null;
-  document.body.className = '';
-  document.getElementById('presentation').innerHTML = '';
+  document.body.className = 'regie';
   montrerCercle(0);
+  if (dernierePartie) majPresentation(dernierePartie);
 }
 
 // Fait glisser la rangée des cercles vers le cercle g (0 : retour au premier) : il vient à
@@ -3399,19 +3408,24 @@ function basculerDefilement() {
   if (dernierePartie) majPresentation(dernierePartie);
 }
 
-// La barre du mode présentation : le tour, les membres, un bouton par cercle, le défilement.
+// La barre de la régie, toujours en haut pendant la partie : le tour, les membres, « Tour suivant »,
+// l'accélération, « Mode présentation » ; en présentation, les flèches, les cercles, le défilement, « Quitter ».
 function majPresentation(p) {
-  var el = document.getElementById('presentation'), h = '', g, n = 0;
+  var el = document.getElementById('presentation'), h = '', g, n = 0, champ;
   presentation.nb = p.nbGroupes;
   if (!el) return;
-  if (!presentation.actif) { el.innerHTML = ''; return; }
   for (g = 1; g <= p.nbGroupes; g++) n += membresDuCercle(p, g).length;
   h += '<span class="presentation-tour">' + echapper(t('commun_tour', { tour: p.tour, total: REGLAGES.tours })) + ' · ' + echapper(t('presentation_membres', { n: n })) + '</span>';
   if (p.etat === 'en_cours' && presentation.code) {
     h += '<button class="petit" id="presentationTourSuivant" onclick="tourSuivant(\'' + presentation.code + '\')">' + echapper(t(p.tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant')) + '</button>';
   }
-  if (accelere(p) && presentation.code) {
-    h += '<button class="petit second" id="presentationArreterAcceleration" onclick="arreterAcceleration(\'' + presentation.code + '\')">' + echapper(t('regie_acceleration_en_cours', { cible: p.acceleration })) + ' · ' + echapper(t('regie_acceleration_arreter')) + '</button>';
+  if (p.etat === 'en_cours' && presentation.code) h += commandesAcceleration(presentation.code, p);
+  if (!presentation.actif) {
+    h += '<button class="petit second" id="boutonPresentation" onclick="entrerPresentation()">' + echapper(t('regie_presentation')) + '</button>';
+    el.innerHTML = h;
+    champ = document.getElementById('toursAcceleration');
+    if (accelerationMain && champ) champ.focus();
+    return;
   }
   if (p.nbGroupes > 1) {
     h += '<button class="petit second" id="presentationAvant" onclick="cercleVoisin(-1)">' + echapper(t('presentation_avant')) + '</button>';
@@ -3424,6 +3438,8 @@ function majPresentation(p) {
   h += '<button class="petit second" id="presentationQuitter" onclick="quitterPresentation()">' + echapper(t('presentation_quitter')) + '</button>';
   if (p.nbGroupes > 1 && presentation.defile) h += '<span class="note">' + echapper(t('presentation_aide', { minutes: REGLAGES.presentationMinutes })) + '</span>';
   el.innerHTML = h;
+  champ = document.getElementById('toursAcceleration');
+  if (accelerationMain && champ) champ.focus();
 }
 
 /* ---------- JOUEUR : UN TOUR ---------- */
