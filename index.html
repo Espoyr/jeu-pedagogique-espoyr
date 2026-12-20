@@ -1,10 +1,10 @@
-<!-- V3(19) TEST · L'Espoyr par le jeu · les commandes de la régie toujours visibles en haut -->
+<!-- V3(20) TEST · L'Espoyr par le jeu · le client sans bons, le bouton de membre sans texte -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(19) TEST</title>
+<title>L'Espoyr par le jeu · V3(20) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -112,7 +112,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(19) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(20) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1024,9 +1024,20 @@ function attendusDuCercle(attendus, nbGroupes, g) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.15.0         BUILD : V3(19) TEST
+   MODULE : jeu (index.html)          VERSION : 1.16.0         BUILD : V3(20) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation et places, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.14.0 -> 1.15.0 (Didier, 20 déc. 08:11-08:12 : « le régisseur ne voit rien ») :
+   MODIFIE : jeu 1.15.0 -> 1.16.0 (Didier, 20 déc. 08:39-08:43) :
+             · un client qui n'a aucun bon sur son compte ne voit plus la case des bons
+               (« jusqu'à 0,00 ») : à sa place, comment en obtenir (monnaie en bons, prime,
+               projet) ; « Combien d'Espoyr » s'élide (fonction deBon) ;
+             · « Compte juste… votre monnaie en Yes » dit le nom du bon de la partie ;
+             · pendant la partie, le texte « Vous n'êtes pas encore membre contributeur… »
+               disparaît ; le bouton et « ▸ Pourquoi devenir membre contributeur ? » restent.
+     DÉCIDE (1.16.0) : rien de neuf dans la base. Sans bons, la case devient un champ caché
+       à 0 : le calcul et l'envoi ne changent pas.
+     AUTRE OPTION : garder la case, inactive, avec la phrase en dessous.
+     CE QUE ÇA COÛTE : l'écran change d'allure le jour où la personne a ses premiers bons.
+   (1.15.0 : jeu 1.14.0 -> 1.15.0 (Didier, 20 déc. 08:11-08:12 : « le régisseur ne voit rien ») :
              · pendant la partie, une barre de commandes reste en haut de l'écran de la
                régie, même quand on fait défiler, en mode normal comme en présentation :
                le tour, « Tour suivant », le tour d'arrivée et « ⏩ Accélérer » (ou
@@ -1036,7 +1047,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
      DÉCIDE (1.15.0) : rien de neuf dans la base. La barre vit dans #presentation (hors de
        l'écran redessiné) ; le corps de la page porte la classe « regie ».
      AUTRE OPTION : remonter les commandes en tête de #ecran, sans les garder visibles.
-     CE QUE ÇA COÛTE : la barre prend une ou deux lignes en haut de l'écran projeté.
+     CE QUE ÇA COÛTE : la barre prend une ou deux lignes en haut de l'écran projeté.)
    (1.14.0 : jeu 1.13.0 -> 1.14.0 (Didier, 20 déc. 07:41-07:42, « je ne comprends rien ») :
              · l'écran du commerçant ne montre plus qu'une chose à faire à la fois :
                1. le client arrive : « Votre client : … », la case du prix déjà remplie avec
@@ -1262,7 +1273,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(19) TEST';
+var BUILD = 'V3(20) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1527,7 +1538,8 @@ var CLES = {
   vendeur_robot_ne_peut_pas: 'Ce client n\'a pas assez pour payer ce prix. Vous pouvez le baisser.',
   payer_demande: '{magasin} (chaise {chaise}) vous demande {prix}',
   payer_quoi: '{qte} × {article}, dont TVA {tva} (la TVA se paie en euros).',
-  payer_yes: 'Combien de {bon} donnez-vous ? (jusqu\'à {max})',
+  payer_yes: 'Combien {de_bon} donnez-vous ? (jusqu\'à {max})',
+  payer_sans_bons: 'Vous n\'avez pas encore {de_bon}. Pour en obtenir, donnez un peu plus d\'euros que le prix et prenez votre monnaie en {bon} : vous recevrez en plus une prime, et vous financerez le projet de votre cercle.',
   payer_euros: 'Combien d\'euros donnez-vous ?',
   payer_euros_aide: 'Le reste du prix, ou plus : on vous rendra la monnaie.',
   payer_monnaie: 'Voulez-vous de la monnaie ?',
@@ -1540,7 +1552,7 @@ var CLES = {
   payer_en_yes_projet: '+ {projet} pour le projet de votre cercle, « {nom} » (déjà {a} sur {objectif}), payés par le pot commun',
   payer_solde_insuffisant: 'Votre solde en {bon} est insuffisant : vous en avez {solde}. Donnez moins {de_bon} et complétez en euros.',
   payer_trop_de_yes: 'Vous pouvez donner au plus {max} ici. Les {bon} ne se rendent jamais en euros, et la TVA se paie en euros. Diminuez vos {bon} et complétez en euros.',
-  payer_pas_de_monnaie: 'Compte juste : pas de monnaie à rendre. Donnez un peu plus d\'euros pour recevoir votre monnaie en Yes, avec une prime et une part pour le projet de votre cercle.',
+  payer_pas_de_monnaie: 'Compte juste : pas de monnaie à rendre. Donnez un peu plus d\'euros pour recevoir votre monnaie en {bon}, avec une prime et une part pour le projet de votre cercle.',
   payer_euros_manquent: 'Avec {yes}, il vous faut donner au moins {du} en euros (la TVA se paie toujours en euros). Tapez les euros que vous donnez.',
   acheteur_regie_lente: 'La régie n\'a pas encore enregistré votre paiement. Vérifiez avec elle que son écran est ouvert : votre paiement partira dès qu\'il le sera. Vous n\'avez rien à refaire.',
   creation_projets: 'Projets à soutenir',
@@ -1661,7 +1673,6 @@ var CLES = {
   joueur_membre_tva: 'Dans le cadre de la simplification administrative, l\'autoliquidation de la TVA entre entrepreneurs leur éviterait de passer leur temps à avancer puis récupérer la TVA.',
   joueur_membre_comprendre: 'À vous de comprendre !',
   joueur_membre_fait: '✔ Vous êtes membre contributeur : à chaque tour, {part} {bon} sont versés en votre nom dans le pot commun de votre cercle. Rien n\'est pris sur votre compte.',
-  joueur_membre_pas_encore: 'Vous n\'êtes pas encore membre contributeur. Le projet de votre cercle est financé par le pot commun, que chaque membre remplit à chaque tour (c\'est gratuit).',
   joueur_membre_pourquoi: 'Pourquoi devenir membre contributeur ?',
   joueur_membre_en_cours: 'J\'enregistre votre adhésion…',
   acheteur_vacances_pays: '✈️ Vous partez en vacances ! Ce tour-ci, vous faites vos courses dans le cercle {g}, comme dans un autre pays : allez à la chaise {chaise} : {magasin}. Vous payez avec vos {bon}, à 1 pour 1.',
@@ -3572,9 +3583,10 @@ function afficherTourJoueur(code, p, moi) {
   }
   html += carteSoldes(code, moi.chaise, s, bon, tr, transfertOuvert);
   html += reass.html;
-  // Le bouton reste offert pendant la partie (arrivée tardive, ou pas encore décidé).
+  // Le bouton reste offert pendant la partie (arrivée tardive, ou pas encore décidé), sans texte
+  // autour (Didier, 20 déc. 08:43) ; le pourquoi reste replié dessous.
   if (p.etat === 'en_cours' && !estMembre(p, moi.chaise)) {
-    html += '<div class="carte"><p>' + echapper(t('joueur_membre_pas_encore')) + '</p>' + boutonMembre(code, p, moi.chaise, bon) +
+    html += '<div class="carte">' + boutonMembre(code, p, moi.chaise, bon) +
       '<details><summary>' + echapper(t('joueur_membre_pourquoi')) + '</summary>' + texteMembre(p, g) + finTexteMembre() + '</details></div>';
   }
   if (p.etat === 'finie') {
@@ -3734,6 +3746,11 @@ var REFUS_ACHAT = {
 var apercu = null;
 
 // Le formulaire de proposition : euros d'abord, puis les Yes, chaque case avec son symbole.
+// « d'Espoyr », « de Yes », « de Galine » : l'élision devant une voyelle ou un h (pas devant y).
+function deBon(bon) {
+  return (/^[aeiouhàâéèêëîïôûü]/i.test(bon) ? 'd\'' : 'de ') + bon;
+}
+
 function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, res, dem, projet, g, plafond) {
   var mesYes = sld['chaise:' + chaise + '|YES'] || 0;
   var tva = Math.round(prix * m.tva / (1 + m.tva));
@@ -3747,7 +3764,12 @@ function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, 
   }
   if (plafond !== null) html += '<p class="refus">' + echapper(t('payer_plafond', { magasin: m.nom, max: enYes(plafond, bon) })) + '</p>';
   html += '<label>' + echapper(t('payer_euros')) + '<br><input id="eurosDonnes" inputmode="decimal" oninput="majMonnaie()"> €</label><br>';
-  html += '<label>' + echapper(t('payer_yes', { bon: bon, max: enYes(maxYes, bon) })) + '<br><input id="yesDonnes" inputmode="decimal" value="0" oninput="majMonnaie()"> ' + echapper(bon) + '</label>';
+  if (mesYes > 0) {
+    html += '<label>' + echapper(t('payer_yes', { de_bon: deBon(bon), max: enYes(maxYes, bon) })) + '<br><input id="yesDonnes" inputmode="decimal" value="0" oninput="majMonnaie()"> ' + echapper(bon) + '</label>';
+  } else {
+    // Aucun bon sur le compte : pas de case « jusqu'à 0,00 », mais comment en obtenir.
+    html += '<input type="hidden" id="yesDonnes" value="0"><p class="ok" id="sansBons">' + echapper(t('payer_sans_bons', { bon: bon, de_bon: deBon(bon) })) + '</p>';
+  }
   html += '<p class="note">' + echapper(t('payer_euros_aide')) + '</p>';
   html += '<h2>' + echapper(t('payer_monnaie')) + '</h2><div id="choixMonnaie"></div>';
   html += '<p class="refus" id="erreur"></p><button id="boutonPayer" onclick="proposer(\'' + code + '\',' + tour + ',' + chaise + ',' + prix + ')">' + echapper(t('payer_envoyer')) + '</button>';
@@ -3770,7 +3792,7 @@ function majMonnaie() {
   if (y !== null && y > apercu.maxYes) {
     // Si c'est le solde qui manque, on le dit tel quel (essai de Didier, 19 déc.) ; sinon, la limite du prix (TVA en euros).
     document.getElementById('choixMonnaie').innerHTML = '<p class="refus">' + echapper(y > apercu.mesYes ?
-      t('payer_solde_insuffisant', { bon: apercu.bon, solde: enYes(apercu.mesYes, apercu.bon).replace(' ' + apercu.bon, ''), de_bon: (/^[aeiouhàâéèêëîïôûü]/i.test(apercu.bon) ? 'd\'' : 'de ') + apercu.bon }) :
+      t('payer_solde_insuffisant', { bon: apercu.bon, solde: enYes(apercu.mesYes, apercu.bon).replace(' ' + apercu.bon, ''), de_bon: deBon(apercu.bon) }) :
       t('payer_trop_de_yes', { max: enYes(apercu.maxYes, apercu.bon), bon: apercu.bon })) + '</p>';
     document.getElementById('boutonPayer').disabled = true;
     return;
@@ -3789,7 +3811,7 @@ function majMonnaie() {
     return;
   }
   if (monnaie === 0) {
-    document.getElementById('choixMonnaie').innerHTML = '<p class="note">' + echapper(t('payer_pas_de_monnaie')) + '</p>';
+    document.getElementById('choixMonnaie').innerHTML = '<p class="note">' + echapper(t('payer_pas_de_monnaie', { bon: apercu.bon })) + '</p>';
     return;
   }
   // Le magasin rend en Yes ce qu'il a, plus les Yes qu'on vient de lui donner ; 10 au plus.
