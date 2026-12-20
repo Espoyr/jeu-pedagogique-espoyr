@@ -1,10 +1,10 @@
-<!-- V3(23) TEST · L'Espoyr par le jeu · un QR code de la partie sur l'écran de la régie -->
+<!-- V3(24) TEST · L'Espoyr par le jeu · le pot ne vit que des membres ; les personnes jouent entre elles ; tirage des enveloppes -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(23) TEST</title>
+<title>L'Espoyr par le jeu · V3(24) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -75,6 +75,8 @@ details.info { display: inline-block; }
 .ecran-qr h1 { font-size: 32px; margin: 8px 0; }
 .ecran-qr .qr svg { width: 62vh; max-width: 90vw; height: auto; }
 .ecran-qr ol { display: inline-block; text-align: left; font-size: 20px; max-width: 760px; margin: 8px auto; }
+.enveloppes ol.gagnants { font-size: 28px; font-weight: 700; line-height: 1.5; list-style: none; padding-left: 0; }
+.enveloppes .gagne { font-size: 26px; font-weight: 700; color: #15803d; }
 button.info-bouton { background: none; border: none; padding: 0 2px; margin: 0; color: #1d4ed8; font-size: 20px; cursor: pointer; width: auto; min-height: 0; }
 details.info summary { cursor: pointer; color: #1d4ed8; font-size: 20px; list-style: none; }
 /* Le mode présentation : un cercle à la fois, sans l'écran de la régie */
@@ -117,7 +119,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(23) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(24) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -350,8 +352,23 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : achat                     VERSION : 1.3.0          NIVEAU : 0
-   MODIFIE : achat 1.2.0 -> 1.3.0 (règle de Didier, 18 déc. 11:24 et 14:50 : un magasin
+   MODULE : achat                     VERSION : 1.4.0          NIVEAU : 0
+   MODIFIE : achat 1.3.0 -> 1.4.0 (Didier, 20 déc. 12:58-16:50 : « que les personnes jouent le
+             plus souvent entre elles », « il faut que les articles changent ») : planDuTour
+             exige `personnes` (les chaises tenues par une personne) et :
+             · les deux moitiés du cercle se font face : places 1 à 6 achètent aux tours
+               impairs, 7 à 12 aux tours pairs (avant : chaises impaires / paires) ;
+             · 3 tours sur 4, chaque personne qui achète va chez une personne qui vend, s'il en
+               reste une de libre ; les partenaires tournent d'un tour à l'autre ; les autres
+               achats se font chez les robots, au hasard ;
+             · les tours multiples de 4, tout le monde achète au hasard ;
+             · une personne prend l'autre article à chacun de ses tours d'achat.
+     DÉCIDE : les personnes se rencontrent le plus souvent possible, sans jamais devoir le
+       demander ; le hasard reste reproductible (même graine, mêmes courses).
+     AUTRE OPTION : garder le hasard pur (2 personnes ne se rencontraient jamais en étoile).
+     CE QUE ÇA COÛTE : avec une seule personne d'un côté et plusieurs de l'autre, celles d'un
+       même côté vont à tour de rôle chez elle, les autres chez un robot.
+   (1.3.0 : achat 1.2.0 -> 1.3.0 (règle de Didier, 18 déc. 11:24 et 14:50 : un magasin
              garde toujours un tiers de ce qu'il possède, en euros comme en Yes, pour
              rendre la monnaie ; calculerTransfert et excedentRobot exigent partGardee ;
              les codes transfert_pas_assez_* deviennent transfert_garde_euros / _yes)
@@ -359,7 +376,7 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
              au-dessus ; les robots suivent la même règle.
      AUTRE OPTION : un minimum fixe (par exemple 10 Yes) ; ou la règle sur les Yes seuls.
      CE QUE ÇA COÛTE : un propriétaire ne peut jamais vider son magasin ; les robots
-             prennent moins qu'avant en début de tour.
+             prennent moins qu'avant en début de tour.)
    (1.2.0 : négociation : calculerAchat et paiementRobot exigent
              plafondVendeur, le nombre de Yes que le commerçant accepte au plus, ou null
              s'il n'en a pas fixé ; ajoute calculerTransfert et excedentRobot)
@@ -401,7 +418,7 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
      partGardee (un tiers) de chaque solde.
    ========================================================================== */
 
-var ACHAT_VERSION = '1.3.0';
+var ACHAT_VERSION = '1.4.0';
 
 // Nombre pseudo-aléatoire REPRODUCTIBLE : la même graine donne toujours la même suite.
 // Ainsi les courses d'un tour peuvent se refaire à l'identique.
@@ -418,33 +435,59 @@ function suiteAleatoire(graine) {
   };
 }
 
-// Courses d'un tour. Au tour 1, les chaises 1, 3, 5… de chaque groupe achètent ;
-// au tour 2, les chaises 2, 4, 6… ; et ainsi de suite. Chaque vendeur reçoit un seul client.
-// Rend { '3': { vendeur: 10, article: 1, qte: 2 }, ... } (clé = chaise de l'acheteur).
+// Courses d'un tour. Dans chaque cercle, les places 1 à 6 achètent aux tours impairs et les
+// places 7 à 12 aux tours pairs : les deux moitiés se font face. Chaque vendeur reçoit un seul
+// client. p.personnes : { chaise: true } des chaises tenues par une personne (obligatoire ; {}
+// s'il n'y en a aucune). Rend { '3': { vendeur: 10, article: 1, qte: 2 }, ... } (clé = acheteur).
 function planDuTour(p) {
-  var courses = {}, g, k, c, acheteurs, vendeurs, alea, i, j, tmp, m;
+  var courses = {}, g, k, c, acheteurs, vendeurs, alea, i, j, tmp, m, moitie, hA, hV, pris, dec, n, v, libres, reste;
   if (!p || !(p.nbGroupes >= 1) || !(p.tour >= 1) || typeof p.graine !== 'string' ||
-      !(p.joueursParGroupe >= 2) || !p.catalogue || !(p.objetsMax >= 1)) {
+      !(p.joueursParGroupe >= 2) || p.joueursParGroupe % 2 !== 0 || !p.catalogue || !(p.objetsMax >= 1) || !p.personnes || typeof p.personnes !== 'object') {
     throw new Error('planDuTour : paramètres manquants');
   }
+  moitie = p.joueursParGroupe / 2;
+  dec = Math.floor((p.tour - 1) / 2);
   for (g = 1; g <= p.nbGroupes; g++) {
     acheteurs = []; vendeurs = [];
     for (k = 1; k <= p.joueursParGroupe; k++) {
       c = (g - 1) * p.joueursParGroupe + k;
-      if ((k + p.tour) % 2 === 0) acheteurs.push(c); else vendeurs.push(c);
+      if ((k <= moitie) === (p.tour % 2 === 1)) acheteurs.push(c); else vendeurs.push(c);
     }
     alea = suiteAleatoire(p.graine + ':' + p.tour + ':' + g);
     for (i = vendeurs.length - 1; i > 0; i--) {
       j = Math.floor(alea() * (i + 1));
       tmp = vendeurs[i]; vendeurs[i] = vendeurs[j]; vendeurs[j] = tmp;
     }
-    for (i = 0; i < acheteurs.length && i < vendeurs.length; i++) {
-      m = p.catalogue[(vendeurs[i] - 1) % p.joueursParGroupe];
-      courses[String(acheteurs[i])] = {
-        vendeur: vendeurs[i],
-        article: Math.floor(alea() * m.articles.length),
-        qte: 1 + Math.floor(alea() * p.objetsMax)
-      };
+    pris = {};
+    // 3 tours sur 4 : les personnes d'abord, chez des personnes, partenaires qui tournent.
+    if (p.tour % 4 !== 0) {
+      hA = []; hV = [];
+      for (i = 0; i < acheteurs.length; i++) if (p.personnes[acheteurs[i]]) hA.push(acheteurs[i]);
+      for (i = 0; i < vendeurs.length; i++) if (p.personnes[vendeurs[i]]) hV.push(vendeurs[i]);
+      hV.sort(function (a, z) { return a - z; });
+      for (i = 0; i < hA.length && i < hV.length; i++) {
+        // le côté le plus nombreux tourne : chacun change de partenaire d'un tour à l'autre
+        n = hA.length > hV.length ? hA[(i + dec) % hA.length] : hA[i];
+        v = hA.length > hV.length ? hV[i] : hV[(i + dec) % hV.length];
+        courses[String(n)] = { vendeur: v };
+        pris[n] = true; pris[v] = true;
+      }
+    }
+    // Les autres acheteurs, chez les vendeurs restants, dans l'ordre tiré au hasard.
+    libres = [];
+    for (i = 0; i < vendeurs.length; i++) if (!pris[vendeurs[i]]) libres.push(vendeurs[i]);
+    reste = 0;
+    for (i = 0; i < acheteurs.length; i++) {
+      if (pris[acheteurs[i]]) continue;
+      courses[String(acheteurs[i])] = { vendeur: libres[reste] };
+      reste++;
+    }
+    // L'article et la quantité : une personne change d'article à chacun de ses tours d'achat.
+    for (i = 0; i < acheteurs.length; i++) {
+      c = courses[String(acheteurs[i])];
+      m = p.catalogue[(c.vendeur - 1) % p.joueursParGroupe];
+      c.article = p.personnes[acheteurs[i]] ? dec % m.articles.length : Math.floor(alea() * m.articles.length);
+      c.qte = 1 + Math.floor(alea() * p.objetsMax);
     }
   }
   return courses;
@@ -707,9 +750,17 @@ function choisirProjet(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : circulation               VERSION : 1.1.0          NIVEAU : 0
-   MODIFIE : circulation.js 1.0.0 -> 1.1.0 (décisions de Didier du 19 déc. 2026,
-             14:07-14:38 : achats entre cercles, rotation)
+   MODULE : circulation               VERSION : 1.2.0          NIVEAU : 0
+   MODIFIE : circulation.js 1.1.0 -> 1.2.0 (Didier, 20 déc. 16:50 : les personnes jouent le
+             plus souvent entre elles) : orienter exige `personnes` et envoie la personne en
+             alerte d'abord chez un commerce tenu par une personne (celui qui a le moins de
+             Yes) ; s'il n'y en a pas de libre, chez le robot qui a le moins de Yes. Un robot
+             en alerte garde la règle 1.1.0 (le commerce qui a le moins de Yes).
+     DÉCIDE (1.2.0) : rencontrer une personne passe avant viser le commerce le plus pauvre.
+     AUTRE OPTION : le commerce le plus pauvre, robot ou personne (règle 1.1.0).
+     CE QUE ÇA COÛTE : les Yes vont moins vite vers le commerce le plus pauvre quand c'est
+       un robot.
+   (1.1.0 : décisions de Didier du 19 déc. 2026, 14:07-14:38 : achats entre cercles, rotation)
    DÉCIDE : une personne dont le compte garde au moins `seuil` Yes pendant
             `toursSansDepense` tours entiers sans en dépenser est en alerte ; à son
             prochain achat, elle est envoyée chez le commerce de son groupe qui a le
@@ -744,6 +795,7 @@ function choisirProjet(e) {
      pendant ce tour (payé, même si la monnaie en rend davantage). On compte les tours de suite, en remontant depuis le tour précédent.
    - Les acheteurs en alerte passent dans l'ordre : le plus de Yes d'abord, puis la plus
      petite chaise ; chacun prend un commerce que personne en alerte n'a déjà pris.
+   - (1.2.0) Pour une personne : d'abord les commerces tenus par une personne ; parmi eux, le moins de Yes.
    - Égalité de Yes entre commerces : la plus petite chaise.
    - Rotation : tours tirés parmi 2 .. tours (jamais le tour 1, qui sert à découvrir
      son cercle) ; une place k n'est possible que si, dans CHAQUE cercle, le magasin k
@@ -751,7 +803,7 @@ function choisirProjet(e) {
      et sa quantité : il va chez le même genre de magasin.
    ========================================================================== */
 
-var CIRCULATION_VERSION = '1.1.0';
+var CIRCULATION_VERSION = '1.2.0';
 
 // e : { mouvements: [{ tour, centimes }] (les Yes du compte personnel), depenses: [tours où la personne
 //       a payé des Yes], tour, toursSansDepense, seuil } (tout obligatoire). Une dépense ne se lit pas
@@ -781,22 +833,25 @@ function articleLePlusCher(m) {
 }
 
 // e : { courses: { acheteur: { vendeur, article, qte } }, alertes: [{ chaise, yes }],
-//       yesMagasins: { chaise: centimes }, catalogue, joueursParGroupe } (tout obligatoire).
+//       yesMagasins: { chaise: centimes }, catalogue, joueursParGroupe,
+//       personnes: { chaise: true } des chaises tenues par une personne } (tout obligatoire).
 function orienter(e) {
-  var courses = {}, c, alertes, i, b, g, vendeur, choix, b2, pris = {}, ancienne, orientations = [];
-  if (!e || !e.courses || !e.alertes || !e.yesMagasins || !e.catalogue || !(e.joueursParGroupe >= 2)) throw new Error('orienter : paramètres manquants');
+  var courses = {}, c, alertes, i, b, g, vendeur, choix, b2, pris = {}, ancienne, orientations = [], pref;
+  if (!e || !e.courses || !e.alertes || !e.yesMagasins || !e.catalogue || !(e.joueursParGroupe >= 2) || !e.personnes || typeof e.personnes !== 'object') throw new Error('orienter : paramètres manquants');
   for (c in e.courses) if (Object.prototype.hasOwnProperty.call(e.courses, c) && e.courses[c]) courses[c] = { vendeur: e.courses[c].vendeur, article: e.courses[c].article, qte: e.courses[c].qte };
   alertes = e.alertes.slice().sort(function (a, z) { return z.yes - a.yes || a.chaise - z.chaise; });
   for (i = 0; i < alertes.length; i++) {
     b = String(alertes[i].chaise);
     if (!courses[b]) continue;                    // pas acheteur ce tour-ci
     g = Math.ceil(alertes[i].chaise / e.joueursParGroupe);
+    pref = !!e.personnes[b];                      // une personne va d'abord chez une personne
     choix = null;
     for (c in courses) {
       vendeur = courses[c].vendeur;
       if (Math.ceil(vendeur / e.joueursParGroupe) !== g || pris[vendeur]) continue;
-      if (choix === null || (e.yesMagasins[vendeur] || 0) < (e.yesMagasins[choix] || 0) ||
-          ((e.yesMagasins[vendeur] || 0) === (e.yesMagasins[choix] || 0) && vendeur < choix)) choix = vendeur;
+      if (choix === null || (pref && !!e.personnes[vendeur] && !e.personnes[choix]) ||
+          ((!pref || !!e.personnes[vendeur] === !!e.personnes[choix]) && ((e.yesMagasins[vendeur] || 0) < (e.yesMagasins[choix] || 0) ||
+          ((e.yesMagasins[vendeur] || 0) === (e.yesMagasins[choix] || 0) && vendeur < choix)))) choix = vendeur;
     }
     if (choix === null) continue;
     pris[choix] = true;
@@ -1265,9 +1320,24 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.17.0         BUILD : V3(23) TEST
+   MODULE : jeu (index.html)          VERSION : 1.18.0         BUILD : V3(24) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places et qr, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.16.2 -> 1.17.0 (Didier, 20 déc. 11:52-11:59) : pendant l'attente des joueurs
+   MODIFIE : jeu 1.17.0 -> 1.18.0 (Didier, 20 déc. 12:44-16:50, « ok pour tout ») :
+             · le pot n'a plus de réserve de départ ; chaque membre y fait naître à chaque tour
+               versementCercleParTour (24) ÷ personnes du cercle (versementParMembre) ;
+               objectif du projet 190 ; prime et part projet inchangées ;
+             · les courses donnent les chaises des personnes à planDuTour et à orienter
+               (chaisesDePersonnes ; achat 1.4.0, circulation 1.2.0) ;
+             · à la fin, la régie tire au sort, une fois, les enveloppes 1 à 3 parmi les
+               membres de la salle (blocEnveloppes, tirerEnveloppes ; règle « enveloppes »).
+     DÉCIDE : un cercle entièrement membre reçoit 24 bons par tour quelle que soit sa taille ;
+       l'objectif n'est atteint (simulé) qu'à partir de la moitié de la salle, et de tous à 2 ou
+       3 personnes. Le tirage est gardé dans la base : rouvrir l'écran ne le refait pas.
+     AUTRE OPTION : 5 bons par membre et une réserve (un seul membre suffisait) ; un tirage par
+       cercle.
+     CE QUE ÇA COÛTE : RÈGLES À REPUBLIER (enveloppes) ; un retardataire change le versement
+       de chacun dès le tour suivant ; le tirage ne se refait pas.
+   (1.17.0 : jeu 1.16.2 -> 1.17.0 (Didier, 20 déc. 11:52-11:59) : pendant l'attente des joueurs
              (avant et après la clôture du vote), le bouton « 📱 Afficher le QR code » ouvre en
              plein écran le QR du lien de la partie (code compris, module qr), le titre
              « Rejoignez la partie X », trois étapes et l'adresse pour qui n'a pas d'appareil
@@ -1276,7 +1346,7 @@ function qrSvg(texte, taillePx) {
        trop long), le bouton n'apparaît pas et le lien écrit reste seul. L'étape 3 ne parle
        du cercle que s'il y a deux cercles ou plus.
      AUTRE OPTION : le garder aussi pendant la partie, pour les retardataires.
-     CE QUE ÇA COÛTE : un retardataire tape le code, ou la régie lui donne le lien.
+     CE QUE ÇA COÛTE : un retardataire tape le code, ou la régie lui donne le lien.)
    (1.16.2 : jeu 1.16.1 -> 1.16.2 (Didier, 20 déc. 10:33-10:41) :
              · le texte d'accueil dit l'activité (« Votre activité : vous tenez une Ferme. ») ;
                chaque magasin du CATALOGUE porte sa phrase ;
@@ -1539,7 +1609,7 @@ function qrSvg(texte, taillePx) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(23) TEST';
+var BUILD = 'V3(24) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1550,12 +1620,12 @@ var REGLAGES = {
   eurosDepart: 300,          // euros sur le compte personnel de chaque participant
   caisseMagasin: 100,        // euros dans la caisse de chaque magasin au départ (18 déc.)
   fondsMagasin: 50,          // bons créés pour chaque magasin au départ (19 déc.)
-  reservePotParPersonne: 10, // réserve de départ du pot d'un cercle : 10 bons par personne attendue dans ce cercle (19 déc.)
-  contributionParTour: 5,    // à chaque tour, 5 bons créés dans le pot pour chaque membre contributeur (19 déc.)
+  reservePotParPersonne: 0,  // pas de réserve de départ : le pot ne se remplit que par les membres (Didier, 20 déc. 16:50)
+  versementCercleParTour: 24,// à chaque tour, chaque membre fait naître dans le pot 24 ÷ (personnes du cercle) bons (20 déc. 16:50)
   partGardeeMagasin: 1 / 3,  // un magasin garde toujours un tiers de ce qu'il a, euros et Yes (18 déc.)
   primeRendu: 0.10,          // prime au client sur la monnaie rendue en Yes
   coefProjet: 10,            // le projet reçoit 10 × la prime, pris dans le pot
-  objectifProjet: 130,       // Yes
+  objectifProjet: 190,       // bons ; atteint à partir de la moitié de la salle membre (simulé, 20 déc.)
   plafondRenduYes: 10,       // monnaie rendue en Yes : 10 au plus par achat
   plafondClientYes: 1.00,    // un client peut payer jusqu'à 100 % en Yes (la TVA se paie en euros)
   plafondCommercantYes: 1.00,// entre commerçants (réassort) : jusqu'à 100 % en bons (19 déc.)
@@ -1705,7 +1775,7 @@ var CLES = {
   salle_regie_liberer: 'Libérer',
   commun_libre: 'libre (robot)',
   salle_regie_lancer: 'Lancer la partie',
-  salle_regie_lancer_aide: 'Lancez la partie quand vous jugez que tout le monde est là. Au lancement, chaque participant reçoit {euros} sur son compte, et son magasin {caisse} en caisse et {fonds} bons ; le pot commun de chaque cercle reçoit sa réserve de départ, {reserve} bons par personne attendue dans ce cercle. Ensuite, à chaque tour, {part} bons naissent dans le pot pour chaque membre contributeur. Les chaises libres sont tenues par des robots. Une personne qui arrive après le lancement prend la place d\'un robot, avec son compte et son magasin tels qu\'ils sont.',
+  salle_regie_lancer_aide: 'Lancez la partie quand vous jugez que tout le monde est là. Au lancement, chaque participant reçoit {euros} sur son compte, et son magasin {caisse} en caisse et {fonds} bons ; le pot commun de chaque cercle part de zéro. Ensuite, à chaque tour, chaque membre contributeur fait naître dans le pot {cercle} bons divisés par le nombre de personnes de son cercle (12 personnes : 2 bons chacun ; 3 personnes : 8 bons chacun). Les chaises libres sont tenues par des robots. Une personne qui arrive après le lancement prend la place d\'un robot, avec son compte et son magasin tels qu\'ils sont.',
   regie_finie: 'La partie est finie.',
   regie_col_acheteur: 'Acheteur',
   regie_col_vendeur: 'Vendeur',
@@ -1782,6 +1852,13 @@ var CLES = {
   refus_transfert_garde_euros: 'Votre magasin doit garder un tiers de ce qu\'il a : vous pouvez prendre au plus {montant}. Prenez moins et recommencez.',
   refus_transfert_garde_yes: 'Votre magasin doit garder un tiers de ce qu\'il a : vous pouvez prendre au plus {max}. Prenez moins et recommencez.',
   joueur_finie: 'La partie est finie. Merci !',
+  enveloppes_titre: '🎁 Tirage au sort des enveloppes',
+  enveloppes_bouton: '🎁 Tirer au sort les 3 enveloppes',
+  enveloppes_aide: 'Le tirage se fait une seule fois, parmi les {n} membre(s) contributeur(s) de la salle (les robots ne sont jamais membres).',
+  enveloppes_aucun: 'Personne à tirer au sort : aucune personne n\'est devenue membre contributeur.',
+  enveloppes_gagnant: 'Enveloppe {n} : {prenom}, chaise {chaise}',
+  enveloppes_personne: 'Enveloppe {n} : pas de gagnant, il n\'y a que {membres} membre(s) contributeur(s).',
+  enveloppes_gagne: '🎉 Vous avez gagné l\'enveloppe n° {n} !',
   joueur_rien: 'Ce tour-ci, vous n\'avez ni achat ni vente. Attendez le tour suivant.',
   acheteur_titre: '🛒 Ce tour-ci, vous êtes CLIENT',
   acheteur_va: 'Vous devez vous rendre au magasin «\u00a0{magasin}\u00a0» (chaise {chaise}) pour acheter {qte} × {article}.',
@@ -1950,7 +2027,7 @@ var CLES = {
   joueur_membre_commercants: 'Les commerçants qui soutiennent l\'initiative ont reçu des bons dans leur caisse, ce qui leur permet de rendre la monnaie. Ils acceptent donc d\'être payés en partie en bons, et ils peuvent payer leurs fournisseurs entièrement en bons.',
   joueur_membre_tva: 'Dans le cadre de la simplification administrative, l\'autoliquidation de la TVA entre entrepreneurs leur éviterait de passer leur temps à avancer puis récupérer la TVA.',
   joueur_membre_comprendre: 'À vous de comprendre !',
-  joueur_membre_fait: '✔ Vous êtes membre contributeur : à chaque tour, {part} {bon} sont versés en votre nom dans le pot commun de votre cercle. Rien n\'est pris sur votre compte.',
+  joueur_membre_fait: '✔ Vous êtes membre contributeur : à chaque tour, {part} {bon} sont versés en votre nom dans le pot commun de votre cercle ({cercle} partagés entre les {personnes} personnes du cercle). Rien n\'est pris sur votre compte.',
   joueur_membre_pourquoi: 'Pourquoi devenir membre contributeur ?',
   joueur_membre_en_cours: 'J\'enregistre votre adhésion…',
   acheteur_vacances_pays: '✈️ Vous partez en vacances ! Ce tour-ci, vous faites vos courses dans le cercle {g}, comme dans un autre pays : allez à la chaise {chaise} : {magasin}. Vous payez avec vos {bon}, à 1 pour 1.',
@@ -1958,7 +2035,7 @@ var CLES = {
   vendeur_visiteur: '✈️ Ce client vient du cercle {g}, en vacances : il paie avec ses {bon}, qui valent les vôtres, à 1 pour 1.',
   salle_regie_membres: '{n} membre(s) contributeur(s) sur {inscrits} personne(s) inscrite(s) dans ce cercle.',
   commun_membre: 'membre contributeur',
-  regie_membres: '{n} membre(s) contributeur(s) : à chaque tour, {part} {bon} naissent dans le pot pour chacun.',
+  regie_membres: '{n} membre(s) contributeur(s) : à chaque tour, {part} {bon} naissent dans le pot pour chacun ({cercle} ÷ {personnes} personnes).',
   regie_balance_titre: 'Balance entre cercles : ce qui passe d\'un cercle à l\'autre (courses en vacances, réassorts des grossistes)',
   regie_balance_ligne: 'Cercle {g} ({bon}) : a envoyé {envEuros} et {envBons}, a reçu {recEuros} et {recBons}, solde {solEuros} et {solBons}.',
   regie_balance_bilan: '{n} écritures examinées. Une somme qui quitte un cercle n\'est pas perdue : elle est dans un autre.',
@@ -2284,7 +2361,7 @@ function afficherSalleRegie(code, p) {
   } else {
     html += '<p><button onclick="lancerPartie(\'' + code + '\')">' + echapper(t('salle_regie_lancer')) + '</button></p>';
     html += '<p class="note">' + echapper(t('salle_regie_lancer_aide', { euros: euros(REGLAGES.eurosDepart), caisse: euros(REGLAGES.caisseMagasin), fonds: REGLAGES.fondsMagasin,
-      reserve: REGLAGES.reservePotParPersonne, part: REGLAGES.contributionParTour })) + '</p>';
+      cercle: REGLAGES.versementCercleParTour })) + '</p>';
   }
   if (dessinQr && qrOuvert) html += ecranQr(code, p, dessinQr);
   montrer(html);
@@ -2566,6 +2643,16 @@ function membresDuCercle(p, g) {
   return l;
 }
 
+// Ce que chaque membre du cercle g fait naître dans le pot à chaque tour : versementCercleParTour
+// partagé entre les personnes du cercle, arrondi au demi-bon (Didier, 20 déc. 16:50). Un cercle
+// entièrement membre reçoit ainsi toujours à peu près la même chose, qu'il compte 2 ou 12 personnes.
+// Sans personne dans le cercle, il n'y a aucun membre : 0.
+function versementParMembre(p, g) {
+  var n = inscritsDuCercle(p, g);
+  if (n < 1) return 0;
+  return Math.round(REGLAGES.versementCercleParTour / n * 2) / 2;
+}
+
 function inscritsDuCercle(p, g) {
   var n = 0, c;
   for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) if (prenomDeChaise(p, c)) n++;
@@ -2586,7 +2673,7 @@ function ajouterContributions(p, tour, maj, j) {
   for (g = 1; g <= p.nbGroupes; g++) {
     l = membresDuCercle(p, g);
     for (i = 0; i < l.length; i++) {
-      e = ecritureContribution(l[i], tour, REGLAGES.joueursParGroupe, REGLAGES.contributionParTour);
+      e = ecritureContribution(l[i], tour, REGLAGES.joueursParGroupe, versementParMembre(p, g));
       if (j && !ajouterEcriture(j, e).ok) continue;
       maj['journal/' + e.id] = { motif: e.motif, lignes: e.lignes };
     }
@@ -2613,7 +2700,7 @@ function texteMembre(p, g) {
 
 // Le bouton, ou ce qu'il a fait.
 function boutonMembre(code, p, chaise, bon) {
-  if (estMembre(p, chaise)) return '<p class="ok">' + echapper(t('joueur_membre_fait', { part: REGLAGES.contributionParTour, bon: bon })) + '</p>';
+  if (estMembre(p, chaise)) return '<p class="ok">' + echapper(t('joueur_membre_fait', { part: enYes(versementParMembre(p, groupeDeChaise(chaise)) * 100, bon).replace(' ' + bon, ''), bon: bon, cercle: REGLAGES.versementCercleParTour, personnes: inscritsDuCercle(p, groupeDeChaise(chaise)) })) + '</p>';
   return '<p><button id="devenirMembre" onclick="devenirMembre(\'' + code + '\',' + chaise + ')">' + echapper(t('joueur_membre_bouton')) + '</button></p><p class="refus" id="erreurMembre"></p>';
 }
 
@@ -2795,7 +2882,7 @@ function orienterLesDormeurs(p, tour, courses) {
     if (a && a.alerte) alertes.push({ chaise: c, yes: a.solde });
   }
   if (alertes.length === 0) return { courses: courses, orientations: [] };
-  return orienter({ courses: courses, alertes: alertes, yesMagasins: yesMagasins, catalogue: CATALOGUE, joueursParGroupe: REGLAGES.joueursParGroupe });
+  return orienter({ courses: courses, alertes: alertes, yesMagasins: yesMagasins, catalogue: CATALOGUE, joueursParGroupe: REGLAGES.joueursParGroupe, personnes: chaisesDePersonnes(p) });
 }
 
 /* ---------- COURSES EN VACANCES (décisions de Didier, 19 déc. 14:07-14:38) ----------
@@ -2834,11 +2921,18 @@ function cercleDeVacances(acheteur, course) {
   return gv !== groupeDeChaise(acheteur) ? gv : null;
 }
 
+// Les chaises tenues par une personne : { chaise: true } (la base peut rendre un tableau).
+function chaisesDePersonnes(p) {
+  var r = {}, c;
+  for (c in (p.chaises || {})) if (Object.prototype.hasOwnProperty.call(p.chaises, c) && p.chaises[c]) r[c] = true;
+  return r;
+}
+
 // Ce que la régie écrit pour ouvrir un tour : les courses, et le prix des vendeurs robots.
 function majOuvertureTour(p, tour) {
   var maj = {}, courses, c, o;
   courses = planDuTour({ nbGroupes: p.nbGroupes, tour: tour, graine: p.cree + ':' + p.regie, joueursParGroupe: REGLAGES.joueursParGroupe,
-    catalogue: CATALOGUE, objetsMax: REGLAGES.objetsMax });
+    catalogue: CATALOGUE, objetsMax: REGLAGES.objetsMax, personnes: chaisesDePersonnes(p) });
   o = orienterLesDormeurs(p, tour, courses);
   courses = voyagerEntreCercles(p, tour, o.courses, o.orientations);
   maj['tour'] = tour;
@@ -3209,6 +3303,7 @@ function afficherRegieEnCours(code, p) {
   html += '<h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>';
   if (p.etat === 'finie') {
     html += '<p class="ok">' + echapper(t('regie_finie')) + '</p>';
+    html += blocEnveloppes(code, p, true);
   } else {
     html += '<p><b>' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '</b></p>';
     html += '<table>';
@@ -3237,6 +3332,67 @@ function afficherRegieEnCours(code, p) {
   ctl = controlerJournal(relireJournal(p));
   html += '<p class="' + (ctl.problemes.length ? 'refus' : 'note') + '">' + echapper(t('regie_controle', { n: ctl.examinees, problemes: ctl.problemes.length })) + '</p>';
   montrer(html);
+}
+
+/* ---------- TIRAGE AU SORT DES ENVELOPPES (Didier, 20 déc. 12:48-12:58) ----------
+   À la fin, la régie tire au sort, une seule fois, parmi les membres contributeurs de toute la
+   salle (des personnes, jamais des robots), les gagnants des enveloppes 1, 2 et 3, remises dans
+   la salle. Moins de 3 membres : autant de gagnants que de membres. La base garde
+   enveloppes/n = chaise (règles : régie seule, partie finie, une seule fois, un membre). */
+var ENVELOPPES = 3;
+
+// Les chaises des membres contributeurs de toute la salle, croissantes.
+function membresDeLaSalle(p) {
+  var l = [], g, m, i;
+  for (g = 1; g <= p.nbGroupes; g++) { m = membresDuCercle(p, g); for (i = 0; i < m.length; i++) l.push(m[i]); }
+  return l;
+}
+
+// Ce que voient la régie (bouton, puis résultat) et chaque personne (résultat, et son gain).
+function blocEnveloppes(code, p, estRegie, maChaise) {
+  var env = p.enveloppes || null, membres = membresDeLaSalle(p), h = '', n, c, gagne = null;
+  if (!env && !estRegie) return '';
+  h += '<div class="carte enveloppes" id="enveloppes"><h2>' + echapper(t('enveloppes_titre')) + '</h2>';
+  if (!env) {
+    if (membres.length === 0) return h + '<p>' + echapper(t('enveloppes_aucun')) + '</p></div>';
+    return h + '<p><button id="boutonEnveloppes" onclick="tirerEnveloppes(\'' + code + '\')">' + echapper(t('enveloppes_bouton')) + '</button></p>' +
+      '<p class="note">' + echapper(t('enveloppes_aide', { n: membres.length })) + '</p><p class="refus" id="erreurEnveloppes"></p></div>';
+  }
+  h += '<ol class="gagnants">';
+  for (n = 1; n <= ENVELOPPES; n++) {
+    c = env[n];
+    if (c) {
+      if (c === maChaise) gagne = n;
+      h += '<li>' + echapper(t('enveloppes_gagnant', { n: n, prenom: prenomDeChaise(p, c) || '?', chaise: c })) + '</li>';
+    } else {
+      h += '<li class="note">' + echapper(t('enveloppes_personne', { n: n, membres: membres.length })) + '</li>';
+    }
+  }
+  h += '</ol>';
+  if (gagne !== null) h += '<p class="gagne">' + echapper(t('enveloppes_gagne', { n: gagne })) + '</p>';
+  return h + '</div>';
+}
+
+// Un entier tiré dans [0, n[ : le hasard du navigateur (crypto) quand il existe.
+function entierAuHasard(n) {
+  var a;
+  if (window.crypto && window.crypto.getRandomValues) { a = new Uint32Array(1); window.crypto.getRandomValues(a); return a[0] % n; }
+  return Math.floor(Math.random() * n);
+}
+
+function tirerEnveloppes(code) {
+  base.ref('parties/' + code).once('value').then(function (snap) {
+    var p = snap.val(), l, i, j, tmp, maj = {};
+    if (!p || p.etat !== 'finie' || p.enveloppes) return;
+    l = membresDeLaSalle(p);
+    for (i = l.length - 1; i > 0; i--) { j = entierAuHasard(i + 1); tmp = l[i]; l[i] = l[j]; l[j] = tmp; }
+    for (i = 0; i < l.length && i < ENVELOPPES; i++) maj[String(i + 1)] = l[i];
+    if (i === 0) return;
+    return base.ref('parties/' + code + '/enveloppes').set(maj);
+  }).catch(function () {
+    var e = document.getElementById('erreurEnveloppes');
+    if (e) e.innerHTML = echapper(t('err_refuse'));
+  });
 }
 
 // « 5 et 14 » ; « 3, 9 et 15 ».
@@ -3348,7 +3504,7 @@ function tableauComptes(p) {
     h += '<p>' + echapper(t('regie_pot', { yes: enYes(s['pot:' + g + '|YES'] || 0, bon) })) + '<br>' +
       echapper(t('commun_projet_groupe', { nom: pr ? pr.nom : '' })) + ' : ' +
       echapper(t('commun_projet_jauge', { a: enYes(s['projet:' + g + '|YES'] || 0, bon), objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
-    h += '<p class="note">' + echapper(t('regie_membres', { n: membresDuCercle(p, g).length, part: REGLAGES.contributionParTour, bon: bon })) + '</p>';
+    h += '<p class="note">' + echapper(t('regie_membres', { n: membresDuCercle(p, g).length, part: enYes(versementParMembre(p, g) * 100, bon).replace(' ' + bon, ''), bon: bon, cercle: REGLAGES.versementCercleParTour, personnes: inscritsDuCercle(p, g) })) + '</p>';
     // Ce que le jeu a créé pour ce cercle, plus ce qu'il a reçu des autres cercles, moins ce qu'il leur a envoyé.
     creeEur = -(s['reserve:' + g + '|EUR'] || 0) + b[g].EUR.recu - b[g].EUR.envoye;
     creeYes = -(s['creation:' + g + '|YES'] || 0) + b[g].YES.recu - b[g].YES.envoye;
@@ -3544,7 +3700,7 @@ function dessinPot(g) {
 
 function capacitePot(p, g) {
   return (attendusDuCercle(p.attendus, p.nbGroupes, g) * REGLAGES.reservePotParPersonne +
-    Math.max(membresDuCercle(p, g).length, 1) * REGLAGES.contributionParTour * REGLAGES.tours) * 100;
+    REGLAGES.versementCercleParTour * REGLAGES.tours) * 100;
 }
 
 function niveauPot(p, g, c) {
@@ -3581,26 +3737,26 @@ function pleuvoir(p, g, n) {
 }
 
 function majPots(p) {
-  var s = soldes(relireJournal(p)), g, premier, id, parts, nouvelles, bon, el;
+  var s = soldes(relireJournal(p)), g, premier, id, parts, nouvelles, centimesPluie, bon, el;
   for (g = 1; g <= p.nbGroupes; g++) {
     if (!document.getElementById('potEau' + g)) continue;
     bon = nomBon(p.groupes && p.groupes[g]);
     premier = !pots[g];
     if (premier) pots[g] = { vus: {}, voulu: 0, minuterie: null, minuterieAnnonce: null };
     pots[g].voulu = s['pot:' + g + '|YES'] || 0;
-    nouvelles = 0;
+    nouvelles = 0; centimesPluie = 0;
     for (id in (p.journal || {})) {
       if (!Object.prototype.hasOwnProperty.call(p.journal, id) || id.indexOf('contribution:') !== 0 || pots[g].vus[id]) continue;
       parts = id.split(':');
       if (groupeDeChaise(parseInt(parts[1], 10)) !== g) continue;
       pots[g].vus[id] = true;
-      if (!premier) nouvelles++;
+      if (!premier) { nouvelles++; centimesPluie += p.journal[id].lignes[1].centimes; }
     }
     document.getElementById('potTitre' + g).innerHTML = (p.nbGroupes > 1 ? echapper(t('commun_groupe', { g: g })) + ' · ' : '') + echapper(t('regie_pot_titre', { yes: enYes(pots[g].voulu, bon) }));
     document.getElementById('potMembres' + g).innerHTML = echapper(t('regie_pot_membres', { n: membresDuCercle(p, g).length }));
     if (nouvelles > 0) {
       el = document.getElementById('potAnnonce' + g);
-      el.innerHTML = echapper(t('regie_pot_pluie', { yes: enYes(nouvelles * REGLAGES.contributionParTour * 100, bon), n: nouvelles, part: REGLAGES.contributionParTour, bon: bon }));
+      el.innerHTML = echapper(t('regie_pot_pluie', { yes: enYes(centimesPluie, bon), n: nouvelles, part: enYes(versementParMembre(p, g) * 100, bon).replace(' ' + bon, ''), bon: bon }));
       if (pots[g].minuterieAnnonce) clearTimeout(pots[g].minuterieAnnonce);
       pots[g].minuterieAnnonce = setTimeout(function (gg) { return function () { var a = document.getElementById('potAnnonce' + gg); if (a) a.innerHTML = ''; }; }(g), SEAU_DUREE_ANNONCE_MS);
       pleuvoir(p, g, nouvelles);
@@ -3879,7 +4035,7 @@ function afficherTourJoueur(code, p, moi) {
   var transfertOuvert = p.etat === 'en_cours' && !(enCours && !auDela);
   var signature = [p.etat, tour, r.role, prix, plafond, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
     s['chaise:' + moi.chaise + '|EUR'], s['chaise:' + moi.chaise + '|YES'], s['magasin:' + moi.chaise + '|EUR'], s['magasin:' + moi.chaise + '|YES'],
-    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour, estMembre(p, moi.chaise), accelere(p) ? p.acceleration : ''].join('|');
+    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour, estMembre(p, moi.chaise), accelere(p) ? p.acceleration : '', JSON.stringify(p.enveloppes || null)].join('|');
   var html = '', m, art, autre, attente = null, dort, gv;
   if (signature === dernierEcranJoueur) return;
   dernierEcranJoueur = signature;
@@ -3906,6 +4062,7 @@ function afficherTourJoueur(code, p, moi) {
   }
   if (p.etat === 'finie') {
     html += '<p class="ok">' + echapper(t('joueur_finie')) + '</p>';
+    html += blocEnveloppes(code, p, false, moi.chaise);
   } else if (r.role === 'rien') {
     html += '<p>' + echapper(t('joueur_rien')) + '</p>';
   } else {
