@@ -1,10 +1,10 @@
-<!-- V3(17) TEST · L'Espoyr par le jeu · présentation : cercles côte à côte, chaises, tour suivant -->
+<!-- V3(18) TEST · L'Espoyr par le jeu · l'écran du commerçant, une chose à la fois -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(17) TEST</title>
+<title>L'Espoyr par le jeu · V3(18) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -83,7 +83,19 @@ body.presentation #scene { overflow-x: hidden; }
 .pot-membres { font-size: 18px; margin: 0; color: #4a5662; }
 .chaises-compte { text-align: center; font-weight: 700; margin: 4px 0; }
 .chaises { display: flex; gap: 3px; justify-content: center; margin: 0 0 16px; }
-.chaise-case { flex: 1 1 0; min-width: 0; max-width: 64px; border: 2px solid #9aa5b1; border-radius: 6px; background: #e5e7eb; text-align: center; padding: 2px 1px; }
+.chaise-col { flex: 1 1 0; min-width: 0; max-width: 64px; }
+.barres { display: flex; align-items: flex-end; justify-content: center; gap: 1px; height: 70px; border-bottom: 1px solid #9aa5b1; margin-top: 4px; }
+.barre { flex: 0 1 9px; min-width: 3px; border-radius: 2px 2px 0 0; }
+.barre-pe { background: #6b7280; } .barre-py { background: #3b82f6; } .barre-me { background: #9ca3af; } .barre-my { background: #93c5fd; }
+.barres i, .barres-lettres i { flex: 0 0 3px; }
+.barres-lettres { display: flex; justify-content: center; gap: 1px; font-size: 9px; color: #4a5662; }
+.barres-lettres span { flex: 0 1 9px; min-width: 3px; text-align: center; overflow: hidden; }
+.barres-tete { display: flex; justify-content: center; gap: 1px; font-size: 13px; line-height: 1; }
+.barres-tete span { flex: 0 1 19px; min-width: 7px; text-align: center; }
+.barres-tete i { flex: 0 0 3px; }
+.barres-legende { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; font-size: 13px; margin: 0 0 4px; }
+.barres-legende b { display: inline-block; width: 11px; height: 11px; vertical-align: -1px; margin-right: 3px; }
+.chaise-case { border: 2px solid #9aa5b1; border-radius: 6px; background: #e5e7eb; text-align: center; padding: 2px 1px; }
 .chaise-case b { display: block; font-size: 20px; }
 .chaise-case span { display: block; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chaise-case.fait { background: #bbf7d0; border-color: #15803d; }
@@ -98,7 +110,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(17) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(18) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1010,9 +1022,28 @@ function attendusDuCercle(attendus, nbGroupes, g) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.13.0         BUILD : V3(17) TEST
+   MODULE : jeu (index.html)          VERSION : 1.14.0         BUILD : V3(18) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation et places, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.12.0 -> 1.13.0 (demandes de Didier, 20 déc. 2026 04:46-06:06) :
+   MODIFIE : jeu 1.13.0 -> 1.14.0 (Didier, 20 déc. 07:41-07:42, « je ne comprends rien ») :
+             · l'écran du commerçant ne montre plus qu'une chose à faire à la fois :
+               1. le client arrive : « Votre client : … », la case du prix déjà remplie avec
+                  le prix du catalogue, un seul bouton « Annoncer ce prix » ;
+               2. on attend : « Vous demandez X. Votre client prépare son paiement. » ;
+               3. le client paie : le prix, ce qu'il donne, la monnaie à rendre et d'où elle
+                  sort, un seul bouton « J'accepte » ; changer le prix ou accepter moins de
+                  bons est rangé sous « ▸ Je ne suis pas d'accord », replié.
+             · chez le commerçant, un robot s'appelle « un robot (un joueur automatique) » :
+               son comportement n'est dit qu'à la régie ;
+             · le seau du projet n'a plus d'anse (Didier, 20 déc. 07:45) ;
+             · sous chaque chaise de l'écran de la régie, quatre barres : compte de la
+               personne en € et en bons, magasin en € et en bons (Didier, 07:53-07:54) ;
+               une échelle pour les €, une pour les bons, communes à toute la salle : la
+               barre la plus haute est le plus gros solde du moment.
+     DÉCIDE (1.14.0) : rien de neuf dans la base. La monnaie dite au commerçant se calcule
+       comme dans calculerAchat (au plus plafondRenduYes en bons, et ce que la caisse a).
+     AUTRE OPTION : garder tous les boutons visibles, comme avant.
+     CE QUE ÇA COÛTE : changer le prix pendant une proposition demande un geste de plus.
+   (1.13.0 : jeu 1.12.0 -> 1.13.0 (demandes de Didier, 20 déc. 2026 04:46-06:06) :
              · l'écran de la régie : les cercles côte à côte (pot, projet, chaises), et dans
                le mode présentation des flèches ◀ ▶ qui font glisser d'un cercle à l'autre ;
                une flèche arrête le défilement de 5 minutes, comme un bouton de cercle ;
@@ -1036,7 +1067,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
      AUTRE OPTION : une seule couleur pour « pas fini » ; ou une accélération sans clé dans la
        base (les téléphones ne sauraient pas qu'elle a lieu).
      CE QUE ÇA COÛTE : trois couleurs à expliquer ; les règles de la base sont à republier ;
-       pendant l'accélération, une personne ne décide plus de ses achats.
+       pendant l'accélération, une personne ne décide plus de ses achats.)
    (1.12.0 : jeu 1.11.0 -> 1.12.0 (premier essai réel de Didier, 19 déc. 2026 15:59-16:01) :
              · en haut de l'écran du joueur, en gros : son prénom, sa chaise, son magasin, son cercle ;
              · un bandeau de couleur dit le rôle du tour : CLIENT ou COMMERÇANT ;
@@ -1218,7 +1249,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(17) TEST';
+var BUILD = 'V3(18) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1459,22 +1490,26 @@ var CLES = {
   acheteur_prix_robot: 'Ce magasin est tenu par un robot : son prix va s\'afficher ici.',
   acheteur_enregistre: '{magasin} (chaise {chaise}) a accepté votre proposition. La régie enregistre votre paiement…',
   vendeur_titre: '🏪 Ce tour-ci, vous êtes COMMERÇANT : restez à votre chaise, un client vient chez vous',
-  vendeur_client: '{prenom} arrive de la chaise {chaise}',
-  vendeur_veut: 'Il ou elle veut {qte} × {article}. Dites-lui le prix, puis tapez-le ici.',
-  vendeur_prix_demande: 'Vous avez demandé {prix}. {prenom} prépare sa proposition.',
-  vendeur_proposition: '{prenom} propose {euros} + {yes}, {monnaie}.',
-  vendeur_monnaie_euros: 'monnaie en euros',
-  vendeur_monnaie_yes: 'monnaie en {bon}',
-  vendeur_monnaie_yes_court: 'monnaie en {bon}, mais votre magasin ne peut en rendre que {yes} : le reste, {euros}, sera rendu en euros',
-  vendeur_monnaie_aucune: 'compte juste, sans monnaie',
+  vendeur_client: 'Votre client : {qui}, chaise {chaise}',
+  vendeur_robot: 'un robot (un joueur automatique)',
+  vendeur_veut: 'Votre client veut acheter {qte} × {article}. Quel prix lui demandez-vous ?',
+  vendeur_annoncer: 'Annoncer ce prix',
+  vendeur_prix_demande: 'Vous demandez {prix}. Votre client prépare son paiement.',
+  vendeur_achete_au_prix: 'Votre client achète {qte} × {article} au prix de {prix}.',
+  vendeur_donne_euros: 'Il vous donne {euros} (rien en {bon}).',
+  vendeur_donne_tout: 'Il vous donne {euros} et {yes}.',
+  vendeur_monnaie_euros: 'Vous lui rendez {euros} de monnaie, en euros.',
+  vendeur_monnaie_yes: 'Vous lui rendez {yes} de monnaie, pris dans votre caisse.',
+  vendeur_monnaie_yes_court: 'Vous lui rendez {yes} de monnaie, pris dans votre caisse, et le reste, {euros}, en euros.',
+  vendeur_monnaie_aucune: 'Le compte est juste : pas de monnaie à rendre.',
   vendeur_accepter: 'J\'accepte',
-  vendeur_plafond: 'Je veux bien au plus',
-  vendeur_renvoyer: 'Renvoyer avec ce plafond',
+  vendeur_pas_d_accord: 'Je ne suis pas d\'accord',
+  vendeur_plafond: 'Je n\'accepte pas plus de',
+  vendeur_renvoyer: 'Renvoyer avec cette limite',
   vendeur_attend_correction: 'Vous acceptez au plus {max}. {prenom} corrige sa proposition.',
   vendeur_accepte: 'Vous avez accepté. La régie enregistre la vente…',
   vendeur_tape_prix: 'Le prix (TVA comprise), en euros',
-  vendeur_repere: 'Prix du catalogue, pour repère : {prix}. Vous pouvez demander un autre prix.',
-  vendeur_encaisser: 'Encaisser',
+  vendeur_repere: 'C\'est le prix du catalogue ({prix}). Vous pouvez le changer.',
   vendeur_changer: 'Changer le prix',
   vendeur_robot_ne_peut_pas: 'Ce client n\'a pas assez pour payer ce prix. Vous pouvez le baisser.',
   payer_demande: '{magasin} (chaise {chaise}) vous demande {prix}',
@@ -1636,6 +1671,9 @@ var CLES = {
   regie_chaise_attente: 'achat pas encore fini',
   regie_chaise_sans_achat: 'pas d\'achat ce tour',
   regie_chaise_libre: 'ni achat ni vente ce tour',
+  regie_barres_personne: 'Compte de la personne : €',
+  regie_barres_magasin: 'Magasin : €',
+  regie_barres_titre: 'Compte : {pe} · {py} — Magasin : {me} · {my}',
   presentation_avant: '◀',
   presentation_apres: '▶',
   regie_pot_pluie: '🌧 +{yes} : {n} membre(s) contributeur(s), {part} {bon} chacun',
@@ -3027,8 +3065,7 @@ function dessinSeau(g) {
     '<rect class="eau" id="eau' + g + '" x="60" y="' + SEAU_BAS + '" width="200" height="0" fill="url(#seauBleu' + g + ')" clip-path="url(#seauDedans' + g + ')"/>' +
     '<ellipse class="rond" id="rond' + g + '" cx="160" cy="' + SEAU_BAS + '" rx="40" ry="8"/>' +
     '<path class="debord" d="M66 118 Q58 150 62 190 Q70 150 74 122 Z"/><path class="debord" d="M254 118 Q262 150 258 190 Q250 150 246 122 Z"/>' +
-    '<path class="seau-bord" d="M70 120 L250 120 L228 320 L92 320 Z" fill="none" stroke-width="6" stroke-linejoin="round"/>' +
-    '<path class="seau-bord" d="M70 120 Q160 40 250 120" fill="none" stroke-width="4"/></svg>' +
+    '<path class="seau-bord" d="M70 120 L250 120 L228 320 L92 320 Z" fill="none" stroke-width="6" stroke-linejoin="round"/></svg>' +
     '<p class="seau-annonce" id="seauAnnonce' + g + '"></p><p class="seau-objectif" id="seauObjectif' + g + '"></p><ul class="seau-historique" id="seauLignes' + g + '"></ul></div>';
 }
 
@@ -3120,7 +3157,7 @@ function majSeaux(p) {
     // Les chaises juste sous le dessin du projet, avant les annonces et l'historique.
     for (g = 1; g <= p.nbGroupes; g++) {
       rangee = document.createElement('div');
-      rangee.innerHTML = '<p class="chaises-compte" id="chaisesCompte' + g + '"></p><div class="chaises" id="chaises' + g + '"></div>';
+      rangee.innerHTML = '<p class="chaises-compte" id="chaisesCompte' + g + '"></p><div id="chaises' + g + '"></div>';
       annonce = document.getElementById('seauAnnonce' + g);
       annonce.parentNode.insertBefore(rangee, annonce);
     }
@@ -3245,6 +3282,12 @@ function majPots(p) {
    est dans un autre cercle : chacun suit le même achat). Lecture seule. */
 function majChaises(p) {
   var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, suivi = {}, c, co, g, k, h, etat, classe, faits, attendus, el, titre, n;
+  var s = soldes(relireJournal(p)), maxE = 0, maxY = 0, bon;
+  // Les échelles : le plus gros solde de la salle, en € et en bons (comptes et magasins).
+  for (n = 1; n <= p.nbGroupes * REGLAGES.joueursParGroupe; n++) {
+    maxE = Math.max(maxE, s['chaise:' + n + '|EUR'] || 0, s['magasin:' + n + '|EUR'] || 0);
+    maxY = Math.max(maxY, s['chaise:' + n + '|YES'] || 0, s['magasin:' + n + '|YES'] || 0);
+  }
   for (c in courses) {
     if (!Object.prototype.hasOwnProperty.call(courses, c) || !courses[c]) continue;
     co = courses[c];
@@ -3254,7 +3297,10 @@ function majChaises(p) {
   for (g = 1; g <= p.nbGroupes; g++) {
     el = document.getElementById('chaises' + g);
     if (!el) continue;
-    h = ''; faits = 0; attendus = 0;
+    bon = nomBon(p.groupes && p.groupes[g]);
+    h = '<div class="barres-legende" id="barresLegende' + g + '"><span><b class="barre-pe"></b>' + echapper(t('regie_barres_personne')) + '</span><span><b class="barre-py"></b>' + echapper(bon) + '</span><span>│</span>' +
+      '<span><b class="barre-me"></b>' + echapper(t('regie_barres_magasin')) + '</span><span><b class="barre-my"></b>' + echapper(bon) + '</span></div><div class="chaises">';
+    faits = 0; attendus = 0;
     for (k = 1; k <= REGLAGES.joueursParGroupe; k++) {
       n = (g - 1) * REGLAGES.joueursParGroupe + k;
       if (p.etat !== 'en_cours' || !suivi[n]) { classe = 'libre'; titre = t('regie_chaise_libre'); }
@@ -3265,11 +3311,28 @@ function majChaises(p) {
         else if (etat === 'regie_etat_robot_sans_argent') { classe = 'sans-achat'; titre = t('regie_chaise_sans_achat'); }
         else { classe = ''; titre = t('regie_chaise_attente'); }
       }
-      h += '<div class="chaise-case' + (classe ? ' ' + classe : '') + '" id="chaiseCase' + n + '" title="' + echapper(magasinDeChaise(n).nom + ' · ' + titre) + '"><b>' + n + '</b><span>' + echapper(magasinDeChaise(n).nom) + '</span></div>';
+      h += '<div class="chaise-col"><div class="chaise-case' + (classe ? ' ' + classe : '') + '" id="chaiseCase' + n + '" title="' + echapper(magasinDeChaise(n).nom + ' · ' + titre) + '"><b>' + n + '</b><span>' + echapper(magasinDeChaise(n).nom) + '</span></div>' +
+        barresDeChaise(n, s, maxE, maxY, bon) + '</div>';
     }
-    el.innerHTML = h;
+    el.innerHTML = h + '</div>';
     document.getElementById('chaisesCompte' + g).innerHTML = p.etat === 'en_cours' ? echapper(t('regie_chaises_compte', { faits: faits, attendus: attendus })) : '';
   }
+}
+
+// Les quatre barres d'une chaise : compte de la personne (€, bons), puis magasin (€, bons).
+// Sous les deux barres du compte de la personne, une petite tête 👤 (Didier, 07:54) ; rien sous le magasin (07:55).
+// Hauteur en pour cent de l'échelle ; un solde nul ou négatif n'a pas de barre.
+function barresDeChaise(n, s, maxE, maxY, bon) {
+  var v = [['pe', s['chaise:' + n + '|EUR'] || 0, maxE], ['py', s['chaise:' + n + '|YES'] || 0, maxY], null,
+    ['me', s['magasin:' + n + '|EUR'] || 0, maxE], ['my', s['magasin:' + n + '|YES'] || 0, maxY]], h = '', l = '', i, pc;
+  for (i = 0; i < v.length; i++) {
+    if (!v[i]) { h += '<i></i>'; l += '<i></i>'; continue; }
+    pc = v[i][2] > 0 && v[i][1] > 0 ? Math.round(v[i][1] * 1000 / v[i][2]) / 10 : 0;
+    h += '<span class="barre barre-' + v[i][0] + '" data-centimes="' + v[i][1] + '" style="height:' + pc + '%"></span>';
+    l += '<span>' + echapper(i % 3 === 0 ? '€' : bon.charAt(0)) + '</span>';
+  }
+  return '<div class="barres" id="barres' + n + '" title="' + echapper(t('regie_barres_titre', { pe: enEuros(v[0][1]), py: enYes(v[1][1], bon), me: enEuros(v[3][1]), my: enYes(v[4][1], bon) })) + '">' + h + '</div><div class="barres-lettres">' + l + '</div>' +
+    '<div class="barres-tete"><span class="tete">👤</span><i></i><span></span></div>';
 }
 
 /* ---------- MODE PRÉSENTATION (régie) ----------
@@ -3534,24 +3597,25 @@ function afficherTourJoueur(code, p, moi) {
         if (!(p.accords && p.accords[tour] && p.accords[tour][chaiseAchat] === res.envoi)) html += '<p class="note">' + echapper(t('vendeur_par_robot')) + '</p>';
         html += ticketVendeur(res.ticket, autre, art, r.course, bon, tour);
       } else {
-        html += '<p class="role commercant">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t('vendeur_client', { prenom: autre, chaise: r.chaiseAutre })) + '</h2>';
+        html += '<p class="role commercant">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t('vendeur_client', { qui: prenomDeChaise(p, r.chaiseAutre) || t('vendeur_robot'), chaise: r.chaiseAutre })) + '</h2>';
         gv = cercleDeVacances(r.chaiseAutre, r.course) === null ? null : groupeDeChaise(r.chaiseAutre);
         if (gv !== null) html += '<p class="ok">' + echapper(t('vendeur_visiteur', { g: gv, bon: nomBon(p.groupes && p.groupes[gv]) })) + '</p>';
-        html += '<p>' + echapper(t('vendeur_veut', { qte: r.course.qte, article: art.nom })) + '</p>';
         if (res && res.statut === 'refuse' && !prenomDeChaise(p, r.chaiseAutre) && (!dem || res.envoi === dem.envoi)) html += '<p class="refus">' + echapper(t('vendeur_robot_ne_peut_pas')) + '</p>';
         if (acceptee) {
           html += '<p class="horloge">' + echapper(t('vendeur_accepte')) + '</p>';
         } else if (auDela) {
           html += '<p class="ok">' + echapper(t('vendeur_attend_correction', { max: enYes(plafond, bon), prenom: autre })) + '</p>';
         } else if (enCours) {
-          html += blocProposition(code, tour, r.chaiseAutre, dem, autre, bon, s['magasin:' + moi.chaise + '|YES'] || 0);
+          // 3. Le client paie : un seul bouton ; le reste est replié.
+          html += blocProposition(code, tour, r.chaiseAutre, dem, r.course, art, bon, s['magasin:' + moi.chaise + '|YES'] || 0);
         } else if (typeof prix === 'number') {
-          html += '<p class="ok">' + echapper(t('vendeur_prix_demande', { prix: enEuros(prix), prenom: autre })) + '</p>';
-        }
-        if (!acceptee) {
-          html += '<label>' + echapper(t('vendeur_tape_prix')) + '<br><input id="prixVendeur" inputmode="decimal" placeholder="' + echapper(enEuros(prixCatalogue(r.course))) + '"> €</label>';
-          html += '<p class="note">' + echapper(t('vendeur_repere', { prix: enEuros(prixCatalogue(r.course)) })) + '</p>';
-          html += '<button class="' + (enCours ? 'second' : '') + '" onclick="encaisser(\'' + code + '\',' + tour + ',' + r.chaiseAutre + ')">' + echapper(t(typeof prix === 'number' ? 'vendeur_changer' : 'vendeur_encaisser')) + '</button><p class="refus" id="erreur"></p>';
+          // 2. On attend le client ; changer le prix reste possible, replié (ouvert si le robot ne peut pas payer).
+          html += '<p class="ok">' + echapper(t('vendeur_prix_demande', { prix: enEuros(prix) })) + '</p>';
+          html += '<details class="carte"' + (res && res.statut === 'refuse' ? ' open' : '') + '><summary>' + echapper(t('vendeur_changer')) + '</summary>' + champPrixVendeur(code, tour, r.chaiseAutre, r.course, prix, 'vendeur_changer') + '</details>';
+        } else {
+          // 1. Le client arrive : la case est déjà remplie avec le prix du catalogue.
+          html += '<p>' + echapper(t('vendeur_veut', { qte: r.course.qte, article: art.nom })) + '</p>';
+          html += champPrixVendeur(code, tour, r.chaiseAutre, r.course, prixCatalogue(r.course), 'vendeur_annoncer');
         }
       }
     }
@@ -3574,21 +3638,33 @@ function afficherTourJoueur(code, p, moi) {
   }
 }
 
-// Ce que le commerçant voit d'une proposition, et ses deux réponses.
-// yesMagasin : les Yes du magasin du commerçant, pour le prévenir s'il ne peut pas tout rendre.
-function blocProposition(code, tour, chaiseAcheteur, dem, prenom, bon, yesMagasin) {
-  var monnaie = dem.euros - (dem.prix - dem.yes), texteMonnaie, rendable;
+// La case du prix et son bouton (« Annoncer ce prix » ou « Changer le prix »).
+function champPrixVendeur(code, tour, chaiseAcheteur, course, valeur, cleBouton) {
+  return '<label>' + echapper(t('vendeur_tape_prix')) + '<br><input id="prixVendeur" inputmode="decimal" value="' + echapper(enEuros(valeur).replace(' €', '')) + '"> €</label>' +
+    '<p class="note">' + echapper(t('vendeur_repere', { prix: enEuros(prixCatalogue(course)) })) + '</p>' +
+    '<button onclick="encaisser(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ')">' + echapper(t(cleBouton)) + '</button><p class="refus" id="erreur"></p>';
+}
+
+// Ce que le commerçant voit d'une proposition : le prix, ce que le client donne, la monnaie
+// à rendre et d'où elle sort, et UN bouton. Changer le prix ou limiter les bons est replié.
+// La monnaie en bons se calcule comme dans calculerAchat : au plus plafondRenduYes, et au plus
+// ce que la caisse du magasin aura (ses bons plus ceux que le client donne).
+// yesMagasin : les bons du magasin du commerçant.
+function blocProposition(code, tour, chaiseAcheteur, dem, course, art, bon, yesMagasin) {
+  var monnaie = dem.euros - (dem.prix - dem.yes), texteMonnaie, rendable, h;
   rendable = Math.min(monnaie, Math.round(REGLAGES.plafondRenduYes * 100), yesMagasin + dem.yes);
   if (monnaie <= 0) texteMonnaie = t('vendeur_monnaie_aucune');
-  else if (dem.rendu === 'YES' && yesMagasin + dem.yes < Math.min(monnaie, Math.round(REGLAGES.plafondRenduYes * 100))) {
-    texteMonnaie = t('vendeur_monnaie_yes_court', { bon: bon, yes: enYes(rendable, bon), euros: enEuros(monnaie - rendable) });
-  }
-  else if (dem.rendu === 'YES') texteMonnaie = t('vendeur_monnaie_yes', { bon: bon });
-  else texteMonnaie = t('vendeur_monnaie_euros');
-  var h = '<div class="carte"><b>' + echapper(t('vendeur_proposition', { prenom: prenom, euros: enEuros(dem.euros), yes: enYes(dem.yes, bon), monnaie: texteMonnaie })) + '</b><br>';
-  h += '<button onclick="accepter(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ',\'' + echapper(dem.envoi) + '\')">' + echapper(t('vendeur_accepter')) + '</button><br>';
-  h += '<label>' + echapper(t('vendeur_plafond')) + ' <input id="plafondVendeur" inputmode="decimal" size="6" value="' + echapper((dem.yes / 100).toFixed(2).replace('.', ',')) + '"> ' + echapper(bon) + '</label><br>';
-  h += '<button class="second" onclick="fixerPlafond(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ')">' + echapper(t('vendeur_renvoyer')) + '</button><p class="refus" id="erreurPlafond"></p></div>';
+  else if (dem.rendu !== 'YES') texteMonnaie = t('vendeur_monnaie_euros', { euros: enEuros(monnaie) });
+  else if (rendable < monnaie) texteMonnaie = t('vendeur_monnaie_yes_court', { yes: enYes(rendable, bon), euros: enEuros(monnaie - rendable) });
+  else texteMonnaie = t('vendeur_monnaie_yes', { yes: enYes(monnaie, bon) });
+  h = '<div class="carte" id="propositionVendeur"><p><b>' + echapper(t('vendeur_achete_au_prix', { qte: course.qte, article: art.nom, prix: enEuros(dem.prix) })) + '</b></p>' +
+    '<p>' + echapper(dem.yes > 0 ? t('vendeur_donne_tout', { euros: enEuros(dem.euros), yes: enYes(dem.yes, bon) }) : t('vendeur_donne_euros', { euros: enEuros(dem.euros), bon: bon })) + '</p>' +
+    '<p>' + echapper(texteMonnaie) + '</p>';
+  h += '<button id="boutonAccepter" onclick="accepter(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ',\'' + echapper(dem.envoi) + '\')">' + echapper(t('vendeur_accepter')) + '</button><p class="refus" id="erreurPlafond"></p>';
+  h += '<details id="pasDAccord"><summary>' + echapper(t('vendeur_pas_d_accord')) + '</summary>';
+  h += '<p><label>' + echapper(t('vendeur_plafond')) + ' <input id="plafondVendeur" inputmode="decimal" size="6" value="' + echapper((dem.yes / 100).toFixed(2).replace('.', ',')) + '"> ' + echapper(bon) + '</label><br>' +
+      '<button class="second" onclick="fixerPlafond(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ')">' + echapper(t('vendeur_renvoyer')) + '</button></p>';
+  h += champPrixVendeur(code, tour, chaiseAcheteur, course, dem.prix, 'vendeur_changer') + '</details></div>';
   return h;
 }
 
