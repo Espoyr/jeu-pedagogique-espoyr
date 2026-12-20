@@ -1,10 +1,10 @@
-<!-- V3(20) TEST · L'Espoyr par le jeu · le client sans bons, le bouton de membre sans texte -->
+<!-- V3(21) TEST · L'Espoyr par le jeu · le texte d'accueil : votre chaise, vos deux rôles -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(20) TEST</title>
+<title>L'Espoyr par le jeu · V3(21) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -112,7 +112,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(20) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(21) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1024,9 +1024,12 @@ function attendusDuCercle(attendus, nbGroupes, g) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.16.0         BUILD : V3(20) TEST
+   MODULE : jeu (index.html)          VERSION : 1.16.1         BUILD : V3(21) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation et places, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.15.0 -> 1.16.0 (Didier, 20 déc. 08:39-08:43) :
+   MODIFIE : jeu 1.16.0 -> 1.16.1 (Didier, 20 déc. 09:17-09:18) : le texte qui donne sa chaise à la
+             personne dit ses deux rôles et l'invite à regagner sa chaise en attendant tout le monde.
+     DÉCIDE : rien.
+   (1.16.0 : jeu 1.15.0 -> 1.16.0 (Didier, 20 déc. 08:39-08:43) :
              · un client qui n'a aucun bon sur son compte ne voit plus la case des bons
                (« jusqu'à 0,00 ») : à sa place, comment en obtenir (monnaie en bons, prime,
                projet) ; « Combien d'Espoyr » s'élide (fonction deBon) ;
@@ -1036,7 +1039,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
      DÉCIDE (1.16.0) : rien de neuf dans la base. Sans bons, la case devient un champ caché
        à 0 : le calcul et l'envoi ne changent pas.
      AUTRE OPTION : garder la case, inactive, avec la phrase en dessous.
-     CE QUE ÇA COÛTE : l'écran change d'allure le jour où la personne a ses premiers bons.
+     CE QUE ÇA COÛTE : l'écran change d'allure le jour où la personne a ses premiers bons.)
    (1.15.0 : jeu 1.14.0 -> 1.15.0 (Didier, 20 déc. 08:11-08:12 : « le régisseur ne voit rien ») :
              · pendant la partie, une barre de commandes reste en haut de l'écran de la
                régie, même quand on fait défiler, en mode normal comme en présentation :
@@ -1273,7 +1276,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(20) TEST';
+var BUILD = 'V3(21) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1631,7 +1634,7 @@ var CLES = {
   joueur_prenom: 'Votre prénom (20 caractères au plus)',
   joueur_entrer: 'Entrer dans la partie',
   joueur_bienvenue: 'Bonjour {prenom}.',
-  joueur_place: 'Vous êtes à la chaise {chaise} : {magasin}, cercle {g}. Allez vous asseoir à la chaise {chaise}. Ici, le bon s\'appelle {bon}.',
+  joueur_place: 'Nous vous avons réservé la chaise {chaise}, dans le cercle {g}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, {magasin}, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, le bon s\'appelle {bon}.',
   joueur_retard: 'Vous arrivez en cours de partie : vous prenez la place du robot de la chaise {chaise} ({magasin}, cercle {g}). Son compte et son magasin sont maintenant les vôtres, tels qu\'il les a laissés. Allez vous asseoir à la chaise {chaise}.',
   acheteur_par_robot: 'Cet achat a été fait par le robot qui tenait votre chaise, avant votre arrivée.',
   vendeur_par_robot: 'Cette vente a été faite par le robot qui tenait votre chaise, avant votre arrivée.',
