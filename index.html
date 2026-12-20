@@ -1,10 +1,10 @@
-<!-- V3(22) TEST · L'Espoyr par le jeu · le texte d'accueil dit l'activité : « vous tenez une Ferme » -->
+<!-- V3(23) TEST · L'Espoyr par le jeu · un QR code de la partie sur l'écran de la régie -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(22) TEST</title>
+<title>L'Espoyr par le jeu · V3(23) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -71,6 +71,10 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 .pluie { opacity: 0; animation: pluie .9s cubic-bezier(.55,0,1,.45) forwards; }
 @keyframes pluie { 0% { transform: translateY(-14px); opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(var(--fin)); opacity: 0; } }
 details.info { display: inline-block; }
+.ecran-qr { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; background: #ffffff; overflow: auto; padding: 16px; text-align: center; }
+.ecran-qr h1 { font-size: 32px; margin: 8px 0; }
+.ecran-qr .qr svg { width: 62vh; max-width: 90vw; height: auto; }
+.ecran-qr ol { display: inline-block; text-align: left; font-size: 20px; max-width: 760px; margin: 8px auto; }
 button.info-bouton { background: none; border: none; padding: 0 2px; margin: 0; color: #1d4ed8; font-size: 20px; cursor: pointer; width: auto; min-height: 0; }
 details.info summary { cursor: pointer; color: #1d4ed8; font-size: 20px; list-style: none; }
 /* Le mode présentation : un cercle à la fois, sans l'écran de la régie */
@@ -113,7 +117,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(22) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(23) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1042,16 +1046,245 @@ function attendusDuCercle(attendus, nbGroupes, g) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.16.2         BUILD : V3(22) TEST
-   NIVEAU : 2 (emploie journal, achat, vote, circulation et places, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.16.1 -> 1.16.2 (Didier, 20 déc. 10:33-10:41) :
+   MODULE : qr                        VERSION : 1.0.0          NIVEAU : 0
+   MODIFIE : rien (module nouveau, décision de Didier du 20 déc. 2026, 11:52-11:53 : un QR
+             code du lien de la partie sur l'écran de la régie, fabriqué dans le fichier).
+   DÉCIDE : le QR est fabriqué ici, sans rien charger d'extérieur : mode octets, correction
+            d'erreur M (15 % du code peut être abîmé), versions 1 à 6 (106 octets au plus).
+   AUTRE OPTION : une bibliothèque chargée depuis un CDN, ou une image fabriquée par un site.
+   CE QUE ÇA COÛTE : un texte de plus de 106 octets n'a pas de QR (qrMatrice rend null) ;
+            l'écran garde alors le lien écrit, seul.
+
+   ORGANIGRAMME
+   - Entrées : qrMatrice(texte), qrSvg(texte, taillePx).
+   - États : aucun (fonctions sans mémoire).
+   - Sorties : qrMatrice rend un tableau de lignes de booléens (true : module noir), ou null
+     si le texte est vide ou trop long ; qrSvg rend le dessin SVG (marge de 4 modules
+     comprise), ou null dans les mêmes cas.
+   - Lecture seule : tout le module. Il ne requiert aucun autre module.
+   - Ce qui ne mène nulle part : rien.
+   ========================================================================== */
+
+var QR_VERSION = '1.0.0';
+
+// Correction M, versions 1 à 6 : [octets de correction par bloc, nombre de blocs, octets de données au total].
+var QR_BLOCS_M = [null, [10, 1, 16], [16, 1, 28], [26, 1, 44], [18, 2, 64], [24, 2, 86], [16, 4, 108]];
+// Centres des motifs d'alignement, versions 1 à 6.
+var QR_ALIGNEMENT = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34]];
+
+function qrMul(x, y) {
+  var z = 0, i;
+  for (i = 7; i >= 0; i--) {
+    z = (z << 1) ^ ((z >>> 7) * 0x11D);
+    z ^= ((y >>> i) & 1) * x;
+  }
+  return z & 0xFF;
+}
+
+function qrDiviseur(degre) {
+  var r = [], i, j, racine = 1;
+  for (i = 0; i < degre - 1; i++) r.push(0);
+  r.push(1);
+  for (i = 0; i < degre; i++) {
+    for (j = 0; j < r.length; j++) {
+      r[j] = qrMul(r[j], racine);
+      if (j + 1 < r.length) r[j] ^= r[j + 1];
+    }
+    racine = qrMul(racine, 0x02);
+  }
+  return r;
+}
+
+function qrReste(donnees, diviseur) {
+  var r = [], i, k, f;
+  for (i = 0; i < diviseur.length; i++) r.push(0);
+  for (k = 0; k < donnees.length; k++) {
+    f = donnees[k] ^ r.shift();
+    r.push(0);
+    for (i = 0; i < r.length; i++) r[i] ^= qrMul(diviseur[i], f);
+  }
+  return r;
+}
+
+function qrOctets(texte) {
+  var s = unescape(encodeURIComponent(texte)), o = [], i;
+  for (i = 0; i < s.length; i++) o.push(s.charCodeAt(i));
+  return o;
+}
+
+function qrMatrice(texte) {
+  var octets, version, bloc, nbDonnees, bits = [], i, j, k, x, y, taille, m, fonction, mots, blocs, ec, court, nbCourts, longueurCourte,
+    resultat, meilleur = null, meilleurePenalite = -1, masque, pen, diviseur, ali, droite, vert, haut, n;
+  if (typeof texte !== 'string' || texte.length === 0) return null;
+  octets = qrOctets(texte);
+  version = 0;
+  for (i = 1; i <= 6; i++) { if (octets.length + 2 <= QR_BLOCS_M[i][2]) { version = i; break; } }
+  if (!version) return null;
+  bloc = QR_BLOCS_M[version];
+  nbDonnees = bloc[2];
+  function ajouter(val, len) { var b; for (b = len - 1; b >= 0; b--) bits.push((val >>> b) & 1); }
+  ajouter(4, 4);
+  ajouter(octets.length, 8);
+  for (i = 0; i < octets.length; i++) ajouter(octets[i], 8);
+  ajouter(0, Math.min(4, nbDonnees * 8 - bits.length));
+  ajouter(0, (8 - bits.length % 8) % 8);
+  for (k = 0xEC; bits.length < nbDonnees * 8; k ^= 0xEC ^ 0x11) ajouter(k, 8);
+  mots = [];
+  for (i = 0; i < bits.length; i += 8) {
+    n = 0; for (j = 0; j < 8; j++) n = (n << 1) | bits[i + j];
+    mots.push(n);
+  }
+  // Blocs (versions 1 à 6 : tous de même longueur), correction, entrelacement.
+  blocs = []; ec = [];
+  longueurCourte = nbDonnees / bloc[1];
+  diviseur = qrDiviseur(bloc[0]);
+  for (i = 0; i < bloc[1]; i++) {
+    court = mots.slice(i * longueurCourte, (i + 1) * longueurCourte);
+    blocs.push(court);
+    ec.push(qrReste(court, diviseur));
+  }
+  resultat = [];
+  for (i = 0; i < longueurCourte; i++) for (j = 0; j < blocs.length; j++) resultat.push(blocs[j][i]);
+  for (i = 0; i < bloc[0]; i++) for (j = 0; j < ec.length; j++) resultat.push(ec[j][i]);
+  nbCourts = resultat.length;
+
+  taille = version * 4 + 17;
+  m = []; fonction = [];
+  for (y = 0; y < taille; y++) {
+    m.push([]); fonction.push([]);
+    for (x = 0; x < taille; x++) { m[y].push(false); fonction[y].push(false); }
+  }
+  function poser(px, py, noir) { m[py][px] = noir; fonction[py][px] = true; }
+  // Motifs de repérage (trois coins) et leurs séparateurs.
+  function reperage(cx, cy) {
+    var dx, dy, d, xx, yy;
+    for (dy = -4; dy <= 4; dy++) for (dx = -4; dx <= 4; dx++) {
+      xx = cx + dx; yy = cy + dy;
+      if (xx < 0 || xx >= taille || yy < 0 || yy >= taille) continue;
+      d = Math.max(Math.abs(dx), Math.abs(dy));
+      poser(xx, yy, d !== 2 && d !== 4);
+    }
+  }
+  // Lignes de synchronisation.
+  for (i = 0; i < taille; i++) { poser(6, i, i % 2 === 0); poser(i, 6, i % 2 === 0); }
+  reperage(3, 3); reperage(taille - 4, 3); reperage(3, taille - 4);
+  // Motifs d'alignement (sauf sur les motifs de repérage).
+  ali = QR_ALIGNEMENT[version];
+  for (i = 0; i < ali.length; i++) for (j = 0; j < ali.length; j++) {
+    if ((i === 0 && j === 0) || (i === 0 && j === ali.length - 1) || (i === ali.length - 1 && j === 0)) continue;
+    for (y = -2; y <= 2; y++) for (x = -2; x <= 2; x++) poser(ali[i] + x, ali[j] + y, Math.max(Math.abs(x), Math.abs(y)) !== 1);
+  }
+  // Réserver la place du format (écrite plus bas), et le module toujours noir.
+  formatEcrire(0);
+  // Données, en zigzag depuis le coin bas droit.
+  k = 0;
+  for (droite = taille - 1; droite >= 1; droite -= 2) {
+    if (droite === 6) droite = 5;
+    for (vert = 0; vert < taille; vert++) {
+      for (j = 0; j < 2; j++) {
+        x = droite - j;
+        haut = ((droite + 1) & 2) === 0;
+        y = haut ? taille - 1 - vert : vert;
+        if (!fonction[y][x] && k < nbCourts * 8) {
+          m[y][x] = ((resultat[k >>> 3] >>> (7 - (k & 7))) & 1) === 1;
+          k++;
+        }
+      }
+    }
+  }
+  function formatEcrire(masq) {
+    var data = (0 << 3) | masq, rem = data, b, f;    // correction M : 00
+    for (b = 0; b < 10; b++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    f = ((data << 10) | rem) ^ 0x5412;
+    function bit(n2) { return ((f >>> n2) & 1) === 1; }
+    for (b = 0; b <= 5; b++) poser(8, b, bit(b));
+    poser(8, 7, bit(6)); poser(8, 8, bit(7)); poser(7, 8, bit(8));
+    for (b = 9; b < 15; b++) poser(14 - b, 8, bit(b));
+    for (b = 0; b < 8; b++) poser(taille - 1 - b, 8, bit(b));
+    for (b = 8; b < 15; b++) poser(8, taille - 15 + b, bit(b));
+    poser(8, taille - 8, true);
+  }
+  function masquer(masq) {
+    var xx, yy, inv;
+    for (yy = 0; yy < taille; yy++) for (xx = 0; xx < taille; xx++) {
+      if (fonction[yy][xx]) continue;
+      switch (masq) {
+        case 0: inv = (xx + yy) % 2 === 0; break;
+        case 1: inv = yy % 2 === 0; break;
+        case 2: inv = xx % 3 === 0; break;
+        case 3: inv = (xx + yy) % 3 === 0; break;
+        case 4: inv = (Math.floor(xx / 3) + Math.floor(yy / 2)) % 2 === 0; break;
+        case 5: inv = (xx * yy) % 2 + (xx * yy) % 3 === 0; break;
+        case 6: inv = ((xx * yy) % 2 + (xx * yy) % 3) % 2 === 0; break;
+        default: inv = ((xx + yy) % 2 + (xx * yy) % 3) % 2 === 0;
+      }
+      if (inv) m[yy][xx] = !m[yy][xx];
+    }
+  }
+  // Le masque qui donne le dessin le plus facile à lire (pénalités de la norme).
+  for (masque = 0; masque < 8; masque++) {
+    masquer(masque); formatEcrire(masque);
+    pen = qrPenalite(m);
+    if (meilleurePenalite < 0 || pen < meilleurePenalite) { meilleurePenalite = pen; meilleur = masque; }
+    masquer(masque);
+  }
+  masquer(meilleur); formatEcrire(meilleur);
+  return m;
+}
+
+function qrPenalite(m) {
+  var n = m.length, p = 0, x, y, i, run, noirs = 0, ligne, col, motifA = '10111010000', motifB = '00001011101', s1, s2;
+  for (y = 0; y < n; y++) {
+    ligne = ''; col = '';
+    for (x = 0; x < n; x++) { ligne += m[y][x] ? '1' : '0'; col += m[x][y] ? '1' : '0'; if (m[y][x]) noirs++; }
+    for (i = 0; i < 2; i++) {
+      s1 = i === 0 ? ligne : col;
+      run = 1;
+      for (x = 1; x <= n; x++) {
+        if (x < n && s1.charAt(x) === s1.charAt(x - 1)) run++;
+        else { if (run >= 5) p += 3 + run - 5; run = 1; }
+      }
+      for (x = 0; x + 11 <= n; x++) { s2 = s1.substr(x, 11); if (s2 === motifA || s2 === motifB) p += 40; }
+    }
+  }
+  for (y = 0; y + 1 < n; y++) for (x = 0; x + 1 < n; x++) {
+    if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) p += 3;
+  }
+  p += 10 * Math.floor(Math.abs(noirs * 100 / (n * n) - 50) / 5);
+  return p;
+}
+
+function qrSvg(texte, taillePx) {
+  var m = qrMatrice(texte), n, d = '', x, y, cote;
+  if (!m) return null;
+  n = m.length; cote = n + 8;
+  for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (m[y][x]) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + taillePx + '" height="' + taillePx + '" viewBox="0 0 ' + cote + ' ' + cote +
+    '" shape-rendering="crispEdges"><rect width="' + cote + '" height="' + cote + '" fill="#ffffff"/><path d="' + d + '" fill="#000000"/></svg>';
+}
+</script>
+<script>
+/* ==========================================================================
+   MODULE : jeu (index.html)          VERSION : 1.17.0         BUILD : V3(23) TEST
+   NIVEAU : 2 (emploie journal, achat, vote, circulation, places et qr, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.16.2 -> 1.17.0 (Didier, 20 déc. 11:52-11:59) : pendant l'attente des joueurs
+             (avant et après la clôture du vote), le bouton « 📱 Afficher le QR code » ouvre en
+             plein écran le QR du lien de la partie (code compris, module qr), le titre
+             « Rejoignez la partie X », trois étapes et l'adresse pour qui n'a pas d'appareil
+             photo ; « Fermer » y revient (ecranQr, ouvrirQr, fermerQr, rafraichirSalleRegie).
+     DÉCIDE : le QR n'existe que pendant l'attente ; s'il ne peut pas être fabriqué (lien
+       trop long), le bouton n'apparaît pas et le lien écrit reste seul. L'étape 3 ne parle
+       du cercle que s'il y a deux cercles ou plus.
+     AUTRE OPTION : le garder aussi pendant la partie, pour les retardataires.
+     CE QUE ÇA COÛTE : un retardataire tape le code, ou la régie lui donne le lien.
+   (1.16.2 : jeu 1.16.1 -> 1.16.2 (Didier, 20 déc. 10:33-10:41) :
              · le texte d'accueil dit l'activité (« Votre activité : vous tenez une Ferme. ») ;
                chaque magasin du CATALOGUE porte sa phrase ;
              · au vote, « …répondre aux trois critères ⓘ » : le ⓘ ouvre les trois critères
                en entier, les mêmes lignes qu'à l'accueil (lignesCriteres, listeCriteres,
                basculerCriteres).
              · les personnes sont placées en étoile autour du cercle : module places 1.2.0
-               (rien à changer ici : choisirChaise rend déjà la chaise).
+               (rien à changer ici : choisirChaise rend déjà la chaise).)
      DÉCIDE : la phrase est écrite magasin par magasin (champ activite), « vous tenez un/une … »
        pour un lieu, « vous êtes … » pour un métier.
      AUTRE OPTION : la construire depuis le nom avec un article deviné.
@@ -1306,7 +1539,7 @@ function attendusDuCercle(attendus, nbGroupes, g) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(22) TEST';
+var BUILD = 'V3(23) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1460,6 +1693,14 @@ var CLES = {
   creation_cercle_suivant: '(cercle suivant)',
   salle_regie_titre: 'Code de la partie : ',
   salle_regie_lien: 'Lien pour les joueurs (ou bien ils tapent le code sur l\'accueil du jeu) :',
+  salle_regie_qr_bouton: '📱 Afficher le QR code',
+  qr_titre: 'Rejoignez la partie {code}',
+  qr_etape_photo: 'Ouvrez l\'appareil photo de votre téléphone et visez ce carré.',
+  qr_etape_lien: 'Touchez le lien qui apparaît : le jeu s\'ouvre, déjà dans la bonne partie.',
+  qr_etape_prenom: 'Introduisez votre prénom et nous vous attribuerons une chaise numérotée.',
+  qr_etape_prenom_cercles: 'Introduisez votre prénom et nous vous attribuerons une chaise numérotée, dans le cercle auquel vous appartiendrez.',
+  qr_sans_photo: 'Pas d\'appareil photo ? Ouvrez {adresse} et tapez le code {code}.',
+  qr_fermer: 'Fermer',
   salle_regie_compte: '{n} personne(s) inscrite(s) sur {attendus} attendue(s), pour {total} chaises. Le jeu donne à chacune sa chaise, à tour de rôle dans les cercles. Les chaises libres seront tenues par des robots.',
   salle_regie_liberer: 'Libérer',
   commun_libre: 'libre (robot)',
@@ -2015,10 +2256,12 @@ function afficherSalleRegie(code, p) {
   var lien = window.location.origin + window.location.pathname + '?partie=' + code;
   var inscrits = 0;
   var html = '';
-  var g, c, uid, j;
+  var g, c, uid, j, dessinQr = qrSvg(lien, 600);
+  salleRegie = { code: code, p: p };
   for (uid in joueurs) { if (Object.prototype.hasOwnProperty.call(joueurs, uid)) inscrits++; }
   html += '<h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>';
   html += '<p>' + echapper(t('salle_regie_lien')) + '<br><b>' + echapper(lien) + '</b></p>';
+  if (dessinQr) html += '<p><button id="boutonQr" onclick="ouvrirQr()">' + echapper(t('salle_regie_qr_bouton')) + '</button></p>';
   html += '<p class="ok">' + echapper(t('salle_regie_compte', { n: inscrits, attendus: p.attendus, total: total })) + '</p>';
   for (g = 1; g <= p.nbGroupes; g++) {
     html += '<div class="carte"><b>' + echapper(t('commun_groupe', { g: g })) + '</b> · ' + echapper(t('commun_bon')) + ' <b class="yes">' + echapper(nomBon(p.groupes && p.groupes[g])) + '</b><table>';
@@ -2043,8 +2286,27 @@ function afficherSalleRegie(code, p) {
     html += '<p class="note">' + echapper(t('salle_regie_lancer_aide', { euros: euros(REGLAGES.eurosDepart), caisse: euros(REGLAGES.caisseMagasin), fonds: REGLAGES.fondsMagasin,
       reserve: REGLAGES.reservePotParPersonne, part: REGLAGES.contributionParTour })) + '</p>';
   }
+  if (dessinQr && qrOuvert) html += ecranQr(code, p, dessinQr);
   montrer(html);
 }
+
+// Le QR code en plein écran, pour le projecteur : ouvert par la régie pendant l'attente, refermé
+// par « Fermer ». L'état survit aux mises à jour de la liste des inscrits.
+var qrOuvert = false;
+var salleRegie = null;       // le dernier état affiché de la salle d'attente (code, partie)
+function rafraichirSalleRegie() { if (salleRegie) afficherSalleRegie(salleRegie.code, salleRegie.p); }
+function ecranQr(code, p, dessin) {
+  var adresse = window.location.host + window.location.pathname;
+  return '<div id="ecranQr" class="ecran-qr"><h1>' + echapper(t('qr_titre', { code: code })) + '</h1>' +
+    '<div class="qr">' + dessin + '</div><ol>' +
+    '<li>' + echapper(t('qr_etape_photo')) + '</li>' +
+    '<li>' + echapper(t('qr_etape_lien')) + '</li>' +
+    '<li>' + echapper(p.nbGroupes >= 2 ? t('qr_etape_prenom_cercles') : t('qr_etape_prenom')) + '</li></ol>' +
+    '<p class="note">' + echapper(t('qr_sans_photo', { adresse: adresse, code: code })) + '</p>' +
+    '<p><button id="fermerQr" onclick="fermerQr()">' + echapper(t('qr_fermer')) + '</button></p></div>';
+}
+function ouvrirQr() { qrOuvert = true; rafraichirSalleRegie(); }
+function fermerQr() { qrOuvert = false; rafraichirSalleRegie(); }
 
 /* ---------- VOTE DU PROJET (salle d'attente) ---------- */
 
