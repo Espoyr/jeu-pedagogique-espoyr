@@ -1,10 +1,10 @@
-<!-- V3(24) TEST · L'Espoyr par le jeu · le pot ne vit que des membres ; les personnes jouent entre elles ; tirage des enveloppes -->
+<!-- V3(25) TEST · L'Espoyr par le jeu · qui je suis en une phrase ; tickets qui disent quoi faire ensuite -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(24) TEST</title>
+<title>L'Espoyr par le jeu · V3(25) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -119,7 +119,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(24) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(25) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1320,9 +1320,20 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.18.0         BUILD : V3(24) TEST
+   MODULE : jeu (index.html)          VERSION : 1.19.0         BUILD : V3(25) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places et qr, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.17.0 -> 1.18.0 (Didier, 20 déc. 12:44-16:50, « ok pour tout ») :
+   MODIFIE : jeu 1.18.0 -> 1.19.0 (Didier, 21 déc. 15:32-15:48, « ok ») :
+             · la ligne d'identité devient une phrase (joueur_identite) ; le cercle n'y est nommé,
+               comme dans l'accueil (joueur_place), que s'il y a 2 cercles ou plus (clés *_cercles) ;
+             · les tickets disent quoi faire ensuite (ticket_retourne, ticket_prochain_tour) ;
+             · l'écran du client nomme la personne qui tient le commerce, ou dit que c'est un
+               robot (acheteur_va, acheteur_va_robot).
+     DÉCIDE : le ticket ne nomme pas la chaise du tour suivant : elle se décide au lancement du
+       tour (vacances, alertes) ; c'est l'écran de ce tour qui la donne.
+     AUTRE OPTION : calculer d'avance les courses du tour suivant pour les citer au ticket.
+     CE QUE ÇA COÛTE : deux clés de plus pour une même phrase (avec ou sans cercle) ; le prénom
+       affiché est celui de la personne assise au moment où l'écran se dessine.
+   (1.18.0 : jeu 1.17.0 -> 1.18.0 (Didier, 20 déc. 12:44-16:50, « ok pour tout ») :
              · le pot n'a plus de réserve de départ ; chaque membre y fait naître à chaque tour
                versementCercleParTour (24) ÷ personnes du cercle (versementParMembre) ;
                objectif du projet 190 ; prime et part projet inchangées ;
@@ -1336,7 +1347,7 @@ function qrSvg(texte, taillePx) {
      AUTRE OPTION : 5 bons par membre et une réserve (un seul membre suffisait) ; un tirage par
        cercle.
      CE QUE ÇA COÛTE : RÈGLES À REPUBLIER (enveloppes) ; un retardataire change le versement
-       de chacun dès le tour suivant ; le tirage ne se refait pas.
+       de chacun dès le tour suivant ; le tirage ne se refait pas.)
    (1.17.0 : jeu 1.16.2 -> 1.17.0 (Didier, 20 déc. 11:52-11:59) : pendant l'attente des joueurs
              (avant et après la clôture du vote), le bouton « 📱 Afficher le QR code » ouvre en
              plein écran le QR du lien de la partie (code compris, module qr), le titre
@@ -1609,7 +1620,7 @@ function qrSvg(texte, taillePx) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(24) TEST';
+var BUILD = 'V3(25) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1861,7 +1872,8 @@ var CLES = {
   enveloppes_gagne: '🎉 Vous avez gagné l\'enveloppe n° {n} !',
   joueur_rien: 'Ce tour-ci, vous n\'avez ni achat ni vente. Attendez le tour suivant.',
   acheteur_titre: '🛒 Ce tour-ci, vous êtes CLIENT',
-  acheteur_va: 'Vous devez vous rendre au magasin «\u00a0{magasin}\u00a0» (chaise {chaise}) pour acheter {qte} × {article}.',
+  acheteur_va: 'C\'est à vous ! Rendez-vous à la chaise {chaise}, au magasin «\u00a0{magasin}\u00a0» : {prenom} vous attend. Vous allez lui acheter {qte} × {article}.',
+  acheteur_va_robot: 'C\'est à vous ! Rendez-vous à la chaise {chaise}, au magasin «\u00a0{magasin}\u00a0», tenu par un robot. Vous allez lui acheter {qte} × {article}.',
   acheteur_va_court: 'Magasin «\u00a0{magasin}\u00a0» (chaise {chaise})',
   acheteur_prix_humain: 'Quand vous êtes devant le vendeur, il vous dit le prix et le tape sur son téléphone. Votre écran vous le montrera ici.',
   acheteur_prix_robot: 'Ce magasin est tenu par un robot : son prix va s\'afficher ici.',
@@ -1970,7 +1982,7 @@ var CLES = {
   ticket_objectif: '🏆 Bravo ! Le projet « {nom} » a atteint ses {objectif} grâce à vous tous.',
   ticket_euros_rien: 'Vous avez pris votre monnaie en euros : ni prime pour vous, ni rien pour votre projet.',
   ticket_pot_vide: 'Le pot commun n\'avait plus assez : pas de prime ni de part du projet cette fois-ci.',
-  ticket_retourne: 'Un client va venir acheter dans votre magasin, {magasin} (chaise {chaise}) : dépêchez-vous !',
+  ticket_retourne: '👏 Merci, votre achat est conclu ! Retournez vite à votre chaise {chaise} : au prochain tour, c\'est vous qui tenez votre commerce, {magasin}, et un client va venir vous acheter quelque chose.',
   ticket_vente_faite: 'Vente faite : {prix}',
   ticket_vente_detail: '{prenom} vous a acheté {qte} × {article}.',
   ticket_recu_euros: 'Votre magasin reçoit en euros',
@@ -1978,7 +1990,7 @@ var CLES = {
   ticket_magasin_rend_yes: 'Votre magasin rend en {bon} (monnaie)',
   ticket_recu_yes: 'Votre magasin reçoit en {bon}',
   ticket_tva_a_reverser: 'TVA à reverser à l\'État',
-  ticket_prochain_tour: 'Au prochain tour, c\'est vous qui faites vos courses : votre téléphone vous dira chez qui aller et quoi acheter.',
+  ticket_prochain_tour: '👏 Bravo, votre vente est conclue ! Restez à votre chaise en attendant le prochain tour. Ce sera alors à vous de faire vos courses : dès que la régie lancera le tour, votre téléphone vous dira à quelle chaise aller et quoi y acheter.',
   err_montant: 'Écrivez un montant en euros, par exemple 52,14.',
   err_partie_finie: 'La partie {code} est finie : on ne peut plus la rejoindre. Demandez à la régie.',
   err_partie_complete: 'Toutes les chaises de la partie {code} sont déjà tenues par des personnes : il n\'en reste aucune pour vous. Demandez à la régie.',
@@ -1986,7 +1998,8 @@ var CLES = {
   joueur_prenom: 'Votre prénom (20 caractères au plus)',
   joueur_entrer: 'Entrer dans la partie',
   joueur_bienvenue: 'Bonjour {prenom}.',
-  joueur_place: 'Nous vous avons réservé la chaise {chaise}, dans le cercle {g}. Votre activité : {activite}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, le bon s\'appelle {bon}.',
+  joueur_place: 'Nous vous avons réservé la chaise {chaise}. Votre activité : {activite}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, le bon s\'appelle {bon}.',
+  joueur_place_cercles: 'Nous vous avons réservé la chaise {chaise}, dans le cercle {g}. Votre activité : {activite}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, le bon s\'appelle {bon}.',
   joueur_retard: 'Vous arrivez en cours de partie : vous prenez la place du robot de la chaise {chaise} ({magasin}, cercle {g}). Son compte et son magasin sont maintenant les vôtres, tels qu\'il les a laissés. Allez vous asseoir à la chaise {chaise}.',
   acheteur_par_robot: 'Cet achat a été fait par le robot qui tenait votre chaise, avant votre arrivée.',
   vendeur_par_robot: 'Cette vente a été faite par le robot qui tenait votre chaise, avant votre arrivée.',
@@ -2011,7 +2024,8 @@ var CLES = {
   commun_groupe: 'Cercle {g}',
   commun_bon: 'bon :',
   joueur_acceleration: '⏩ La régie accélère le jeu : vos achats se font tout seuls jusqu\'au tour {cible}.',
-  joueur_identite: '{prenom} · chaise {chaise} : {magasin} · cercle {g}',
+  joueur_identite: 'Bonjour {prenom}, nous vous avons attribué la chaise {chaise} et vous êtes responsable d\'une activité : {magasin}.',
+  joueur_identite_cercles: 'Bonjour {prenom}, nous vous avons attribué la chaise {chaise} du cercle {g} et vous êtes responsable d\'une activité : {magasin}.',
   creation_lieu: 'Les cercles représentent',
   creation_lieu_pays: 'des pays',
   creation_lieu_region: 'des régions',
@@ -2600,7 +2614,7 @@ function suivreSalleJoueur(code, uid) {
     if (p.etat !== 'attente') { afficherTourJoueur(code, p, moi); return; }
     g = groupeDeChaise(moi.chaise);
     html = '<h2>' + echapper(t('joueur_bienvenue', { prenom: moi.prenom })) + '</h2>';
-    html += '<p>' + echapper(t('joueur_place', { chaise: moi.chaise, activite: magasinDeChaise(moi.chaise).activite, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
+    html += '<p>' + echapper(t(p.nbGroupes > 1 ? 'joueur_place_cercles' : 'joueur_place', { chaise: moi.chaise, activite: magasinDeChaise(moi.chaise).activite, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
     // Tant que le vote est ouvert, il y a une chose à faire : voter. Ensuite, le texte et
     // le bouton « Devenir membre contributeur » (décision de Didier, 19 déc. 08:01-08:10).
     if (p.vote.actif && !p.voteClos) {
@@ -4045,7 +4059,7 @@ function afficherTourJoueur(code, p, moi) {
   if (minuterieTransfert) clearTimeout(minuterieTransfert);
   minuterieAttente = null; minuterieTransfert = null;
   // Qui je suis, en gros (essai de Didier, 19 déc. : « je ne vois pas qui je suis »).
-  html += '<p class="identite">' + echapper(t('joueur_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
+  html += '<p class="identite">' + echapper(t(p.nbGroupes > 1 ? 'joueur_identite_cercles' : 'joueur_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
   if (accelere(p)) html += '<p class="role acceleration" id="joueurAcceleration">' + echapper(t('joueur_acceleration', { cible: p.acceleration })) + '</p>';
   html += '<p class="note">' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '<br>' +
     echapper(t('commun_projet_groupe', { nom: projetDuGroupe(p, g) ? projetDuGroupe(p, g).nom : '' })) + '</p>';
@@ -4079,7 +4093,9 @@ function afficherTourJoueur(code, p, moi) {
         if (/^robot/.test(res.envoi || '')) html += '<p class="note">' + echapper(t('acheteur_par_robot')) + '</p>';
         html += ticketAcheteur(res.ticket, m, art, r.course, bon, projetDuGroupe(p, g), tour, moi.chaise, dem ? dem.rendu : '', !prenomDeChaise(p, r.course.vendeur));
       } else if (typeof prix !== 'number') {
-        html += '<p class="role client">' + echapper(t('acheteur_titre')) + '</p><h2>' + echapper(t('acheteur_va', { chaise: r.course.vendeur, magasin: m.nom, qte: r.course.qte, article: art.nom })) + '</h2>';
+        html += '<p class="role client">' + echapper(t('acheteur_titre')) + '</p><h2>' + echapper(prenomDeChaise(p, r.course.vendeur) ?
+          t('acheteur_va', { chaise: r.course.vendeur, magasin: m.nom, prenom: prenomDeChaise(p, r.course.vendeur), qte: r.course.qte, article: art.nom }) :
+          t('acheteur_va_robot', { chaise: r.course.vendeur, magasin: m.nom, qte: r.course.qte, article: art.nom })) + '</h2>';
         html += '<p class="note">' + echapper(t(autre ? 'acheteur_prix_humain' : 'acheteur_prix_robot')) + '</p>';
       } else if (acceptee) {
         html += '<p class="horloge">' + echapper(t('acheteur_enregistre', { magasin: m.nom, chaise: r.course.vendeur })) + '</p><p class="refus" id="lent"></p>';
