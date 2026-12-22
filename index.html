@@ -1,10 +1,10 @@
-<!-- V3(29) TEST · L'Espoyr par le jeu · « Suivant » après le vote, puis l'écran d'attente -->
+<!-- V3(30) TEST · L'Espoyr par le jeu · les personnes présentes, sans les robots -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(29) TEST</title>
+<title>L'Espoyr par le jeu · V3(30) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -120,7 +120,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(29) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(30) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1321,9 +1321,16 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.22.0         BUILD : V3(29) TEST
+   MODULE : jeu (index.html)          VERSION : 1.23.0         BUILD : V3(30) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places et qr, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.21.0 -> 1.22.0 (Didier, 22 déc. 16:12) : sous le vote, un bouton « Suivant » mène à
+   MODIFIE : jeu 1.22.0 -> 1.23.0 (Didier, 22 déc. 17:08) : avant le lancement, le joueur ne voit plus
+             les 12 chaises de son cercle mais les personnes présentes (blocPresents), sans les robots ;
+             la liste suit les arrivées et les départs.
+     DÉCIDE : une seule phrase, prénom et commerce, avant le texte du village sur l'écran d'attente ;
+       si le texte se décale pendant la lecture, la page suit.
+     AUTRE OPTION : un tableau, une ligne par personne, avec le numéro de chaise.
+     CE QUE ÇA COÛTE : le joueur ne voit plus les numéros de chaise des autres ; la régie les garde.
+   (1.22.0 : jeu 1.21.0 -> 1.22.0 (Didier, 22 déc. 16:12) : sous le vote, un bouton « Suivant » mène à
              un écran d'attente (blocAttenteVote) qui dit ce que la régie va faire ; on peut revenir au
              vote tant qu'il est ouvert. (16:14) L'image et le texte du village se lisent sur cet écran ;
              la première page ne garde que l'image, le titre et la question.
@@ -1332,7 +1339,7 @@ function qrSvg(texte, taillePx) {
        tapée et pas envoyée arrête « Suivant », avec l'explication.
      AUTRE OPTION : obliger à voter avant de continuer.
      CE QUE ÇA COÛTE : le passage n'est gardé que dans la page : si elle se recharge, on revoit le
-       vote, déjà enregistré, et l'on touche « Suivant » de nouveau.
+       vote, déjà enregistré, et l'on touche « Suivant » de nouveau.)
    (1.21.0 : jeu 1.20.0 -> 1.21.0 (Didier, 22 déc. 11:38) : la première page commence par l'image du
              village, prend le titre « Bienvenue dans le village gaulois » et son texte ; accueil_constat
              est retirée.
@@ -1653,7 +1660,7 @@ function qrSvg(texte, taillePx) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(29) TEST';
+var BUILD = 'V3(30) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -2056,7 +2063,12 @@ var CLES = {
   vendeur_par_robot: 'Cette vente a été faite par le robot qui tenait votre chaise, avant votre arrivée.',
   joueur_attente: 'Attendez que la régie lance la partie. Vous n\'avez rien d\'autre à faire.',
   joueur_attente_vote: 'Votez ci-dessous pour le projet de votre cercle, puis touchez « Suivant ».',
-  joueur_groupe: 'Dans votre cercle',
+  joueur_presents_seul: 'Vous êtes le premier acteur économique du village.',
+  joueur_presents_seul_cercles: 'Vous êtes le premier acteur économique de votre cercle.',
+  joueur_presents_un: 'Voici déjà un autre acteur économique du village :',
+  joueur_presents_un_cercles: 'Voici déjà un autre acteur économique de votre cercle :',
+  joueur_presents_autres: 'Voici déjà d\'autres acteurs économiques du village :',
+  joueur_presents_autres_cercles: 'Voici déjà d\'autres acteurs économiques de votre cercle :',
   commun_connexion: 'Je me connecte au jeu…',
   commun_recherche: 'Je cherche la partie {code}…',
   creation_en_cours: 'Je crée la partie…',
@@ -2677,7 +2689,7 @@ function blocAttenteVote(p, moi, g) {
   return '<div class="carte"><p class="' + (nomVote ? 'ok' : 'refus') + '">' + echapper(nomVote ? t('joueur_patience_vote', { prenom: moi.prenom, nom: nomVote }) : t('joueur_patience_sans_vote', { prenom: moi.prenom })) + '</p>' +
     '<p><b>' + echapper(t(p.nbGroupes > 1 ? 'joueur_patience_chaise_cercles' : 'joueur_patience_chaise', { chaise: moi.chaise, g: g })) + '</b></p>' +
     '<p>' + echapper(t('joueur_patience_suite')) + '</p>' +
-    '<p><button id="retourVote" class="second" onclick="revenirAuVote()">' + echapper(t(nomVote ? 'joueur_modifier_vote' : 'joueur_aller_voter')) + '</button></p></div><div id="placeVillage"></div>';
+    '<p><button id="retourVote" class="second" onclick="revenirAuVote()">' + echapper(t(nomVote ? 'joueur_modifier_vote' : 'joueur_aller_voter')) + '</button></p></div>';
 }
 
 function passerALAttente(code, chaise) {
@@ -2709,13 +2721,26 @@ function proposerProjet(code, chaise) {
   });
 }
 
+// Les autres personnes du cercle g déjà inscrites, dans l'ordre des chaises (jamais les robots).
+function blocPresents(p, chaise, g) {
+  var noms = [], c, prenom, cle, suffixe = p.nbGroupes > 1 ? '_cercles' : '';
+  for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) {
+    prenom = c === chaise ? null : prenomDeChaise(p, c);
+    if (prenom) noms.push('<b>' + echapper(prenom) + '</b> (' + echapper(magasinDeChaise(c).nom) + ')');
+  }
+  if (noms.length === 0) cle = suffixe ? 'joueur_presents_seul_cercles' : 'joueur_presents_seul';
+  else if (noms.length === 1) cle = suffixe ? 'joueur_presents_un_cercles' : 'joueur_presents_un';
+  else cle = suffixe ? 'joueur_presents_autres_cercles' : 'joueur_presents_autres';
+  return '<p id="presents">' + echapper(t(cle)) + (noms.length ? ' ' + noms.join(', ') + '.' : '') + '</p>';
+}
+
 // Dernier écran de la salle d'attente : on ne redessine que s'il change (sinon un projet
 // en train d'être tapé serait effacé par l'arrivée d'un autre joueur).
 var dernierHtmlSalle = '';
 
 function suivreSalleJoueur(code, uid) {
   function dessiner(p) {
-    var moi, g, html, c, autre, j, saisie, texteTape, attend;
+    var moi, g, html, saisie, texteTape, attend, place, haut;
     arreterHorloge();
     if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
     moi = p.joueurs && p.joueurs[uid];
@@ -2735,21 +2760,21 @@ function suivreSalleJoueur(code, uid) {
     } else {
       html += blocVoteJoueur(code, p, moi, g);
       html += '<div class="carte">' + texteMembre(p, g) + boutonMembre(code, p, moi.chaise, nomBon(p.groupes && p.groupes[g])) + '</div>';
-      if (estMembre(p, moi.chaise)) html += '<p class="ok">' + echapper(t('joueur_attente')) + '</p>' + (p.vote.actif ? '' : '<div id="placeVillage"></div>');
+      if (estMembre(p, moi.chaise)) html += '<p class="ok">' + echapper(t('joueur_attente')) + '</p>';
     }
-    html += '<h2>' + echapper(t('joueur_groupe')) + '</h2><table>';
-    for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) {
-      autre = p.chaises && p.chaises[c];
-      j = autre && p.joueurs ? p.joueurs[autre] : null;
-      html += '<tr><td>' + c + '</td><td>' + echapper(magasinDeChaise(c).nom) + '</td><td>' + (j ? echapper(j.prenom) : '<span class="note">' + echapper(t('commun_libre')) + '</span>') + '</td></tr>';
-    }
-    html += '</table>';
+    html += blocPresents(p, moi.chaise, g);
+    if (attend || (!p.vote.actif && estMembre(p, moi.chaise))) html += '<div id="placeVillage"></div>';
     if (html === dernierHtmlSalle) return;
     dernierHtmlSalle = html;
     saisie = document.getElementById('projetJoueur');
     texteTape = saisie ? saisie.value : '';
+    place = document.getElementById('placeVillage');
+    haut = place ? place.getBoundingClientRect().top : 1;
     montrer(html);
     poserVillage();
+    // La personne lit le village (son début est sorti de l'écran) : la page suit si la liste s'allonge.
+    place = document.getElementById('placeVillage');
+    if (place && haut < 0) window.scrollBy(0, place.getBoundingClientRect().top - haut);
     saisie = document.getElementById('projetJoueur');
     if (saisie && texteTape) saisie.value = texteTape;
   }
