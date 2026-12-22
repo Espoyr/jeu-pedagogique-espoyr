@@ -1,10 +1,10 @@
-<!-- V3(28) TEST · L'Espoyr par le jeu · l'accueil devient le village gaulois -->
+<!-- V3(29) TEST · L'Espoyr par le jeu · « Suivant » après le vote, puis l'écran d'attente -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(28) TEST</title>
+<title>L'Espoyr par le jeu · V3(29) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -120,7 +120,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(28) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(29) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1321,15 +1321,25 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.21.0         BUILD : V3(28) TEST
+   MODULE : jeu (index.html)          VERSION : 1.22.0         BUILD : V3(29) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places et qr, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.20.0 -> 1.21.0 (Didier, 22 déc. 11:38) : la première page commence par l'image du
+   MODIFIE : jeu 1.21.0 -> 1.22.0 (Didier, 22 déc. 16:12) : sous le vote, un bouton « Suivant » mène à
+             un écran d'attente (blocAttenteVote) qui dit ce que la régie va faire ; on peut revenir au
+             vote tant qu'il est ouvert. (16:14) L'image et le texte du village se lisent sur cet écran ;
+             la première page ne garde que l'image, le titre et la question.
+     DÉCIDE : sans vote (projet imposé), il n'y a pas d'écran d'attente : le village se lit alors
+       sous « Attendez que la régie lance la partie », une fois devenu membre. On peut passer sans voter (l'écran d'attente le dit et propose « Voter ») ; une idée
+       tapée et pas envoyée arrête « Suivant », avec l'explication.
+     AUTRE OPTION : obliger à voter avant de continuer.
+     CE QUE ÇA COÛTE : le passage n'est gardé que dans la page : si elle se recharge, on revoit le
+       vote, déjà enregistré, et l'on touche « Suivant » de nouveau.
+   (1.21.0 : jeu 1.20.0 -> 1.21.0 (Didier, 22 déc. 11:38) : la première page commence par l'image du
              village, prend le titre « Bienvenue dans le village gaulois » et son texte ; accueil_constat
              est retirée.
      DÉCIDE : l'image est dans ce fichier (IMAGE_VILLAGE) ; sur un écran étroit, son bord droit est
        coupé pour que les bulles restent lisibles.
      AUTRE OPTION : un fichier image à côté de index.html.
-     CE QUE ÇA COÛTE : la page est plus lourde à charger, et « Je joue » descend plus bas.
+     CE QUE ÇA COÛTE : la page est plus lourde à charger, et « Je joue » descend plus bas.)
    (1.20.0 : jeu 1.19.1 -> 1.20.0 (Didier, 21 déc. 22:47-22:53, « ok intégre ce dernier texte avec tes
              propositions ») : l'écran d'adhésion prend le texte simplifié (texteMembre) et s'arrête
              au bouton « Devenir membre » ; finTexteMembre est retirée. Le même texte sert dans
@@ -1643,7 +1653,7 @@ function qrSvg(texte, taillePx) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(28) TEST';
+var BUILD = 'V3(29) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1982,6 +1992,15 @@ var CLES = {
   joueur_proposer_titre: 'Votre idée de projet',
   joueur_proposer_aide: '40 caractères au plus. Elle s\'ajoute aux choix de votre cercle, et vous ne pourrez plus la changer.',
   joueur_proposer: 'Proposer cette idée',
+  joueur_suivant: 'Suivant',
+  joueur_patience_vote: 'Merci {prenom}, votre vote est enregistré : « {nom} ».',
+  joueur_patience_sans_vote: '{prenom}, vous n\'avez pas encore voté.',
+  joueur_patience_chaise: 'Regagnez votre chaise {chaise}.',
+  joueur_patience_chaise_cercles: 'Regagnez votre chaise {chaise}, dans le cercle {g}.',
+  joueur_patience_suite: 'Nous attendons que la régie lance la partie : votre écran changera tout seul, vous n\'avez rien à faire.',
+  joueur_modifier_vote: 'Modifier mon vote',
+  joueur_aller_voter: 'Voter',
+  err_idee_pas_envoyee: 'Votre idée n\'est pas encore envoyée. Touchez « Proposer cette idée » pour l\'envoyer, ou effacez-la, puis touchez « Suivant ».',
   err_projet_joueur_vide: 'Écrivez votre idée (de 1 à 40 caractères).',
   payer_en_yes: 'En Yes : {yes}',
   payer_en_yes_reste: 'et {euros} en euros (on rend {plafond} {bon} au plus par achat)',
@@ -2036,7 +2055,7 @@ var CLES = {
   acheteur_par_robot: 'Cet achat a été fait par le robot qui tenait votre chaise, avant votre arrivée.',
   vendeur_par_robot: 'Cette vente a été faite par le robot qui tenait votre chaise, avant votre arrivée.',
   joueur_attente: 'Attendez que la régie lance la partie. Vous n\'avez rien d\'autre à faire.',
-  joueur_attente_vote: 'Votez ci-dessous pour le projet de votre cercle, puis attendez que la régie lance la partie.',
+  joueur_attente_vote: 'Votez ci-dessous pour le projet de votre cercle, puis touchez « Suivant ».',
   joueur_groupe: 'Dans votre cercle',
   commun_connexion: 'Je me connecte au jeu…',
   commun_recherche: 'Je cherche la partie {code}…',
@@ -2223,7 +2242,32 @@ function connecter(suite) {
 
 /* ---------- ACCUEIL ---------- */
 
-// L'accueil : le texte de bienvenue, puis « Je joue » ou « Je suis la régie ».
+// L'image, le titre et la question du village gaulois : en tête de l'accueil et du texte à lire.
+function enteteVillage() {
+  return '<img class="village" width="1200" height="674" src="' + IMAGE_VILLAGE + '" alt="' + echapper(t('accueil_image')) + '">' +
+    '<h2 class="accueil-titre">' + echapper(t('accueil_bienvenue')) + '</h2>' +
+    '<p><b>' + echapper(t('accueil_question')) + '</b></p>';
+}
+
+// Le texte entier du village, à lire pendant l'attente (salle du joueur).
+function texteVillage() {
+  var textes = [t('accueil_moyens'), t('accueil_decouvrir'), t('accueil_village'), t('accueil_romains'), t('accueil_valeur'), t('accueil_objectif')];
+  var html = enteteVillage(), i;
+  for (i = 0; i < textes.length; i++) html += '<p>' + echapper(textes[i]) + '</p>';
+  return html + '<p><b>' + echapper(t('accueil_ajouter')) + '</b></p>';
+}
+
+// Met le texte du village à sa place (#placeVillage), s'il y en a une. Le même élément resert à
+// chaque affichage : l'image ne clignote pas quand quelqu'un arrive.
+var elementVillage = null;
+function poserVillage() {
+  var place = document.getElementById('placeVillage');
+  if (!place) return;
+  if (!elementVillage) { elementVillage = document.createElement('div'); elementVillage.innerHTML = texteVillage(); }
+  place.appendChild(elementVillage);
+}
+
+// L'accueil : l'image, le titre et la question, puis « Je joue » ou « Je suis la régie ».
 // Le contrôle du catalogue se montre à la régie (création) ; ici, seulement s'il échoue.
 function afficherAccueil() {
   var v = verifierCatalogue(CATALOGUE);
@@ -2234,12 +2278,7 @@ function afficherAccueil() {
     montrer(html + '</ul>');
     return;
   }
-  html += '<img class="village" src="' + IMAGE_VILLAGE + '" alt="' + echapper(t('accueil_image')) + '">';
-  html += '<h2 class="accueil-titre">' + echapper(t('accueil_bienvenue')) + '</h2>';
-  html += '<p><b>' + echapper(t('accueil_question')) + '</b></p>';
-  var textes = [t('accueil_moyens'), t('accueil_decouvrir'), t('accueil_village'), t('accueil_romains'), t('accueil_valeur'), t('accueil_objectif')];
-  for (i = 0; i < textes.length; i++) html += '<p>' + echapper(textes[i]) + '</p>';
-  html += '<p><b>' + echapper(t('accueil_ajouter')) + '</b></p>';
+  html += enteteVillage();
   html += '<div class="carte"><p>' + echapper(t('accueil_proposition')) + '</p><ol>';
   html += lignesCriteres() + '</ol></div>';
   html += '<p><button id="jeJoue" onclick="afficherEntree(\'\')">' + echapper(t('accueil_joueur')) + '</button></p>';
@@ -2624,7 +2663,35 @@ function blocVoteJoueur(code, p, moi, g) {
     h += '<h2>' + echapper(t('joueur_proposer_titre')) + '</h2><p class="note">' + echapper(t('joueur_proposer_aide')) + '</p>';
     h += '<input id="projetJoueur" maxlength="40"><br><button onclick="proposerProjet(\'' + code + '\',' + moi.chaise + ')">' + echapper(t('joueur_proposer')) + '</button><p class="refus" id="erreurProjetJoueur"></p>';
   }
-  return h + '</div>';
+  return h + '</div><p><button id="voteSuivant" onclick="passerALAttente(\'' + code + '\',' + moi.chaise + ')">' + echapper(t('joueur_suivant')) + '</button></p><p class="refus" id="erreurSuivant"></p>';
+}
+
+// Après « Suivant » : l'écran d'attente, tant que le vote est ouvert. attenteVote = « code:chaise »
+// de la personne qui a touché « Suivant » (sinon null). La clôture et le lancement le remplacent seuls.
+var attenteVote = null;
+var redessinerSalle = null;   // redessine la salle avec le dernier état reçu, sans relire la base
+
+function blocAttenteVote(p, moi, g) {
+  var cands = candidatsDe(p, g), monVote = p.votes && p.votes[moi.chaise], nomVote = null, i;
+  for (i = 0; i < cands.length; i++) if (cands[i].id === monVote) nomVote = cands[i].nom;
+  return '<div class="carte"><p class="' + (nomVote ? 'ok' : 'refus') + '">' + echapper(nomVote ? t('joueur_patience_vote', { prenom: moi.prenom, nom: nomVote }) : t('joueur_patience_sans_vote', { prenom: moi.prenom })) + '</p>' +
+    '<p><b>' + echapper(t(p.nbGroupes > 1 ? 'joueur_patience_chaise_cercles' : 'joueur_patience_chaise', { chaise: moi.chaise, g: g })) + '</b></p>' +
+    '<p>' + echapper(t('joueur_patience_suite')) + '</p>' +
+    '<p><button id="retourVote" class="second" onclick="revenirAuVote()">' + echapper(t(nomVote ? 'joueur_modifier_vote' : 'joueur_aller_voter')) + '</button></p></div><div id="placeVillage"></div>';
+}
+
+function passerALAttente(code, chaise) {
+  var saisie = document.getElementById('projetJoueur');
+  if (saisie && saisie.value.replace(/^\s+|\s+$/g, '')) { document.getElementById('erreurSuivant').innerHTML = echapper(t('err_idee_pas_envoyee')); return; }
+  attenteVote = code + ':' + chaise;
+  redessinerSalle();
+  window.scrollTo(0, 0);
+}
+
+function revenirAuVote() {
+  attenteVote = null;
+  redessinerSalle();
+  window.scrollTo(0, 0);
 }
 
 function voter(code, chaise, id) {
@@ -2647,26 +2714,28 @@ function proposerProjet(code, chaise) {
 var dernierHtmlSalle = '';
 
 function suivreSalleJoueur(code, uid) {
-  base.ref('parties/' + code).on('value', function (snap) {
-    var p = snap.val();
-    var moi, g, html, c, autre, j, saisie, texteTape;
+  function dessiner(p) {
+    var moi, g, html, c, autre, j, saisie, texteTape, attend;
     arreterHorloge();
     if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
     moi = p.joueurs && p.joueurs[uid];
     if (!moi) { base.ref('parties/' + code).off(); afficherEntree(code); return; }   // la régie l'a libéré
     if (p.etat !== 'attente') { afficherTourJoueur(code, p, moi); return; }
     g = groupeDeChaise(moi.chaise);
-    html = '<h2>' + echapper(t('joueur_bienvenue', { prenom: moi.prenom })) + '</h2>';
-    html += '<p>' + echapper(t(p.nbGroupes > 1 ? 'joueur_place_cercles' : 'joueur_place', { chaise: moi.chaise, activite: magasinDeChaise(moi.chaise).activite, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
+    attend = !!p.vote.actif && !p.voteClos && attenteVote === code + ':' + moi.chaise;
+    html = attend ? '' : '<h2>' + echapper(t('joueur_bienvenue', { prenom: moi.prenom })) + '</h2>';
+    if (!attend) html += '<p>' + echapper(t(p.nbGroupes > 1 ? 'joueur_place_cercles' : 'joueur_place', { chaise: moi.chaise, activite: magasinDeChaise(moi.chaise).activite, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
     // Tant que le vote est ouvert, il y a une chose à faire : voter. Ensuite, le texte et
     // le bouton « Devenir membre » (décision de Didier, 19 déc. 08:01-08:10).
-    if (p.vote.actif && !p.voteClos) {
+    if (attend) {
+      html += blocAttenteVote(p, moi, g);
+    } else if (p.vote.actif && !p.voteClos) {
       html += '<p class="ok">' + echapper(t('joueur_attente_vote')) + '</p>';
       html += blocVoteJoueur(code, p, moi, g);
     } else {
       html += blocVoteJoueur(code, p, moi, g);
       html += '<div class="carte">' + texteMembre(p, g) + boutonMembre(code, p, moi.chaise, nomBon(p.groupes && p.groupes[g])) + '</div>';
-      if (estMembre(p, moi.chaise)) html += '<p class="ok">' + echapper(t('joueur_attente')) + '</p>';
+      if (estMembre(p, moi.chaise)) html += '<p class="ok">' + echapper(t('joueur_attente')) + '</p>' + (p.vote.actif ? '' : '<div id="placeVillage"></div>');
     }
     html += '<h2>' + echapper(t('joueur_groupe')) + '</h2><table>';
     for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) {
@@ -2680,8 +2749,14 @@ function suivreSalleJoueur(code, uid) {
     saisie = document.getElementById('projetJoueur');
     texteTape = saisie ? saisie.value : '';
     montrer(html);
+    poserVillage();
     saisie = document.getElementById('projetJoueur');
     if (saisie && texteTape) saisie.value = texteTape;
+  }
+  base.ref('parties/' + code).on('value', function (snap) {
+    var p = snap.val();
+    redessinerSalle = function () { dessiner(p); };
+    dessiner(p);
   }, function () { refus(t('err_refuse')); });
 }
 
