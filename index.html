@@ -1,10 +1,10 @@
-<!-- V3(30) TEST · L'Espoyr par le jeu · les personnes présentes, sans les robots -->
+<!-- V3(31) TEST · L'Espoyr par le jeu · « Merci d'attendre le lancement » sous le texte du village -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(30) TEST</title>
+<title>L'Espoyr par le jeu · V3(31) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -120,7 +120,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(30) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(31) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1321,15 +1321,18 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.23.0         BUILD : V3(30) TEST
+   MODULE : jeu (index.html)          VERSION : 1.23.1         BUILD : V3(31) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places et qr, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.22.0 -> 1.23.0 (Didier, 22 déc. 17:08) : avant le lancement, le joueur ne voit plus
+   MODIFIE : jeu 1.23.0 -> 1.23.1 (Didier, 22 déc. 17:20) : sous le texte du village, une phrase dit
+             d'attendre le lancement de la partie (joueur_village_fin).
+     DÉCIDE : rien.
+   (1.23.0 : jeu 1.22.0 -> 1.23.0 (Didier, 22 déc. 17:08) : avant le lancement, le joueur ne voit plus
              les 12 chaises de son cercle mais les personnes présentes (blocPresents), sans les robots ;
              la liste suit les arrivées et les départs.
      DÉCIDE : une seule phrase, prénom et commerce, avant le texte du village sur l'écran d'attente ;
        si le texte se décale pendant la lecture, la page suit.
      AUTRE OPTION : un tableau, une ligne par personne, avec le numéro de chaise.
-     CE QUE ÇA COÛTE : le joueur ne voit plus les numéros de chaise des autres ; la régie les garde.
+     CE QUE ÇA COÛTE : le joueur ne voit plus les numéros de chaise des autres ; la régie les garde.)
    (1.22.0 : jeu 1.21.0 -> 1.22.0 (Didier, 22 déc. 16:12) : sous le vote, un bouton « Suivant » mène à
              un écran d'attente (blocAttenteVote) qui dit ce que la régie va faire ; on peut revenir au
              vote tant qu'il est ouvert. (16:14) L'image et le texte du village se lisent sur cet écran ;
@@ -1660,7 +1663,7 @@ function qrSvg(texte, taillePx) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(30) TEST';
+var BUILD = 'V3(31) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -2005,6 +2008,7 @@ var CLES = {
   joueur_patience_chaise: 'Regagnez votre chaise {chaise}.',
   joueur_patience_chaise_cercles: 'Regagnez votre chaise {chaise}, dans le cercle {g}.',
   joueur_patience_suite: 'Nous attendons que la régie lance la partie : votre écran changera tout seul, vous n\'avez rien à faire.',
+  joueur_village_fin: '⏳ Merci d\'attendre le lancement de la partie. Votre écran changera tout seul.',
   joueur_modifier_vote: 'Modifier mon vote',
   joueur_aller_voter: 'Voter',
   err_idee_pas_envoyee: 'Votre idée n\'est pas encore envoyée. Touchez « Proposer cette idée » pour l\'envoyer, ou effacez-la, puis touchez « Suivant ».',
@@ -2763,7 +2767,7 @@ function suivreSalleJoueur(code, uid) {
       if (estMembre(p, moi.chaise)) html += '<p class="ok">' + echapper(t('joueur_attente')) + '</p>';
     }
     html += blocPresents(p, moi.chaise, g);
-    if (attend || (!p.vote.actif && estMembre(p, moi.chaise))) html += '<div id="placeVillage"></div>';
+    if (attend || (!p.vote.actif && estMembre(p, moi.chaise))) html += '<div id="placeVillage"></div><p class="ok" id="finVillage">' + echapper(t('joueur_village_fin')) + '</p>';
     if (html === dernierHtmlSalle) return;
     dernierHtmlSalle = html;
     saisie = document.getElementById('projetJoueur');
