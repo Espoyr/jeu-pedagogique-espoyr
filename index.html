@@ -1,10 +1,10 @@
-<!-- V3(25) TEST · L'Espoyr par le jeu · qui je suis en une phrase ; tickets qui disent quoi faire ensuite -->
+<!-- V3(27) TEST · L'Espoyr par le jeu · le texte « Devenir membre » est simplifié -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(25) TEST</title>
+<title>L'Espoyr par le jeu · V3(27) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -70,7 +70,6 @@ input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border
 .pot-annonce { font-size: 20px; font-weight: 700; color: #1d4ed8; min-height: 28px; margin: 0; }
 .pluie { opacity: 0; animation: pluie .9s cubic-bezier(.55,0,1,.45) forwards; }
 @keyframes pluie { 0% { transform: translateY(-14px); opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(var(--fin)); opacity: 0; } }
-details.info { display: inline-block; }
 .ecran-qr { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; background: #ffffff; overflow: auto; padding: 16px; text-align: center; }
 .ecran-qr h1 { font-size: 32px; margin: 8px 0; }
 .ecran-qr .qr svg { width: 62vh; max-width: 90vw; height: auto; }
@@ -78,7 +77,6 @@ details.info { display: inline-block; }
 .enveloppes ol.gagnants { font-size: 28px; font-weight: 700; line-height: 1.5; list-style: none; padding-left: 0; }
 .enveloppes .gagne { font-size: 26px; font-weight: 700; color: #15803d; }
 button.info-bouton { background: none; border: none; padding: 0 2px; margin: 0; color: #1d4ed8; font-size: 20px; cursor: pointer; width: auto; min-height: 0; }
-details.info summary { cursor: pointer; color: #1d4ed8; font-size: 20px; list-style: none; }
 /* Le mode présentation : un cercle à la fois, sans l'écran de la régie */
 #presentation { display: none; }
 body.regie #presentation { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid #dde3e9; position: sticky; top: 0; z-index: 5; background: #ffffff; }
@@ -119,7 +117,7 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(25) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(27) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
@@ -1320,9 +1318,24 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.19.0         BUILD : V3(25) TEST
+   MODULE : jeu (index.html)          VERSION : 1.20.0         BUILD : V3(27) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places et qr, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.18.0 -> 1.19.0 (Didier, 21 déc. 15:32-15:48, « ok ») :
+   MODIFIE : jeu 1.19.1 -> 1.20.0 (Didier, 21 déc. 22:47-22:53, « ok intégre ce dernier texte avec tes
+             propositions ») : l'écran d'adhésion prend le texte simplifié (texteMembre) et s'arrête
+             au bouton « Devenir membre » ; finTexteMembre est retirée. Le même texte sert dans
+             « Pourquoi devenir membre contributeur ? ».
+     DÉCIDE : « Vous avez choisi le projet … » seulement si le cercle a voté ; sinon « Le projet de
+       votre cercle est … ». La prime de l'exemple se calcule depuis REGLAGES.primeRendu.
+     AUTRE OPTION : garder sous le bouton les lignes sur les commerçants et la TVA.
+     CE QUE ÇA COÛTE : l'écran ne parle plus du salaire, de l'indemnité belge, du service public,
+       des commerçants ni de l'autoliquidation de la TVA.
+   (1.19.1 : jeu 1.19.0 -> 1.19.1 (Didier, 21 déc. 22:20, « ok ») : la phrase de la première page
+             (accueil_constat) annonce la solution au lieu de s'arrêter au problème.
+     DÉCIDE : la première page dit d'emblée ce que le jeu va montrer (des bons d'achat à côté de
+       l'euro, qui financent des projets choisis ensemble).
+     AUTRE OPTION : garder le constat du problème (temps, argent, État surendetté).
+     CE QUE ÇA COÛTE : la page ne parle plus du manque d'argent ni de la dette de l'État.)
+   (1.19.0 : jeu 1.18.0 -> 1.19.0 (Didier, 21 déc. 15:32-15:48, « ok ») :
              · la ligne d'identité devient une phrase (joueur_identite) ; le cercle n'y est nommé,
                comme dans l'accueil (joueur_place), que s'il y a 2 cercles ou plus (clés *_cercles) ;
              · les tickets disent quoi faire ensuite (ticket_retourne, ticket_prochain_tour) ;
@@ -1332,7 +1345,7 @@ function qrSvg(texte, taillePx) {
        tour (vacances, alertes) ; c'est l'écran de ce tour qui la donne.
      AUTRE OPTION : calculer d'avance les courses du tour suivant pour les citer au ticket.
      CE QUE ÇA COÛTE : deux clés de plus pour une même phrase (avec ou sans cercle) ; le prénom
-       affiché est celui de la personne assise au moment où l'écran se dessine.
+       affiché est celui de la personne assise au moment où l'écran se dessine.)
    (1.18.0 : jeu 1.17.0 -> 1.18.0 (Didier, 20 déc. 12:44-16:50, « ok pour tout ») :
              · le pot n'a plus de réserve de départ ; chaque membre y fait naître à chaque tour
                versementCercleParTour (24) ÷ personnes du cercle (versementParMembre) ;
@@ -1599,7 +1612,7 @@ function qrSvg(texte, taillePx) {
    - États joueur : connexion -> recherche -> entrée (code, prénom) -> place donnée par le
        jeu (en attente, ou en cours : la chaise d'un robot) -> salleJoueur (voter, changer son
        vote, proposer un projet ; après la clôture : le projet du groupe, le texte et
-       « Devenir membre contributeur ») -> tour (membre : offert tant qu'il ne l'est pas) :
+       « Devenir membre ») -> tour (membre : offert tant qu'il ne l'est pas) :
        acheteur : course -> (le vendeur tape le prix) -> proposer -> (le vendeur
                   accepte, ou fixe un plafond -> proposer de nouveau) -> ticket
        vendeur  : client annoncé -> taper le prix, Encaisser -> voir la proposition ->
@@ -1620,7 +1633,7 @@ function qrSvg(texte, taillePx) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(25) TEST';
+var BUILD = 'V3(27) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1749,7 +1762,7 @@ var monUid = null;
 /* ---------- TEXTES : ce que la personne voit. Clé = <écran>_<quoi> ---------- */
 var CLES = {
   accueil_bienvenue: 'Bienvenue dans une expérience immersive.',
-  accueil_constat: 'Dans la vie, nous voyons des choses que l\'on voudrait améliorer, et nous n\'avons pas le temps ni l\'argent, et l\'État est surendetté. Comment, dans une société dite évoluée, pourrions-nous agir ?',
+  accueil_constat: 'Et si nos achats de tous les jours aidaient à financer des projets que nous choisissons ensemble ? Nous allons vous le montrer, avec des bons d\'achat utilisés à côté de l\'euro. Les commerçants membres les acceptent en paiement. Vous pouvez aussi leur demander votre monnaie en bons, puis les dépenser chez un autre commerçant membre.',
   accueil_proposition: 'Nous vous proposons de définir une action que la société devrait entreprendre, qui a pour fonction :',
   accueil_ameliorer: 'Améliorer',
   accueil_ameliorer_suite: 'la condition humaine ;',
@@ -2030,17 +2043,23 @@ var CLES = {
   creation_lieu_pays: 'des pays',
   creation_lieu_region: 'des régions',
   creation_lieu_aide: 'Deux fois dans la partie, des personnes iront faire leurs courses dans un autre cercle, comme en vacances dans un autre pays ou une autre région.',
-  joueur_membre_projet: 'Le projet de votre cercle, « {nom} », demande du travail. Ce travail nécessite des euros, et nous n\'en avons pas. Alors, comment allons-nous nous organiser ?',
-  joueur_membre_salaire: 'La personne qui va exécuter ce travail a droit, comme toute personne, à un salaire, et ce salaire lui permet d\'acheter dans les commerces ce dont elle a besoin. En Belgique, la loi permet de verser une indemnité à une personne qui fait un travail bénévole : ici, cette indemnité lui serait payée en bons d\'achat, à dépenser dans les commerces de la commune.',
-  joueur_membre_village: 'Si vous êtes d\'accord, voici ce qu\'un groupe de votre village a décidé :',
-  joueur_membre_exister: 'parce que vous existez, vous souhaitez avoir un service public de qualité ;',
-  joueur_membre_cout: 'cela a un coût, et ce coût doit exister pendant toute votre existence ;',
-  joueur_membre_parts: 'si vous vous inscrivez en appuyant sur le bouton ci-dessous, à chaque tour une même part de bons est versée dans un pot commun ({parts} parts en tout), et le projet que vous avez choisi est financé par ce pot.',
-  joueur_membre_condition: 'Pour que cela fonctionne, il faut devenir membre contributeur (c\'est gratuit).',
-  joueur_membre_bouton: 'Devenir membre contributeur',
-  joueur_membre_commercants: 'Les commerçants qui soutiennent l\'initiative ont reçu des bons dans leur caisse, ce qui leur permet de rendre la monnaie. Ils acceptent donc d\'être payés en partie en bons, et ils peuvent payer leurs fournisseurs entièrement en bons.',
-  joueur_membre_tva: 'Dans le cadre de la simplification administrative, l\'autoliquidation de la TVA entre entrepreneurs leur éviterait de passer leur temps à avancer puis récupérer la TVA.',
-  joueur_membre_comprendre: 'À vous de comprendre !',
+  joueur_membre_titre: 'Et si on réalisait ensemble les projets de notre village ?',
+  joueur_membre_projet_vote: 'Vous avez choisi le projet « {nom} ».',
+  joueur_membre_projet_impose: 'Le projet de votre cercle est « {nom} ».',
+  joueur_membre_travail: 'Pour réaliser ce projet, quelqu\'un doit travailler. Et cette personne doit recevoir une récompense pour son travail.',
+  joueur_membre_sans_euros: 'Mais nous n\'avons pas d\'euros à distribuer.',
+  joueur_membre_idee: 'Alors, voici notre idée :',
+  joueur_membre_bons: 'Nous utilisons des bons d\'achat à côté des euros.',
+  joueur_membre_prime: 'Chaque fois que vous transformez vos euros en bons d\'achat, vous recevez une prime.',
+  joueur_membre_comment: 'Comment faire ?',
+  joueur_membre_monnaie: 'Payez avec un peu plus d\'euros que le prix, et demandez votre monnaie en bons d\'achat.',
+  joueur_membre_exemple: 'Exemple : vous achetez pour 8 € et vous donnez 10 €. Vous recevez 2 bons de monnaie, plus {prime} bon de prime.',
+  joueur_membre_pas_tout: 'Mais ce n\'est pas tout !',
+  joueur_membre_financer: 'Votre participation permet aussi de financer, en bons d\'achat, le projet choisi par notre groupe.',
+  joueur_membre_travailleur: 'La personne qui réalise le travail reçoit des bons d\'achat qu\'elle peut utiliser dans les commerces participants, comme vous.',
+  joueur_membre_tous: 'Tout le monde participe, tout le monde peut en bénéficier !',
+  joueur_membre_participer: 'Pour participer, il suffit de devenir membre. À chaque tour, des bons sont alors versés en votre nom dans le pot commun, qui paie les primes et le projet. C\'est gratuit : rien n\'est pris sur votre compte.',
+  joueur_membre_bouton: 'Devenir membre',
   joueur_membre_fait: '✔ Vous êtes membre contributeur : à chaque tour, {part} {bon} sont versés en votre nom dans le pot commun de votre cercle ({cercle} partagés entre les {personnes} personnes du cercle). Rien n\'est pris sur votre compte.',
   joueur_membre_pourquoi: 'Pourquoi devenir membre contributeur ?',
   joueur_membre_en_cours: 'J\'enregistre votre adhésion…',
@@ -2616,13 +2635,13 @@ function suivreSalleJoueur(code, uid) {
     html = '<h2>' + echapper(t('joueur_bienvenue', { prenom: moi.prenom })) + '</h2>';
     html += '<p>' + echapper(t(p.nbGroupes > 1 ? 'joueur_place_cercles' : 'joueur_place', { chaise: moi.chaise, activite: magasinDeChaise(moi.chaise).activite, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
     // Tant que le vote est ouvert, il y a une chose à faire : voter. Ensuite, le texte et
-    // le bouton « Devenir membre contributeur » (décision de Didier, 19 déc. 08:01-08:10).
+    // le bouton « Devenir membre » (décision de Didier, 19 déc. 08:01-08:10).
     if (p.vote.actif && !p.voteClos) {
       html += '<p class="ok">' + echapper(t('joueur_attente_vote')) + '</p>';
       html += blocVoteJoueur(code, p, moi, g);
     } else {
       html += blocVoteJoueur(code, p, moi, g);
-      html += '<div class="carte">' + texteMembre(p, g) + boutonMembre(code, p, moi.chaise, nomBon(p.groupes && p.groupes[g])) + finTexteMembre() + '</div>';
+      html += '<div class="carte">' + texteMembre(p, g) + boutonMembre(code, p, moi.chaise, nomBon(p.groupes && p.groupes[g])) + '</div>';
       if (estMembre(p, moi.chaise)) html += '<p class="ok">' + echapper(t('joueur_attente')) + '</p>';
     }
     html += '<h2>' + echapper(t('joueur_groupe')) + '</h2><table>';
@@ -2702,26 +2721,26 @@ function nomProjetSalle(p, g) {
   return cands.length ? cands[0].nom : '';
 }
 
-// Le texte de Didier, jusqu'à la condition (« il faut devenir membre contributeur »).
+// Le texte de l'écran d'adhésion (Didier, 21 déc. 22:53), sans le bouton. Lecture seule.
 function texteMembre(p, g) {
-  var h = '<p>' + echapper(t('joueur_membre_projet', { nom: nomProjetSalle(p, g) })) + '</p>';
-  h += '<p>' + echapper(t('joueur_membre_salaire')) + '</p>';
-  h += '<p>' + echapper(t('joueur_membre_village')) + '</p><ul>';
-  h += '<li>' + echapper(t('joueur_membre_exister')) + '</li><li>' + echapper(t('joueur_membre_cout')) + '</li>';
-  h += '<li>' + echapper(t('joueur_membre_parts', { parts: REGLAGES.tours })) + '</li></ul>';
-  return h + '<p><b>' + echapper(t('joueur_membre_condition')) + '</b></p>';
+  function ligne(cle, params) { return '<p>' + echapper(t(cle, params)) + '</p>'; }
+  function gras(cle) { return '<p><b>' + echapper(t(cle)) + '</b></p>'; }
+  // L'exemple : 2 bons de monnaie, soit 200 centimes ; même arrondi que la prime d'un achat.
+  var prime = (Math.floor(200 * REGLAGES.primeRendu + 1e-7) / 100).toFixed(2).replace('.', ',');
+  return '<h2>' + echapper(t('joueur_membre_titre')) + '</h2>' +
+    ligne(p.vote.actif ? 'joueur_membre_projet_vote' : 'joueur_membre_projet_impose', { nom: nomProjetSalle(p, g) }) +
+    ligne('joueur_membre_travail') + ligne('joueur_membre_sans_euros') + gras('joueur_membre_idee') +
+    ligne('joueur_membre_bons') + ligne('joueur_membre_prime') +
+    '<p><b>' + echapper(t('joueur_membre_comment')) + '</b> ' + echapper(t('joueur_membre_monnaie')) + '</p>' +
+    ligne('joueur_membre_exemple', { prime: prime }) + ligne('joueur_membre_pas_tout') +
+    ligne('joueur_membre_financer') + ligne('joueur_membre_travailleur') + gras('joueur_membre_tous') +
+    ligne('joueur_membre_participer');
 }
 
 // Le bouton, ou ce qu'il a fait.
 function boutonMembre(code, p, chaise, bon) {
   if (estMembre(p, chaise)) return '<p class="ok">' + echapper(t('joueur_membre_fait', { part: enYes(versementParMembre(p, groupeDeChaise(chaise)) * 100, bon).replace(' ' + bon, ''), bon: bon, cercle: REGLAGES.versementCercleParTour, personnes: inscritsDuCercle(p, groupeDeChaise(chaise)) })) + '</p>';
   return '<p><button id="devenirMembre" onclick="devenirMembre(\'' + code + '\',' + chaise + ')">' + echapper(t('joueur_membre_bouton')) + '</button></p><p class="refus" id="erreurMembre"></p>';
-}
-
-// La fin du texte : les commerçants, l'information (ⓘ) sur la TVA, « À vous de comprendre ! ».
-function finTexteMembre() {
-  return '<p>' + echapper(t('joueur_membre_commercants')) + '</p><details class="info"><summary>ⓘ</summary><p class="note">' + echapper(t('joueur_membre_tva')) + '</p></details>' +
-    '<p><b>' + echapper(t('joueur_membre_comprendre')) + '</b></p>';
 }
 
 function devenirMembre(code, chaise) {
@@ -4072,7 +4091,7 @@ function afficherTourJoueur(code, p, moi) {
   // autour (Didier, 20 déc. 08:43) ; le pourquoi reste replié dessous.
   if (p.etat === 'en_cours' && !estMembre(p, moi.chaise)) {
     html += '<div class="carte">' + boutonMembre(code, p, moi.chaise, bon) +
-      '<details><summary>' + echapper(t('joueur_membre_pourquoi')) + '</summary>' + texteMembre(p, g) + finTexteMembre() + '</details></div>';
+      '<details><summary>' + echapper(t('joueur_membre_pourquoi')) + '</summary>' + texteMembre(p, g) + '</details></div>';
   }
   if (p.etat === 'finie') {
     html += '<p class="ok">' + echapper(t('joueur_finie')) + '</p>';
