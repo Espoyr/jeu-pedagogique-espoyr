@@ -1,10 +1,10 @@
-<!-- V3(31) TEST · L'Espoyr par le jeu · « Merci d'attendre le lancement » sous le texte du village -->
+<!-- V3(32) TEST · L'Espoyr par le jeu · 500 € de départ, projet à 160 bons, part du projet 20 × la prime -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(31) TEST</title>
+<title>L'Espoyr par le jeu · V3(32) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -120,15 +120,18 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(31) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(32) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
 <main id="ecran"></main>
 <script>
 /* ==========================================================================
-   MODULE : journal                   VERSION : 1.4.0          NIVEAU : 0
-   MODIFIE : journal 1.3.0 -> 1.4.0 (décisions de Didier, 19 déc. 08:01-14:38) :
+   MODULE : journal                   VERSION : 1.4.1          NIVEAU : 0
+   MODIFIE : journal 1.4.0 -> 1.4.1 (Didier, 22 déc. 20:40) : le motif depart_euros ne dit plus
+             « 300 € », devenu faux (500 €) ; le montant se lit dans l'écriture.
+     DÉCIDE : rien.
+   (1.4.0 : journal 1.3.0 -> 1.4.0 (décisions de Didier, 19 déc. 08:01-14:38) :
              · les bons ne naissent plus à l'inscription : le pot commun de chaque cercle
                reçoit une réserve de départ (motif reserve_pot, 10 bons par personne
                attendue dans ce cercle) et chaque magasin ses 50 bons (fonds_magasin, créés) ;
@@ -140,7 +143,7 @@ body.presentation #scene { overflow-x: hidden; }
                la balance se déduit des lignes du journal (rien n'est rangé).
      AUTRE OPTION : un instrument par cercle (YES1, YES2…), que le magasin garderait à part.
      CE QUE ÇA COÛTE : on ne sait pas dire, dans une caisse, quels bons viennent d'ailleurs ;
-               seule la balance du cercle le dit.
+               seule la balance du cercle le dit.)
    (1.3.0 : journal 1.2.0 -> 1.3.0 (motif « reassort » : un magasin rachète sa marchandise
              à son fournisseur ; décision de Didier, 18 déc. 15:25))
    (1.2.0 : journal 1.1.0 -> 1.2.0 (deux comptes par chaise : la personne « chaise:N »
@@ -171,7 +174,7 @@ body.presentation #scene { overflow-x: hidden; }
    - Une création de monnaie porte son motif.
    ========================================================================== */
 
-var JOURNAL_VERSION = '1.4.0';
+var JOURNAL_VERSION = '1.4.1';
 var INSTRUMENTS = { EUR: true, YES: true };
 
 // Comptes qui ont le droit d'être négatifs : ils représentent ce que le jeu crée.
@@ -182,7 +185,7 @@ function estCompteSource(compte) {
 
 // Codes de motif reconnus. Ce qui n'est pas nommé ne passe pas.
 var MOTIFS = {
-  depart_euros: 'Euros de départ d\'un participant (300 € créés pour le jeu, ce ne sont pas de vrais euros)',
+  depart_euros: 'Euros de départ d\'un participant (créés pour le jeu, ce ne sont pas de vrais euros ; le montant est dans l\'écriture)',
   reserve_pot: 'Bons créés pour la réserve de départ du pot commun d\'un cercle (10 par personne attendue) ; ce n\'est le revenu de personne',
   contribution: 'Bons créés dans le pot commun d\'un cercle, à chaque tour, au nom d\'un membre contributeur ; rien n\'est pris sur son compte, et ce n\'est pas son revenu',
   fonds_magasin: 'Bons créés pour le fonds de départ d\'un magasin, afin qu\'il puisse rendre la monnaie ; ce n\'est pas un revenu',
@@ -353,8 +356,11 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : achat                     VERSION : 1.4.0          NIVEAU : 0
-   MODIFIE : achat 1.3.0 -> 1.4.0 (Didier, 20 déc. 12:58-16:50 : « que les personnes jouent le
+   MODULE : achat                     VERSION : 1.4.1          NIVEAU : 0
+   MODIFIE : achat 1.4.0 -> 1.4.1 (Didier, 22 déc. 20:40) : la règle écrite ci-dessous dit
+             coefProjet × la prime, et non plus 10 × ; le calcul ne change pas.
+     DÉCIDE : rien.
+   (1.4.0 : achat 1.3.0 -> 1.4.0 (Didier, 20 déc. 12:58-16:50 : « que les personnes jouent le
              plus souvent entre elles », « il faut que les articles changent ») : planDuTour
              exige `personnes` (les chaises tenues par une personne) et :
              · les deux moitiés du cercle se font face : places 1 à 6 achètent aux tours
@@ -368,7 +374,7 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
        demander ; le hasard reste reproductible (même graine, mêmes courses).
      AUTRE OPTION : garder le hasard pur (2 personnes ne se rencontraient jamais en étoile).
      CE QUE ÇA COÛTE : avec une seule personne d'un côté et plusieurs de l'autre, celles d'un
-       même côté vont à tour de rôle chez elle, les autres chez un robot.
+       même côté vont à tour de rôle chez elle, les autres chez un robot.)
    (1.3.0 : achat 1.2.0 -> 1.3.0 (règle de Didier, 18 déc. 11:24 et 14:50 : un magasin
              garde toujours un tiers de ce qu'il possède, en euros comme en Yes, pour
              rendre la monnaie ; calculerTransfert et excedentRobot exigent partGardee ;
@@ -408,7 +414,7 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
    - Monnaie en Yes : 10 Yes au plus, et jamais plus que ce que le vendeur a.
      Le reste revient en euros.
    - Prime : 10 % de la monnaie rendue en Yes, arrondie au centime vers le bas,
-     payée par le pot. Le projet reçoit 10 × la prime, payée par le pot.
+     payée par le pot. Le projet reçoit coefProjet × la prime, payée par le pot.
    - Si le pot ne peut pas payer prime + projet, ni l'un ni l'autre n'est payé
      ce coup-ci, et le ticket le dit.
    - (18 déc.) Le client paie depuis son compte personnel ; le commerçant encaisse et
@@ -419,7 +425,7 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
      partGardee (un tiers) de chaque solde.
    ========================================================================== */
 
-var ACHAT_VERSION = '1.4.0';
+var ACHAT_VERSION = '1.4.1';
 
 // Nombre pseudo-aléatoire REPRODUCTIBLE : la même graine donne toujours la même suite.
 // Ainsi les courses d'un tour peuvent se refaire à l'identique.
@@ -1321,11 +1327,17 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.23.1         BUILD : V3(31) TEST
+   MODULE : jeu (index.html)          VERSION : 1.24.0         BUILD : V3(32) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places et qr, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.23.0 -> 1.23.1 (Didier, 22 déc. 17:20) : sous le texte du village, une phrase dit
+   MODIFIE : jeu 1.23.1 -> 1.24.0 (Didier, 22 déc. 18:39-20:40) : eurosDepart 300 -> 500,
+             coefProjet 10 -> 20, objectifProjet 190 -> 160 ; versementCercleParTour reste 24.
+     DÉCIDE : les mêmes montants pour tous les cercles, de 6 à 12 personnes.
+     AUTRE OPTION : une ligne de montants par nombre de personnes, choisie par la régie.
+     CE QUE ÇA COÛTE : on manque moins d'euros, le besoin de bons se sent moins ; et le projet
+       n'aboutit que si environ la moitié des personnes sont membres (simulé, 100 parties par taille).
+   (1.23.1 : jeu 1.23.0 -> 1.23.1 (Didier, 22 déc. 17:20) : sous le texte du village, une phrase dit
              d'attendre le lancement de la partie (joueur_village_fin).
-     DÉCIDE : rien.
+     DÉCIDE : rien.)
    (1.23.0 : jeu 1.22.0 -> 1.23.0 (Didier, 22 déc. 17:08) : avant le lancement, le joueur ne voit plus
              les 12 chaises de son cercle mais les personnes présentes (blocPresents), sans les robots ;
              la liste suit les arrivées et les départs.
@@ -1663,7 +1675,7 @@ function qrSvg(texte, taillePx) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(31) TEST';
+var BUILD = 'V3(32) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1671,15 +1683,15 @@ var NOMS_PROPOSES = ['Espoyr', 'Blé', 'Galine'];  // la régie peut en ajouter 
 var REGLAGES = {
   joueursParGroupe: 12,      // les robots complètent jusqu'à 12
   tours: 20,
-  eurosDepart: 300,          // euros sur le compte personnel de chaque participant
+  eurosDepart: 500,          // euros sur le compte personnel de chaque participant
   caisseMagasin: 100,        // euros dans la caisse de chaque magasin au départ (18 déc.)
   fondsMagasin: 50,          // bons créés pour chaque magasin au départ (19 déc.)
   reservePotParPersonne: 0,  // pas de réserve de départ : le pot ne se remplit que par les membres (Didier, 20 déc. 16:50)
   versementCercleParTour: 24,// à chaque tour, chaque membre fait naître dans le pot 24 ÷ (personnes du cercle) bons (20 déc. 16:50)
   partGardeeMagasin: 1 / 3,  // un magasin garde toujours un tiers de ce qu'il a, euros et Yes (18 déc.)
   primeRendu: 0.10,          // prime au client sur la monnaie rendue en Yes
-  coefProjet: 10,            // le projet reçoit 10 × la prime, pris dans le pot
-  objectifProjet: 190,       // bons ; atteint à partir de la moitié de la salle membre (simulé, 20 déc.)
+  coefProjet: 20,            // le projet reçoit 20 × la prime, pris dans le pot
+  objectifProjet: 160,       // bons ; atteint si la moitié du cercle est membre, de 6 à 12 personnes (simulé, 22 déc.)
   plafondRenduYes: 10,       // monnaie rendue en Yes : 10 au plus par achat
   plafondClientYes: 1.00,    // un client peut payer jusqu'à 100 % en Yes (la TVA se paie en euros)
   plafondCommercantYes: 1.00,// entre commerçants (réassort) : jusqu'à 100 % en bons (19 déc.)
