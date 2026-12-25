@@ -1,10 +1,10 @@
-<!-- V3(38) TEST · L'Espoyr par le jeu · le bilan de la scène finale selon les vraies réponses -->
+<!-- V3(39) TEST · L'Espoyr par le jeu · la régie joue aussi, les deux pots dans un bandeau vu par tous -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(38) TEST</title>
+<title>L'Espoyr par le jeu · V3(39) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -36,10 +36,9 @@ button.refuser { color: #b91c1c; border-color: #b91c1c; }
 .role.acceleration { background: #ede9fe; color: #4c1d95; }
 .role.commercant { background: #fef3c7; color: #78350f; }
 .choix { display: block; border: 1px solid #dde3e9; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
-/* Le seau du projet, sur l'écran de la régie (projeté devant la salle) */
-.seau { max-width: 520px; margin: 8px auto 16px; text-align: center; position: relative; }
-.merci { position: absolute; right: -4px; top: 170px; width: 120px; text-align: center; }
-.seau .merci svg { width: 90px; height: 130px; display: block; margin: 0 auto; }
+/* Les deux pots côte à côte, sur le grand écran et dans le bandeau */
+.seau { max-width: 900px; margin: 4px auto 0; position: relative; }
+.merci { width: 160px; margin: 0 auto; text-align: center; }
 .merci-bulle { background: #fff7ed; border: 2px solid #f59e0b; border-radius: 12px; padding: 4px 6px; font-size: 14px; font-weight: 700; color: #78350f; margin: 0 0 4px; }
 .merci.anime { animation: merciArrive .8s ease-out; }
 .merci.anime .bras { animation: merciSalut .6s ease-in-out 10 alternate; }
@@ -48,39 +47,45 @@ button.refuser { color: #b91c1c; border-color: #b91c1c; }
 @keyframes merciArrive { 0% { transform: translateX(60px) scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes merciSalut { 0% { transform: rotate(-14deg); } 100% { transform: rotate(14deg); } }
 .seau-dessin { position: relative; }
-.gaulois { position: absolute; left: 0; bottom: 20px; width: 140px; max-width: calc(50% - 88px); animation: gauloisArrive .8s ease-out; }
-.gaulois img { display: block; width: 100%; height: auto; }
-.gaulois-bulle { position: absolute; left: 0; bottom: 202px; width: 150px; box-sizing: border-box; margin: 0; padding: 8px 6px; background: #ffffff; border: 3px solid #1f2937; border-radius: 16px; font-size: 15px; line-height: 1.25; font-weight: 700; }
-.gaulois-bulle:after { content: ''; position: absolute; left: 38px; bottom: -10px; width: 14px; height: 14px; background: #ffffff; border-right: 3px solid #1f2937; border-bottom: 3px solid #1f2937; transform: rotate(45deg); }
+.gaulois { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; animation: gauloisArrive .8s ease-out; }
+button.gaulois-image { position: absolute; left: 49.2%; top: 22%; width: 17.4%; height: 70%; padding: 0; margin: 0; border: 0; background: none; pointer-events: auto; }
+.gaulois-image img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.gaulois-bulle { display: none; position: absolute; left: 1%; top: 0; width: 47%; box-sizing: border-box; margin: 0; padding: 5px 8px; background: #ffffff; border: 2.5px solid #1f2937; border-radius: 13px; font-size: 13px; line-height: 1.2; font-weight: 700; z-index: 2; pointer-events: auto; }
+.gaulois.parle .gaulois-bulle { display: block; }
+.gaulois-bulle:after { content: ''; position: absolute; right: -8px; top: 26px; width: 11px; height: 11px; background: #ffffff; border-right: 2.5px solid #1f2937; border-top: 2.5px solid #1f2937; transform: rotate(45deg); }
 @media (min-width: 960px) {
-  .cercle-scene:only-child .gaulois { left: -180px; bottom: 0; width: 250px; max-width: none; }
-  .cercle-scene:only-child .gaulois-bulle { width: 250px; bottom: 324px; font-size: 22px; padding: 12px; }
-  .cercle-scene:only-child .gaulois-bulle:after { left: 90px; }
+  .cercle-scene:only-child .seau { max-width: calc(100vw - 420px); }
+  .cercle-scene:only-child .gaulois { left: -196px; width: 186px; }
+  .cercle-scene:only-child button.gaulois-image { left: 0; top: auto; bottom: 0; width: 100%; height: 200px; }
+  .cercle-scene:only-child .gaulois-bulle { display: block; left: 0; top: auto; bottom: 212px; width: 100%; font-size: 17px; padding: 8px 10px; }
+  .cercle-scene:only-child .gaulois-bulle:after { right: auto; left: 84px; top: auto; bottom: -8px; border-top: 0; border-bottom: 2.5px solid #1f2937; }
+  .cercle-scene:only-child .merci { position: absolute; right: -186px; bottom: 0; width: 176px; }
 }
 @keyframes gauloisArrive { 0% { transform: translateX(-60px) scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .seau-titre { font-size: 26px; font-weight: 700; margin: 8px 0 0; }
 .seau-jauge { font-size: 22px; margin: 4px 0 8px; }
 .seau-jauge b { color: #1d4ed8; }
-.seau svg { width: 320px; max-width: 100%; height: 340px; display: block; margin: 0 auto; }
-.goutte { transform: translateY(-40px); opacity: 0; }
-.goutte.tombe { animation: tombe 1.1s cubic-bezier(.55,0,1,.45) forwards; }
-@keyframes tombe { 0% { transform: translateY(-40px); opacity: 1; } 92% { opacity: 1; } 100% { transform: translateY(var(--fin)); opacity: 0; } }
+.seau svg { width: 100%; height: auto; display: block; }
+.seau .merci svg { width: 90px; height: 130px; display: block; margin: 0 auto; }
+.circuit-tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.circuit-tete > div { min-width: 0; }
+.circuit-tete > div + div { text-align: right; }
+.goutte { opacity: 0; }
+.goutte.tombe { animation: pompe 1.7s ease-in-out forwards; }
+@keyframes pompe { 0% { opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
 .eau { transition: y 1s ease-out, height 1s ease-out; }
 .rond { fill: none; stroke: #60a5fa; stroke-width: 3; opacity: 0; transform-origin: center; transform-box: fill-box; }
 .rond.vague { animation: vague .9s ease-out; }
 @keyframes vague { 0% { opacity: .9; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.6); } }
 .seau-bord { stroke: #4a5662; }
 .seau.plein .seau-bord { stroke: #b45309; }
-.seau-annonce { font-size: 24px; font-weight: 700; color: #0f766e; min-height: 34px; }
-.seau-objectif { font-size: 24px; font-weight: 700; color: #b45309; }
-.seau-historique { font-size: 14px; color: #4a5662; list-style: none; padding: 0; margin: 4px 0; }
-/* Le pot commun du cercle, au-dessus du seau */
-.pot { max-width: 520px; margin: 8px auto 0; text-align: center; }
+.seau-annonce { text-align: center; font-size: 24px; font-weight: 700; color: #0f766e; min-height: 34px; }
+.seau-objectif { text-align: center; font-size: 24px; font-weight: 700; color: #b45309; }
+.seau-historique { text-align: center; font-size: 14px; color: #4a5662; list-style: none; padding: 0; margin: 4px 0; }
 .pot-titre { font-size: 22px; font-weight: 700; margin: 8px 0 0; }
-.pot svg { width: 320px; max-width: 100%; height: 150px; display: block; margin: 0 auto; }
 .pot-eau { transition: y 1s ease-out, height 1s ease-out; }
 .pot-bord { stroke: #4a5662; }
-.pot-annonce { font-size: 20px; font-weight: 700; color: #1d4ed8; min-height: 28px; margin: 0; }
+.pot-annonce { text-align: center; font-size: 20px; font-weight: 700; color: #1d4ed8; min-height: 28px; margin: 0; }
 .pluie { opacity: 0; animation: pluie .9s cubic-bezier(.55,0,1,.45) forwards; }
 @keyframes pluie { 0% { transform: translateY(-14px); opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(var(--fin)); opacity: 0; } }
 .code-qr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
@@ -129,6 +134,31 @@ body.presentation #scene { overflow-x: hidden; }
 .village { display: block; width: 100%; height: auto; border-radius: 12px; }
 @media (max-width: 600px) { .village { aspect-ratio: 4 / 3; object-fit: cover; object-position: left center; } }
 .accueil-titre { font-size: 24px; margin: 16px 0 8px; }
+/* Le bandeau fixe des joueurs, et de la régie qui joue */
+#bandeau { display: none; }
+#bandeau.la { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 20; background: #ffffff; border-bottom: 2px solid #cbd5e1; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+#bandeauDedans { max-width: 560px; padding: 6px 10px 4px; box-sizing: border-box; margin: 0 auto; }
+#bandeauLigne { display: none; font-size: 14px; font-weight: 700; padding: 1px 0 3px; white-space: nowrap; overflow: hidden; }
+#bandeau.mini #bandeauTete, #bandeau.mini #bandeauCorps { display: none; }
+#bandeau.mini #bandeauLigne { display: block; }
+#bandeauTete { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; }
+#bandeauTete span { min-width: 0; }
+.bascule { display: inline-flex; flex: none; border: 2px solid #1d4ed8; border-radius: 10px; overflow: hidden; }
+.bascule button { border: 0; border-radius: 0; margin: 0; padding: 8px 11px; min-height: 40px; font-size: 15px; font-weight: 700; background: #ffffff; color: #1d4ed8; }
+.bascule button.ici { background: #1d4ed8; color: #ffffff; }
+.bascule i { display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #dc2626; margin-left: 5px; }
+body[data-bandeau] header { display: none; }
+body[data-bandeau] main { max-width: 560px; margin: 0 auto; padding-top: 10px; }
+body.scene-finale[data-bandeau] main { max-width: none; padding: 10px 10px 0; }
+body[data-bandeau="regie"] #presentation { position: static; border-bottom: 0; padding: 10px 16px 0; max-width: 560px; margin: 0 auto; box-sizing: border-box; }
+body[data-bandeau="regie"] #presentationTourSuivant { width: 100%; font-size: 17px; padding: 12px 18px; margin: 0; }
+body[data-bandeau="regie"] #scene { display: block; max-width: 560px; margin: 0 auto; }
+body[data-bandeau="regie"] .chaises { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+body[data-bandeau="regie"] .chaise-col { max-width: none; }
+body[data-bandeau="regie"] .barres { height: 40px; }
+body[data-vue="joueur"] #presentation, body[data-vue="joueur"] #scene { display: none !important; }
+.identite.courte { font-size: 17px; }
+.repli { border: 1px solid #dde3e9; border-radius: 10px; padding: 11px 12px; margin: 8px 0; }
 /* La scène finale : tout l'écran de la régie (projeté), puis les téléphones */
 body.scene-finale header, body.scene-finale #presentation, body.scene-finale #scene { display: none; }
 body.regie.scene-finale #presentation { display: none; }
@@ -180,8 +210,9 @@ body.scene-finale main { max-width: none; padding: 0; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(38) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(39) TEST</p>
 </header>
+<div id="bandeau"></div>
 <div id="presentation"></div>
 <div id="qrPlein"></div>
 <div id="scene"></div>
@@ -1528,15 +1559,29 @@ function bilanScene(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.30.0         BUILD : V3(38) TEST
+   MODULE : jeu (index.html)          VERSION : 1.31.0         BUILD : V3(39) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places, qr et scene, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.29.0 -> 1.30.0 (Didier, 25 déc. 13:07-13:09) : le bilan de la scène finale
+   MODIFIE : jeu 1.30.0 -> 1.31.0 (Didier, 25 déc. 12:42-13:18, sur maquette) :
+             · à la création, un choix : avec un grand écran (comme avant), ou avec les téléphones
+               seulement : l'appareil de la régie tient alors aussi une chaise ;
+             · un bouton « Régie / Je joue » passe de l'un à l'autre (changerVue) ; un point rouge dit
+               que l'autre côté attend ;
+             · un bandeau fixe en haut, chez tous les joueurs : le pot commun, le tube et sa pompe, le
+               verre du projet, le Gaulois ; il se réduit à une ligne quand on tape (majBandeau) ;
+             · le même dessin sur le grand écran : les deux pots côte à côte (dessinCircuit) ;
+             · l'écran de la régie reste allumé quand le navigateur le permet (garderAllume).
+     DÉCIDE : la pompe bouge à chaque achat qui donne au projet ; la bulle du Gaulois se montre
+       6 secondes, puis au toucher ; sur un grand écran à un cercle, elle reste.
+     AUTRE OPTION : un bandeau sans dessin, avec les seuls chiffres.
+     CE QUE ÇA COÛTE : règles à republier ; environ 160 px en haut du téléphone, donc la phrase
+       d'accueil du tour devient une ligne et les livraisons se replient.
+   (1.30.0 : jeu 1.29.0 -> 1.30.0 (Didier, 25 déc. 13:07-13:09) : le bilan de la scène finale
              · a un texte par résultat (tous, certains, personne) et une nouvelle question de débat ;
              · ne compte que les vraies réponses ; personne n'a répondu : il le dit, sans chiffre.
      DÉCIDE : la régie ne ferme pas la scène tant qu'un « oui » n'est pas payé.
      AUTRE OPTION : un seul texte pour tous les cas.
      CE QUE ÇA COÛTE : le chiffre peut porter sur moins de commerçants qu'il n'y en a ; la ligne
-       « Sans réponse » le dit.
+       « Sans réponse » le dit.)
    (1.29.0 : jeu 1.28.0 -> 1.29.0 (Didier, 25 déc. 12:13-12:17) :
              · commerçant, on ne voit que son magasin ; client, son compte en grand et son magasin
                en tout petit dessous, avec le transfert (carteSoldes) ;
@@ -1934,7 +1979,7 @@ function bilanScene(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(38) TEST';
+var BUILD = 'V3(39) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1961,6 +2006,7 @@ var REGLAGES = {
   alerteToursSansDepense: 3, // alerte : Yes gardés sans dépense pendant 3 tours entiers…
   alerteSeuilYes: 1,         // …à partir de 1 Yes sur le compte personnel
   rotationsParPartie: 2,     // courses dans le cercle voisin : 2 fois par partie, s'il y a 2 cercles ou plus (19 déc.)
+  echellePot: 120,           // bons : le pot commun dessiné plein ; l'échelle double si le pot dépasse (25 déc.)
   presentationMinutes: 5,    // mode présentation : on passe au cercle suivant toutes les 5 minutes (19 déc.)
   sceneDelaiSecondes: 10,    // projet financé et achats finis : le temps de lire les tickets avant la scène (25 déc.)
   bilanDelaiSecondes: 4,     // dernière réponse donnée : le temps de la lire avant le bilan (25 déc.)
@@ -2154,6 +2200,32 @@ var CLES = {
   commun_robot_max: 'Robot (paie le plus de Yes possible)',
   commun_robot_moyen: 'Robot (paie à moitié en Yes)',
   commun_robot_aucun: 'Robot (ne paie qu\'en euros)',
+  bandeau_regie: '🎬 Régie',
+  bandeau_joueur: '🙋 Je joue',
+  bandeau_attend: 'Quelque chose vous attend ici',
+  bandeau_pot: 'Pot commun',
+  bandeau_projet: 'Projet',
+  bandeau_sur: 'sur {objectif}',
+  bandeau_ligne: 'Tour {tour} · Pot {pot} 🛒➜ Projet {projet} sur {objectif}',
+  bandeau_gaulois: 'Le Gaulois : touchez pour lire sa phrase',
+  creation_mode: 'Comment jouez-vous ?',
+  creation_mode_ecran: '🖥️ Avec un grand écran',
+  creation_mode_ecran_aide: 'Cet appareil est la régie, projetée devant la salle. Il ne joue pas.',
+  creation_mode_telephones: '📱 Avec les téléphones seulement',
+  creation_mode_telephones_aide: 'Ce téléphone est la régie, et vous jouez aussi avec lui. Vous passez de l\'un à l\'autre par un bouton. Comptez-vous parmi les personnes attendues.',
+  creation_prenom: 'Votre prénom',
+  err_chaise_regie: 'La partie {code} est créée, mais la base a refusé votre chaise : les règles Firebase de cette version ne sont sans doute pas publiées. Publiez-les, puis créez une nouvelle partie. Vous pouvez aussi continuer sans jouer.',
+  creation_sans_jouer: 'Continuer sans jouer',
+  regie_detail_achats: 'Les achats du tour',
+  regie_detail_qr: 'Faire entrer quelqu\'un (QR code)',
+  regie_detail_accelerer: 'Accélérer',
+  regie_detail_comptes: 'Les comptes de la salle',
+  regie_allume: 'L\'écran reste allumé tant que cette page est devant. Un appel ou une autre application arrête les paiements jusqu\'à votre retour.',
+  regie_peut_s_eteindre: 'Cet appareil ne garde pas l\'écran allumé tout seul : allongez la mise en veille dans ses réglages. Écran éteint, les paiements s\'arrêtent jusqu\'à votre retour.',
+  regie_tour_suivant_court: 'Tour suivant',
+  reassort_replie: '📦 Livraisons et factures',
+  joueur_ligne: '{prenom} · chaise {chaise} · {magasin}',
+  joueur_ligne_cercles: '{prenom} · chaise {chaise}, cercle {g} · {magasin}',
   regie_tour_suivant: 'Tour suivant : tout le monde change de rôle',
   regie_terminer: 'Terminer la partie',
   regie_acceleration_case: 'Tour d\'arrivée',
@@ -2394,6 +2466,7 @@ var CLES = {
   scene_non_pourquoi: 'Pourquoi ?',
   scene_non_jauge: 'Le projet « {nom} » a reçu {a} sur les {objectif} nécessaires.',
   scene_non_suite: 'La scène du travailleur ne se joue pas. Parlons-en ensemble.',
+  scene_non_joueur_telephones: 'Le projet de votre cercle, « {nom} », a reçu {a} sur les {objectif} nécessaires. Gardez ce téléphone : le bilan y arrive.',
   scene_non_joueur: 'Le projet de votre cercle, « {nom} », a reçu {a} sur les {objectif} nécessaires. Regardez le grand écran.',
   scene_comptes: 'Voir les comptes',
   scene_comptes_travail: 'Scène finale : le projet a versé {montant} à {prenom}. La même somme a été créée pour {n} autre(s) travailleur(s).',
@@ -2416,6 +2489,7 @@ var CLES = {
   scene_travailleur_non_sens: 'Vous avez fait le travail et vous gardez vos bons, mais vous ne pouvez pas les dépenser dans ce magasin.',
   scene_travailleur_non_question: 'Qu\'est-ce que cela vous fait ? Gardez votre réponse pour la discussion.',
   scene_travailleur_impossible: '{prenom} a accepté vos bons, mais il vous manque des euros : la TVA, {tva}, se paie en euros. L\'achat ne se fait pas.',
+  scene_travailleur_retour_telephones: 'Retournez à votre chaise {chaise} et gardez ce téléphone : le bilan y arrive.',
   scene_travailleur_retour: 'Retournez à votre chaise {chaise} et regardez le grand écran : le bilan arrive.',
   scene_travailleur_fin: 'La scène s\'est terminée avant la réponse. Vous gardez vos bons.',
   scene_paye_bons: 'Payé en bons',
@@ -2445,11 +2519,12 @@ var CLES = {
   scene_commercant_non_question: 'Qu\'est-ce qui vous aurait fait dire oui ? Gardez votre réponse pour la discussion.',
   scene_commercant_impossible: 'Vous avez accepté les bons {de_prenom}, mais il manque à votre client des euros pour la TVA ({tva}). La vente ne se fait pas.',
   scene_commercant_fin: 'La scène s\'est terminée avant votre réponse à {prenom}.',
+  scene_commercant_retour_telephones: 'Restez à votre chaise et gardez ce téléphone : le bilan y arrive.',
   scene_commercant_retour: 'Restez à votre chaise et regardez le grand écran : le bilan arrive.',
-  err_partie_scene: 'La partie {code} joue sa scène finale : on ne peut plus y entrer. Regardez le grand écran.',
+  err_partie_scene: 'La partie {code} joue sa scène finale : on ne peut plus y entrer. Regardez l\'écran de la régie.',
   err_scene_regles: 'La base a refusé d\'ouvrir la scène finale : ses règles ne sont sans doute pas celles de cette version du jeu. Rien n\'est perdu : publiez les règles de la V3(33) dans Firebase, puis rouvrez ce même lien.',
   err_partie_complete: 'Toutes les chaises de la partie {code} sont déjà tenues par des personnes : il n\'en reste aucune pour vous. Demandez à la régie.',
-  err_regie_joue: 'Cet appareil est celui de la régie de la partie {code} : il ne peut pas aussi tenir une chaise, même dans un autre onglet. Entrez avec un autre téléphone, ou dans une fenêtre privée du navigateur.',
+  err_regie_joue: 'Cet appareil est celui de la régie de la partie {code}, et cette partie se joue avec un grand écran : il ne peut pas aussi tenir une chaise, même dans un autre onglet. Entrez avec un autre téléphone, ou dans une fenêtre privée du navigateur. Pour jouer aussi avec cet appareil, créez une partie « Avec les téléphones seulement ».',
   joueur_prenom: 'Votre prénom (20 caractères au plus)',
   joueur_entrer: 'Entrer dans la partie',
   joueur_bienvenue: 'Bonjour {prenom}.',
@@ -2484,8 +2559,6 @@ var CLES = {
   commun_groupe: 'Cercle {g}',
   commun_bon: 'bon :',
   joueur_acceleration: '⏩ La régie accélère le jeu : vos achats se font tout seuls jusqu\'au tour {cible}.',
-  joueur_identite: 'Bonjour {prenom}, nous vous avons attribué la chaise {chaise} et vous êtes responsable d\'une activité : {magasin}.',
-  joueur_identite_cercles: 'Bonjour {prenom}, nous vous avons attribué la chaise {chaise} du cercle {g} et vous êtes responsable d\'une activité : {magasin}.',
   creation_lieu: 'Les cercles représentent',
   creation_lieu_pays: 'des pays',
   creation_lieu_region: 'des régions',
@@ -2562,6 +2635,7 @@ function euros(x) {
 
 function montrer(html) {
   document.getElementById('ecran').innerHTML = html;
+  if (clavierOuvert) setTimeout(verifierClavier, 200);
 }
 
 // L'horloge dit l'étape en cours ; après DELAI_CONNEXION_MS elle dit que ça ne vient pas.
@@ -2725,6 +2799,10 @@ function entrer() {
 function afficherCreation() {
   var v = verifierCatalogue(CATALOGUE);
   var html = '<h2>' + echapper(t('creation_titre')) + '</h2>';
+  html += '<p><b>' + echapper(t('creation_mode')) + '</b></p>';
+  html += '<label class="choix"><input type="radio" name="mode" id="modeEcran" checked onchange="choisirMode()"> <b>' + echapper(t('creation_mode_ecran')) + '</b><br><span class="note">' + echapper(t('creation_mode_ecran_aide')) + '</span></label>';
+  html += '<label class="choix"><input type="radio" name="mode" id="modeTelephones" onchange="choisirMode()"> <b>' + echapper(t('creation_mode_telephones')) + '</b><br><span class="note">' + echapper(t('creation_mode_telephones_aide')) + '</span></label>';
+  html += '<p id="prenomRegie" hidden><label>' + echapper(t('creation_prenom')) + '<br><input id="prenom" maxlength="20"></label></p>';
   var i, m;
   html += '<label>' + echapper(t('creation_attendus')) + '<br><input id="attendus" type="number" min="1" max="96" inputmode="numeric" value="12" oninput="afficherNomsGroupes()"></label>';
   html += '<p class="note" id="cercles"></p>';
@@ -2758,6 +2836,11 @@ function afficherCreation() {
   window.scrollTo(0, 0);
 }
 
+// Avec les téléphones seulement, la régie joue : on lui demande son prénom.
+function choisirMode() {
+  document.getElementById('prenomRegie').hidden = !document.getElementById('modeTelephones').checked;
+}
+
 // Le nombre de personnes attendues, lu dans la case ; null s'il n'est pas permis.
 function attendusTapes() {
   var texte = document.getElementById('attendus').value.replace(/\s/g, '');
@@ -2784,7 +2867,11 @@ function afficherNomsGroupes() {
 function creerPartie() {
   var attendus = attendusTapes(), n = attendus === null ? null : cerclesPour(attendus, REGLAGES.joueursParGroupe);
   var groupes = {};
-  var g, nom;
+  var g, nom, prenom = null;
+  if (document.getElementById('modeTelephones').checked) {
+    prenom = document.getElementById('prenom').value.replace(/^\s+|\s+$/g, '');
+    if (prenom.length < 1 || prenom.length > 20) { document.getElementById('erreur').innerHTML = echapper(t('err_prenom_vide')); return; }
+  }
   if (n === null) { document.getElementById('erreur').innerHTML = echapper(t('err_attendus')); return; }
   for (g = 1; g <= n; g++) {
     nom = document.getElementById('nom' + g).value.replace(/^\s+|\s+$/g, '');
@@ -2801,21 +2888,219 @@ function creerPartie() {
   if (!vote.actif && nb > 1) { document.getElementById('erreur').innerHTML = echapper(t('err_un_seul_projet')); return; }
   if (!vote.actif && vote.joueursProposent) { document.getElementById('erreur').innerHTML = echapper(t('err_proposer_sans_vote')); return; }
   var lieu = document.getElementById('lieuRegion').checked ? 'region' : 'pays';
-  connecter(function () { essayerCreer(n, attendus, lieu, groupes, projets, vote, 1); });
+  connecter(function () { essayerCreer(n, attendus, lieu, groupes, projets, vote, prenom, 1); });
 }
 
 // Le code est tiré au hasard ; s'il existe déjà, la base refuse et l'on en tire un autre (5 essais).
-function essayerCreer(n, attendus, lieu, groupes, projets, vote, essai) {
+function essayerCreer(n, attendus, lieu, groupes, projets, vote, prenom, essai) {
   var code = nouveauCode();
   horloge(t('creation_en_cours'));
   base.ref('parties/' + code).set({
     regie: monUid, etat: 'attente', nbGroupes: n, attendus: attendus, lieu: lieu, cree: Date.now(), groupes: groupes, projets: projets, vote: vote
   }).then(function () {
-    window.location.href = window.location.pathname + '?regie=' + code;
-  }).catch(function () {
-    if (essai < 5) essayerCreer(n, attendus, lieu, groupes, projets, vote, essai + 1);
+    if (prenom === null) window.location.href = window.location.pathname + '?regie=' + code;
+    else asseoirRegie(code, n, prenom);
+  }, function () {
+    if (essai < 5) essayerCreer(n, attendus, lieu, groupes, projets, vote, prenom, essai + 1);
     else refus(t('err_refuse'));
   });
+}
+
+// La régie qui joue prend sa chaise, comme tout le monde (module places), dans la partie qu'elle
+// vient de créer. Si la base refuse, la partie existe quand même : l'écran le dit, avec l'issue.
+function asseoirRegie(code, nbGroupes, prenom) {
+  var place = choisirChaise({ chaises: null, nbGroupes: nbGroupes, joueursParGroupe: REGLAGES.joueursParGroupe }), maj = {};
+  maj['chaises/' + place.chaise] = monUid;
+  maj['joueurs/' + monUid] = { chaise: place.chaise, prenom: prenom };
+  base.ref('parties/' + code).update(maj).then(function () {
+    window.location.href = window.location.pathname + '?regie=' + code;
+  }, function () {
+    arreterHorloge();
+    montrer('<p class="refus">' + echapper(t('err_chaise_regie', { code: code })) + '</p><p><button id="sansJouer" onclick="window.location.href = window.location.pathname + \'?regie=' + code + '\'">' + echapper(t('creation_sans_jouer')) + '</button></p>' +
+      '<p><button class="second" onclick="allerAccueil()">' + echapper(t('commun_retour')) + '</button></p>');
+  });
+}
+
+/* ---------- L'ÉCRAN DE LA RÉGIE RESTE ALLUMÉ ----------
+   Seul l'écran de la régie écrit le journal : éteint, toute la salle attend. Le navigateur rend
+   le verrou dès que la page est cachée ; on le redemande au retour, et au premier toucher. */
+var verrouEcran = null, verrouDemande = false;
+function garderAllume() {
+  if (verrouEcran || verrouDemande || !derniereRegie || document.visibilityState !== 'visible' || !navigator.wakeLock) return;
+  verrouDemande = true;
+  navigator.wakeLock.request('screen').then(function (v) {
+    verrouDemande = false;
+    verrouEcran = v;
+    v.addEventListener('release', function () { verrouEcran = null; direAllume(); });
+    direAllume();
+  }, function () { verrouDemande = false; });
+}
+function texteAllume() { return t(verrouEcran ? 'regie_allume' : 'regie_peut_s_eteindre'); }
+function direAllume() { var el = document.getElementById('ecranAllume'); if (el) el.innerHTML = echapper(texteAllume()); }
+document.addEventListener('visibilitychange', garderAllume);
+document.addEventListener('click', garderAllume);
+
+/* ---------- LA RÉGIE QUI JOUE : DEUX VUES, UN SEUL APPAREIL ----------
+   Entrée : ouvrirRegie, à chaque mouvement de la partie. États : vueJoueur faux (la régie) ou
+   vrai (son écran de joueur). Sortie : changerVue. Les paiements se traitent dans les deux vues. */
+var derniereRegie = null;      // { code, p } : le dernier état reçu par la régie
+var vueJoueur = false;
+var ecranJoueurGarde = null;   // l'écran du joueur mis de côté, avec ce qu'il y a tapé
+
+function chaiseDeCetAppareil(p) {
+  var moi = p.joueurs && p.joueurs[monUid];
+  return moi ? moi.chaise : null;
+}
+
+// La partie se joue sans grand écran quand la régie tient aussi une chaise.
+function sansGrandEcran(p) { return !!(p.joueurs && p.joueurs[p.regie]); }
+
+function afficherRegieOuJoueur(code, p) {
+  var chaise = chaiseDeCetAppareil(p);
+  derniereRegie = { code: code, p: p };
+  garderAllume();
+  if (chaise === null) { vueJoueur = false; ecranJoueurGarde = null; }
+  majBandeau(p, chaise);
+  if (vueJoueur) {
+    if (document.body.className.indexOf('scene-finale') >= 0) document.body.className = 'regie';
+    dessinerJoueur(code, monUid, p);
+  } else if (p.etat === 'attente') afficherSalleRegie(code, p);
+  else afficherRegieEnCours(code, p);
+}
+
+function changerVue(joueur) {
+  var ecran = document.getElementById('ecran'), garde, saisie;
+  if (!derniereRegie || vueJoueur === joueur) return;
+  if (vueJoueur) {
+    garde = document.createDocumentFragment();
+    while (ecran.firstChild) garde.appendChild(ecran.firstChild);
+    ecranJoueurGarde = garde;
+  }
+  vueJoueur = joueur;
+  ecran.innerHTML = '';
+  dernierEcranScene = '';
+  if (joueur) {
+    // Une case déjà remplie se retrouve telle quelle ; sinon l'écran se redessine, avec ses minuteries.
+    saisie = ecranJoueurGarde && ecranJoueurGarde.querySelector('#eurosDonnes, #prixVendeur, #projetJoueur');
+    if (saisie) ecran.appendChild(ecranJoueurGarde);
+    else { dernierEcranJoueur = ''; dernierHtmlSalle = ''; }
+    ecranJoueurGarde = null;
+  }
+  afficherRegieOuJoueur(derniereRegie.code, derniereRegie.p);
+  window.scrollTo(0, 0);
+}
+
+// Cette chaise a-t-elle un geste à faire maintenant ? Lecture seule : le point rouge du bandeau.
+function joueurAttendu(p, chaise) {
+  var tour = p.tour, r, c, prix, dem, res, plafond, enCours, aCorriger, roles, w;
+  if (p.etat === 'attente') return !!(p.vote.actif && !p.voteClos && !(p.votes && p.votes[chaise]));
+  if (p.etat === 'scene') {
+    roles = (p.scene && p.scene.roles) || {};
+    if (roles[chaise]) return !(p.scene.demandes && p.scene.demandes[chaise]);
+    for (w in roles) {
+      if (Object.prototype.hasOwnProperty.call(roles, w) && roles[w] && roles[w].commercant === chaise && p.scene.demandes && p.scene.demandes[w] && !(p.scene.reponses && p.scene.reponses[w])) return true;
+    }
+    return false;
+  }
+  if (p.etat !== 'en_cours' || accelere(p)) return false;
+  r = roleDuTour(p, chaise);
+  if (r.role === 'rien') return false;
+  c = r.role === 'acheteur' ? chaise : r.chaiseAutre;
+  if (courseReglee(p, tour, c)) return false;
+  prix = p.prix && p.prix[tour] && p.prix[tour][c];
+  dem = p.demandes && p.demandes[tour] && p.demandes[tour][c];
+  res = p.resultats && p.resultats[tour] && p.resultats[tour][c];
+  plafond = plafondDe(p, tour, c);
+  enCours = !!(dem && dem.prix === prix && !(res && res.envoi === dem.envoi));
+  aCorriger = enCours && ((plafond !== null && dem.yes > plafond) || monnaieARefaire(p, tour, c, dem));
+  if (r.role === 'acheteur') return typeof prix === 'number' && (!enCours || aCorriger);
+  return typeof prix !== 'number' || (enCours && !aCorriger && !propositionAcceptee(p, tour, c, dem));
+}
+
+/* ---------- LE BANDEAU FIXE ----------
+   Chez chaque joueur pendant les tours : les deux pots de son cercle. Chez la régie qui joue, le
+   bouton « Régie / Je joue » s'y ajoute et reste du début à la fin. Le dessin n'est construit
+   qu'une fois ; ensuite majSeaux le met à jour sur place. */
+var bandeauCercle = null;      // le cercle dessiné dans le bandeau, ou null
+var clavierOuvert = false;     // une case est en cours de saisie : une seule ligne
+
+function majBandeau(p, chaise) {
+  var el = document.getElementById('bandeau'), regieJoue = chaise !== null && p.regie === monUid, g, pr, h;
+  if (chaise === null || (!regieJoue && p.etat !== 'en_cours')) {
+    if (bandeauCercle !== null) { oublierDessins(); bandeauCercle = null; }
+    if (!el.className) return;
+    el.innerHTML = ''; el.className = ''; clavierOuvert = false;
+    document.body.removeAttribute('data-bandeau');
+    document.body.removeAttribute('data-vue');
+    document.body.style.paddingTop = '';
+    return;
+  }
+  g = groupeDeChaise(chaise);
+  document.body.setAttribute('data-bandeau', regieJoue ? 'regie' : 'joueur');
+  document.body.setAttribute('data-vue', regieJoue && !vueJoueur ? 'regie' : 'joueur');
+  if (!el.className) {
+    el.className = 'la';
+    el.innerHTML = '<div id="bandeauDedans"><div id="bandeauTete"></div><div id="bandeauCorps"></div><div id="bandeauLigne"></div></div>';
+  }
+  h = '';
+  if (regieJoue) {
+    h += '<div class="bascule"><button id="vueRegie"' + (vueJoueur ? '' : ' class="ici"') + ' aria-pressed="' + !vueJoueur + '" onclick="changerVue(false)">' + echapper(t('bandeau_regie')) +
+      (vueJoueur && p.etat === 'en_cours' && !accelere(p) && reglee(p, p.tour) ? '<i title="' + echapper(t('bandeau_attend')) + '"></i>' : '') + '</button>' +
+      '<button id="vueJoueur"' + (vueJoueur ? ' class="ici"' : '') + ' aria-pressed="' + vueJoueur + '" onclick="changerVue(true)">' + echapper(t('bandeau_joueur')) +
+      (!vueJoueur && joueurAttendu(p, chaise) ? '<i title="' + echapper(t('bandeau_attend')) + '"></i>' : '') + '</button></div>';
+  }
+  if (p.etat === 'en_cours') {
+    pr = projetDuGroupe(p, g);
+    h += '<span>' + echapper(t('commun_tour', { tour: p.tour, total: REGLAGES.tours })) + '</span>' + (regieJoue ? '' : '<span>' + echapper(pr ? pr.nom : '') + '</span>');
+  }
+  document.getElementById('bandeauTete').innerHTML = h;
+  if (p.etat === 'en_cours') {
+    if (bandeauCercle !== g) {
+      oublierDessins();
+      bandeauCercle = g;
+      document.getElementById('bandeauCorps').innerHTML = dessinCircuit(g, true);
+    }
+    majSeaux(p);
+  } else if (bandeauCercle !== null) {
+    oublierDessins();
+    bandeauCercle = null;
+    document.getElementById('bandeauCorps').innerHTML = '';
+  }
+  document.getElementById('bandeauLigne').innerHTML = p.etat === 'en_cours' ? echapper(ligneBandeau(p, g)) : '';
+  poserHauteurBandeau();
+}
+
+// Les deux pots en une ligne, quand le clavier prend la place.
+function ligneBandeau(p, g) {
+  var s = soldes(relireJournal(p));
+  return t('bandeau_ligne', { tour: p.tour, pot: Math.floor((s['pot:' + g + '|YES'] || 0) / 100), projet: Math.floor((s['projet:' + g + '|YES'] || 0) / 100), objectif: REGLAGES.objectifProjet });
+}
+
+// La page commence sous le bandeau. Réduit, il laisse sa place vide : rien ne saute sous le doigt.
+function poserHauteurBandeau() {
+  var el = document.getElementById('bandeau');
+  if (el.className && !clavierOuvert) document.body.style.paddingTop = el.offsetHeight + 'px';
+}
+
+function champTexte(e) { return !!e && e.tagName === 'INPUT' && e.type === 'text'; }
+function verifierClavier() {
+  var el = document.getElementById('bandeau'), ouvert = champTexte(document.activeElement) && document.getElementById('bandeauLigne') !== null && document.getElementById('bandeauLigne').innerHTML !== '';
+  if (!el.className) return;
+  clavierOuvert = ouvert;
+  el.className = ouvert ? 'la mini' : 'la';
+  poserHauteurBandeau();
+}
+document.addEventListener('focusin', function (e) { if (champTexte(e.target)) verifierClavier(); });
+document.addEventListener('focusout', function () { setTimeout(verifierClavier, 200); });   // après le toucher en cours
+window.addEventListener('resize', poserHauteurBandeau);
+// Sur iPhone, le clavier fait glisser la page sous l'écran : le bandeau suit la partie visible.
+if (window.visualViewport) {
+  var suivreEcranVisible = function () {
+    var v = window.visualViewport;
+    document.getElementById('bandeau').style.transform = v.offsetTop > 0 && v.scale < 1.05 ? 'translateY(' + v.offsetTop + 'px)' : '';
+  };
+  window.visualViewport.addEventListener('resize', suivreEcranVisible);
+  window.visualViewport.addEventListener('scroll', suivreEcranVisible);
 }
 
 /* ---------- RÉGIE : SALLE D'ATTENTE ---------- */
@@ -2830,8 +3115,8 @@ function ouvrirRegie(code) {
       if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
       if (p.regie !== monUid) { refus(t('err_pas_regie', { code: code })); return; }
       if (!p.vote || !p.attendus || !p.lieu) { refus(t('err_partie_ancienne', { code: code })); return; }
-      if (p.etat === 'attente') { afficherSalleRegie(code, p); return; }
-      afficherRegieEnCours(code, p);
+      afficherRegieOuJoueur(code, p);
+      if (p.etat === 'attente') return;
       // Les écritures partent APRÈS l'affichage, hors de cet appel : la base prévient
       // l'écran de sa propre écriture tout de suite, et un affichage plus ancien
       // ne doit pas venir recouvrir le nouveau.
@@ -3019,6 +3304,7 @@ function ouvrirJoueur(code) {
       arreterHorloge();
       if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
       if (!p.vote || !p.attendus || !p.lieu) { refus(t('err_partie_ancienne', { code: code })); return; }
+      if (p.regie === monUid && chaiseDeCetAppareil(p) !== null) { window.location.replace(window.location.pathname + '?regie=' + code); return; }
       if (p.joueurs && p.joueurs[monUid]) { suivreSalleJoueur(code, monUid); return; }
       if (p.regie === monUid) { refus(t('err_regie_joue', { code: code })); return; }
       afficherPageVillage(code);
@@ -3039,6 +3325,7 @@ function prendrePlace(code, prenom, essai) {
     var p = snap.val(), place, maj = {};
     if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
     if (!p.vote || !p.attendus || !p.lieu) { refus(t('err_partie_ancienne', { code: code })); return; }
+    if (p.regie === monUid && chaiseDeCetAppareil(p) !== null) { window.location.replace(window.location.pathname + '?regie=' + code); return; }
     if (p.joueurs && p.joueurs[monUid]) { allerDansLaPartie(code); return; }
     if (p.regie === monUid) { refus(t('err_regie_joue', { code: code })); return; }
     if (p.etat === 'scene') { refus(t('err_partie_scene', { code: code })); return; }
@@ -3164,52 +3451,52 @@ function blocPresents(p, chaise, g) {
 // en train d'être tapé serait effacé par l'arrivée d'un autre joueur).
 var dernierHtmlSalle = '';
 
-function suivreSalleJoueur(code, uid) {
-  function dessiner(p) {
-    var moi, g, html, saisie, texteTape, attend, place, haut;
-    arreterHorloge();
-    if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
-    moi = p.joueurs && p.joueurs[uid];
-    if (!moi) { base.ref('parties/' + code).off(); afficherEntree(code); return; }   // la régie l'a libéré
-    if (p.etat === 'scene' || p.etat === 'finie') { afficherSceneJoueur(code, p, moi); return; }
-    if (p.etat !== 'attente') { afficherTourJoueur(code, p, moi); return; }
-    g = groupeDeChaise(moi.chaise);
-    attend = !!p.vote.actif && !p.voteClos && attenteVote === code + ':' + moi.chaise;
-    html = attend ? '' : '<h2>' + echapper(t('joueur_bienvenue', { prenom: moi.prenom })) + '</h2>';
-    if (!attend) html += '<p>' + echapper(t(p.nbGroupes > 1 ? 'joueur_place_cercles' : 'joueur_place', { chaise: moi.chaise, activite: magasinDeChaise(moi.chaise).activite, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
-    // Tant que le vote est ouvert, il y a une chose à faire : voter. Ensuite, le texte et
-    // le bouton « Devenir Gaulois » (décisions de Didier, 19 déc. 08:01-08:10, 25 déc. 11:12).
-    if (attend) {
-      html += blocAttenteVote(p, moi, g);
-    } else if (p.vote.actif && !p.voteClos) {
-      html += '<p class="ok">' + echapper(t('joueur_attente_vote')) + '</p>';
-      html += blocVoteJoueur(code, p, moi, g);
-    } else {
-      html += blocVoteJoueur(code, p, moi, g);
-      html += '<div class="carte">' + texteMembre(p, g) + boutonMembre(code, p, moi.chaise, nomBon(p.groupes && p.groupes[g])) + '</div>';
-      if (estMembre(p, moi.chaise)) html += '<p class="ok">' + echapper(t('joueur_attente')) + '</p>';
-    }
-    html += blocPresents(p, moi.chaise, g);
-    if (attend || (!p.vote.actif && estMembre(p, moi.chaise))) html += '<div id="placeVillage"></div><p class="ok" id="finVillage">' + echapper(t('joueur_village_fin')) + '</p>';
-    if (html === dernierHtmlSalle) return;
-    dernierHtmlSalle = html;
-    saisie = document.getElementById('projetJoueur');
-    texteTape = saisie ? saisie.value : '';
-    place = document.getElementById('placeVillage');
-    haut = place ? place.getBoundingClientRect().top : 1;
-    montrer(html);
-    poserVillage();
-    // La personne lit le village (son début est sorti de l'écran) : la page suit si la liste s'allonge.
-    place = document.getElementById('placeVillage');
-    if (place && haut < 0) window.scrollBy(0, place.getBoundingClientRect().top - haut);
-    saisie = document.getElementById('projetJoueur');
-    if (saisie && texteTape) saisie.value = texteTape;
+// L'écran d'un joueur, selon l'état de la partie. Appelé par son téléphone, et par la régie qui joue.
+function dessinerJoueur(code, uid, p) {
+  var moi, g, html, saisie, texteTape, attend, place, haut;
+  redessinerSalle = function () { dessinerJoueur(code, uid, p); };
+  arreterHorloge();
+  if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
+  moi = p.joueurs && p.joueurs[uid];
+  if (!moi) { majBandeau(p, null); base.ref('parties/' + code).off(); afficherEntree(code); return; }   // la régie l'a libéré
+  if (p.regie !== uid) majBandeau(p, moi.chaise);
+  if (p.etat === 'scene' || p.etat === 'finie') { afficherSceneJoueur(code, p, moi); return; }
+  if (p.etat !== 'attente') { afficherTourJoueur(code, p, moi); return; }
+  g = groupeDeChaise(moi.chaise);
+  attend = !!p.vote.actif && !p.voteClos && attenteVote === code + ':' + moi.chaise;
+  html = attend ? '' : '<h2>' + echapper(t('joueur_bienvenue', { prenom: moi.prenom })) + '</h2>';
+  if (!attend) html += '<p>' + echapper(t(p.nbGroupes > 1 ? 'joueur_place_cercles' : 'joueur_place', { chaise: moi.chaise, activite: magasinDeChaise(moi.chaise).activite, g: g, bon: nomBon(p.groupes && p.groupes[g]) })) + '</p>';
+  // Tant que le vote est ouvert, il y a une chose à faire : voter. Ensuite, le texte et
+  // le bouton « Devenir Gaulois » (décisions de Didier, 19 déc. 08:01-08:10, 25 déc. 11:12).
+  if (attend) {
+    html += blocAttenteVote(p, moi, g);
+  } else if (p.vote.actif && !p.voteClos) {
+    html += '<p class="ok">' + echapper(t('joueur_attente_vote')) + '</p>';
+    html += blocVoteJoueur(code, p, moi, g);
+  } else {
+    html += blocVoteJoueur(code, p, moi, g);
+    html += '<div class="carte">' + texteMembre(p, g) + boutonMembre(code, p, moi.chaise, nomBon(p.groupes && p.groupes[g])) + '</div>';
+    if (estMembre(p, moi.chaise)) html += '<p class="ok">' + echapper(t('joueur_attente')) + '</p>';
   }
-  base.ref('parties/' + code).on('value', function (snap) {
-    var p = snap.val();
-    redessinerSalle = function () { dessiner(p); };
-    dessiner(p);
-  }, function () { refus(t('err_refuse')); });
+  html += blocPresents(p, moi.chaise, g);
+  if (attend || (!p.vote.actif && estMembre(p, moi.chaise))) html += '<div id="placeVillage"></div><p class="ok" id="finVillage">' + echapper(t('joueur_village_fin')) + '</p>';
+  if (html === dernierHtmlSalle) return;
+  dernierHtmlSalle = html;
+  saisie = document.getElementById('projetJoueur');
+  texteTape = saisie ? saisie.value : '';
+  place = document.getElementById('placeVillage');
+  haut = place ? place.getBoundingClientRect().top : 1;
+  montrer(html);
+  poserVillage();
+  // La personne lit le village (son début est sorti de l'écran) : la page suit si la liste s'allonge.
+  place = document.getElementById('placeVillage');
+  if (place && haut < 0) window.scrollBy(0, place.getBoundingClientRect().top - haut);
+  saisie = document.getElementById('projetJoueur');
+  if (saisie && texteTape) saisie.value = texteTape;
+}
+
+function suivreSalleJoueur(code, uid) {
+  base.ref('parties/' + code).on('value', function (snap) { dessinerJoueur(code, uid, snap.val()); }, function () { refus(t('err_refuse')); });
 }
 
 /* ---------- MEMBRES, dits « Gaulois » à l'écran (décisions de Didier, 19 déc. 08:10-13:48) ----------
@@ -3710,7 +3997,8 @@ function lancerAcceleration(code) {
   if (isNaN(cible) || cible <= p.tour || cible > REGLAGES.tours) {
     // Le refus s'écrit sous la case, l'écran de la régie reste en place.
     accelerationErreur = t('err_acceleration_tour', { min: p.tour + 1, max: REGLAGES.tours });
-    majPresentation(p);
+    if (bandeauCercle !== null) afficherRegieQuiJoue(code, p);
+    else majPresentation(p);
     return;
   }
   accelerationSaisie = null; accelerationMain = false; accelerationErreur = '';
@@ -3895,21 +4183,9 @@ function etatCourse(p, tour, c) {
   return 'regie_etat_route';
 }
 
-function afficherRegieEnCours(code, p) {
-  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, html = '', c, co, faits = 0, attendus = 0, etat, ctl, due, dessinQr;
-  salleRegie = { code: code, p: p };
-  poserQrPlein();
-  if (p.etat === 'scene' || p.etat === 'finie') { afficherRegieScene(code, p); return; }
-  presentation.code = code;
-  if (document.body.className.indexOf('regie') < 0) document.body.className = presentation.actif ? 'regie presentation' : 'regie';
-  majSeaux(p);
-  majPresentation(p);
-  dessinQr = qrSvg(lienJoueur(code), 600);
-  html += '<div class="code-qr"><h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>' +
-    (dessinQr ? '<button id="petitQr" class="qr-petit" onclick="ouvrirQr()">' + dessinQr + echapper(t('regie_qr_agrandir')) + '</button>' : '') + '</div>';
-  due = etatDesProjets(p).due;
-  if (due) html += '<p class="ok" id="sceneDue">' + echapper(t('scene_due')) + '</p>';
-  html += '<p><b>' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '</b></p>';
+// Où en est chaque achat du tour, et combien sont finis.
+function tableauAchats(p) {
+  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, html = '', c, co, faits = 0, attendus = 0, etat;
   html += '<table>';
   html += '<tr><th>' + echapper(t('regie_col_acheteur')) + '</th><th>' + echapper(t('regie_col_vendeur')) + '</th><th>' + echapper(t('regie_col_etat')) + '</th></tr>';
   for (c in courses) {
@@ -3924,9 +4200,12 @@ function afficherRegieEnCours(code, p) {
       (prenomDeChaise(p, co.vendeur) ? ' (' + echapper(prenomDeChaise(p, co.vendeur)) + ')' : ' (robot)') + '</td><td>' + echapper(etat) + '</td></tr>';
   }
   html += '</table><p>' + echapper(t('regie_compte_achats', { faits: faits, attendus: attendus })) + '</p>';
-  html += '<p><button onclick="tourSuivant(\'' + code + '\')">' + echapper(t(due ? 'scene_commencer' : (tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant'))) + '</button></p>';
-  if (tour < REGLAGES.tours && !accelere(p)) html += '<p class="note">' + echapper(t('regie_acceleration_aide', { secondes: REGLAGES.accelerationSecondes })) + '</p>';
-  html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p>';
+  return html;
+}
+
+// Les voyages, les réassorts, les comptes de toutes les chaises et le contrôle du journal.
+function comptesDeLaSalle(p) {
+  var html = '', ctl;
   html += blocVoyages(p);
   html += blocReassortsRegie(p);
   html += blocYesQuiDorment(p);
@@ -3934,6 +4213,52 @@ function afficherRegieEnCours(code, p) {
   html += blocBalance(p);
   ctl = controlerJournal(relireJournal(p));
   html += '<p class="' + (ctl.problemes.length ? 'refus' : 'note') + '">' + echapper(t('regie_controle', { n: ctl.examinees, problemes: ctl.problemes.length })) + '</p>';
+  return html;
+}
+
+// La régie sur le téléphone d'une personne qui joue : « Tour suivant » et les chaises sont au-dessus ;
+// ici, le reste, replié. Un volet ouvert le reste quand l'écran se redessine.
+var voletsOuverts = {};
+function volet(cle, titre, corps) {
+  return '<details class="repli" id="volet_' + cle + '"' + (voletsOuverts[cle] ? ' open' : '') + ' ontoggle="voletsOuverts[\'' + cle + '\'] = this.open"><summary>' + echapper(titre) + '</summary>' + corps + '</details>';
+}
+function afficherRegieQuiJoue(code, p) {
+  var html = '', dessinQr = qrSvg(lienJoueur(code), 600), acc = commandesAcceleration(code, p), champ;
+  if (etatDesProjets(p).due) html += '<p class="ok" id="sceneDue">' + echapper(t('scene_due')) + '</p>';
+  html += volet('achats', t('regie_detail_achats'), tableauAchats(p));
+  html += volet('qr', t('regie_detail_qr'), '<h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>' +
+    (dessinQr ? '<button id="petitQr" class="qr-petit" onclick="ouvrirQr()">' + dessinQr + echapper(t('regie_qr_agrandir')) + '</button>' : ''));
+  if (acc && accelere(p)) html += '<div class="carte">' + acc + '</div>';     // en cours : « Arrêter » se voit tout de suite
+  else if (acc) html += volet('accelerer', t('regie_detail_accelerer'), acc + '<p class="note">' + echapper(t('regie_acceleration_aide', { secondes: REGLAGES.accelerationSecondes })) + '</p>');
+  html += volet('comptes', t('regie_detail_comptes'), comptesDeLaSalle(p));
+  html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p><p class="note" id="ecranAllume">' + echapper(texteAllume()) + '</p>';
+  montrer(html);
+  champ = document.getElementById('toursAcceleration');
+  if (accelerationMain && champ) champ.focus();
+}
+
+function afficherRegieEnCours(code, p) {
+  var tour = p.tour, html = '', due, dessinQr;
+  salleRegie = { code: code, p: p };
+  poserQrPlein();
+  if (p.etat === 'scene' || p.etat === 'finie') { afficherRegieScene(code, p); return; }
+  presentation.code = code;
+  if (document.body.className.indexOf('regie') < 0) document.body.className = presentation.actif ? 'regie presentation' : 'regie';
+  majSeaux(p);
+  majPresentation(p);
+  if (bandeauCercle !== null) { afficherRegieQuiJoue(code, p); return; }
+  dessinQr = qrSvg(lienJoueur(code), 600);
+  html += '<div class="code-qr"><h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>' +
+    (dessinQr ? '<button id="petitQr" class="qr-petit" onclick="ouvrirQr()">' + dessinQr + echapper(t('regie_qr_agrandir')) + '</button>' : '') + '</div>';
+  due = etatDesProjets(p).due;
+  if (due) html += '<p class="ok" id="sceneDue">' + echapper(t('scene_due')) + '</p>';
+  html += '<p><b>' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '</b></p>';
+  html += tableauAchats(p);
+  html += '<p><button onclick="tourSuivant(\'' + code + '\')">' + echapper(t(due ? 'scene_commencer' : (tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant'))) + '</button></p>';
+  if (tour < REGLAGES.tours && !accelere(p)) html += '<p class="note">' + echapper(t('regie_acceleration_aide', { secondes: REGLAGES.accelerationSecondes })) + '</p>';
+  html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p>';
+  html += '<p class="note" id="ecranAllume">' + echapper(texteAllume()) + '</p>';
+  html += comptesDeLaSalle(p);
   montrer(html);
 }
 
@@ -4127,7 +4452,7 @@ function tableauComptes(p) {
    Entrée : majSeaux(p) à chaque changement de la partie. Les ajouts déjà présents au
    premier appel (page rouverte) remplissent le seau sans goutte. Lecture seule du journal. */
 var seaux = {};                       // par groupe : { vus, affiche, file, enCours, lignes, minuterieAnnonce }
-var SEAU_HAUT = 120, SEAU_BAS = 320, SEAU_DUREE_GOUTTE_MS = 1000, SEAU_DUREE_ANNONCE_MS = 8000, SEAU_LIGNES = 5;
+var SEAU_HAUT = 38, SEAU_BAS = 100, SEAU_DUREE_GOUTTE_MS = 1700, SEAU_DUREE_ANNONCE_MS = 8000, SEAU_LIGNES = 5;
 
 // Ce que le projet du cercle g peut encore recevoir, en centimes de bons. s : les soldes.
 function resteAuProjet(s, g) {
@@ -4156,37 +4481,67 @@ function ajoutsAuProjet(p, g) {
   return l;
 }
 
-function dessinSeau(g) {
-  return '<div class="seau" id="seau' + g + '"><p class="seau-titre" id="seauTitre' + g + '"></p><p class="seau-jauge" id="seauJauge' + g + '"></p>' +
-    '<div class="seau-dessin" id="seauDessin' + g + '"><svg viewBox="0 0 320 340" aria-hidden="true"><defs>' +
-    '<clipPath id="seauDedans' + g + '"><path d="M70 120 L250 120 L228 320 L92 320 Z"/></clipPath>' +
-    '<linearGradient id="seauBleu' + g + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs>' +
-    '<path class="goutte" id="goutte' + g + '" d="M160 0 C160 0 140 28 140 42 A20 20 0 0 0 180 42 C180 28 160 0 160 0 Z" fill="url(#seauBleu' + g + ')"/>' +
-    '<rect class="eau" id="eau' + g + '" x="60" y="' + SEAU_BAS + '" width="200" height="0" fill="url(#seauBleu' + g + ')" clip-path="url(#seauDedans' + g + ')"/>' +
-    '<ellipse class="rond" id="rond' + g + '" cx="160" cy="' + SEAU_BAS + '" rx="40" ry="8"/>' +
-    '<path class="seau-bord" d="M70 120 L92 320 L228 320 L250 120" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
-    '<p class="seau-annonce" id="seauAnnonce' + g + '"></p><p class="seau-objectif" id="seauObjectif' + g + '"></p><ul class="seau-historique" id="seauLignes' + g + '"></ul></div>';
+/* Les deux pots du cercle g, côte à côte : le pot commun à gauche, le tube qui passe par la pompe
+   et remonte, le verre du projet à droite (Didier, 25 déc. 12:42). La pompe est le caddie : l'eau
+   ne monte qu'à un achat qui donne au projet. Un cercle n'a qu'un dessin dans la page : dans le
+   bandeau (chiffres dans le dessin) ou dans la scène de la régie (chiffres au-dessus). */
+function dessinCircuit(g, bande) {
+  var tube = 'M118 88 H168 V14 H298 V26', h = '<div class="seau" id="seau' + g + '">';
+  if (!bande) {
+    h += '<div class="circuit-tete"><div><p class="pot-titre" id="potTitre' + g + '"></p><p class="pot-membres" id="potMembres' + g + '"></p></div>' +
+      '<div><p class="seau-titre" id="seauTitre' + g + '"></p><p class="seau-jauge" id="seauJauge' + g + '"></p></div></div>';
+  }
+  h += '<div class="seau-dessin" id="seauDessin' + g + '"><svg viewBox="0 0 390 112" aria-hidden="true"><defs>' +
+    '<clipPath id="potDedans' + g + '"><rect x="8" y="' + POT_HAUT + '" width="110" height="' + (POT_BAS - POT_HAUT) + '" rx="7"/></clipPath>' +
+    '<clipPath id="seauDedans' + g + '"><path d="M262 ' + SEAU_HAUT + ' L272 ' + SEAU_BAS + ' L324 ' + SEAU_BAS + ' L334 ' + SEAU_HAUT + ' Z"/></clipPath></defs>';
+  if (bande) {
+    h += '<g font-weight="700" font-size="12.5"><text x="8" y="14" fill="#16202a">' + echapper(t('bandeau_pot')) + '</text><text id="bandePot" x="8" y="31" font-size="14" fill="#1d4ed8"></text>' +
+      '<text x="343" y="52" fill="#16202a">' + echapper(t('bandeau_projet')) + '</text><text id="bandeProjet" x="343" y="70" font-size="15" fill="#1d4ed8"></text>' +
+      '<text x="343" y="85" font-size="12" font-weight="400" fill="#4a5662">' + echapper(t('bandeau_sur', { objectif: REGLAGES.objectifProjet })) + '</text><text id="bandeGain" x="343" y="101" fill="#0f766e"></text></g>';
+  }
+  return h + '<rect class="pot-eau" id="potEau' + g + '" x="8" y="' + POT_BAS + '" width="110" height="0" fill="#93c5fd" clip-path="url(#potDedans' + g + ')"/>' +
+    '<rect class="pot-bord" x="8" y="' + POT_HAUT + '" width="110" height="' + (POT_BAS - POT_HAUT) + '" rx="7" fill="none" stroke-width="3.5"/>' +
+    '<g id="potPluie' + g + '"></g>' +
+    '<g fill="none" stroke-linejoin="round"><path d="' + tube + '" stroke="#4a5662" stroke-width="13"/><path d="' + tube + '" stroke="#e8eef5" stroke-width="7"/><path d="M118 88 H168" stroke="#93c5fd" stroke-width="7"/></g>' +
+    '<rect class="eau" id="eau' + g + '" x="262" y="' + SEAU_BAS + '" width="72" height="0" fill="#3b82f6" clip-path="url(#seauDedans' + g + ')"/>' +
+    '<circle cx="168" cy="80" r="19" fill="#ffffff" stroke="#b45309" stroke-width="3"/>' +
+    '<g class="goutte" id="goutte' + g + '"><path d="' + tube + '" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linejoin="round"/><path id="jet' + g + '" d="M298 26 V' + SEAU_BAS + '" stroke="#60a5fa" stroke-width="7"/><circle cx="168" cy="80" r="19" fill="#fde68a" stroke="#b45309" stroke-width="3"/></g>' +
+    '<text x="168" y="86" text-anchor="middle" font-size="17">🛒</text>' +
+    '<ellipse class="rond" id="rond' + g + '" cx="298" cy="' + SEAU_BAS + '" rx="16" ry="3"/>' +
+    '<path class="seau-bord" d="M262 ' + SEAU_HAUT + ' L272 ' + SEAU_BAS + ' L324 ' + SEAU_BAS + ' L334 ' + SEAU_HAUT + '" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>';
+}
+
+// Écrit un texte dans l'élément id, s'il est à l'écran : le bandeau et la scène n'ont pas les mêmes.
+function ecrireSiLa(id, texte) {
+  var el = document.getElementById(id);
+  if (el) el.innerHTML = echapper(texte);
 }
 
 // Pose le niveau, les chiffres et l'état « plein » du seau g pour la jauge affichée.
 function poserSeau(p, g) {
   var sa = seaux[g], pr = projetDuGroupe(p, g), bon = nomBon(p.groupes && p.groupes[g]), obj = REGLAGES.objectifProjet * 100;
-  var y = niveauSeau(sa.affiche), eau = document.getElementById('eau' + g), i, h = '';
+  var y = niveauSeau(sa.affiche), eau = document.getElementById('eau' + g), i, h = '', plein = sa.affiche >= obj, liste = document.getElementById('seauLignes' + g);
   eau.setAttribute('y', y); eau.setAttribute('height', SEAU_BAS - y);
   document.getElementById('rond' + g).setAttribute('cy', y);
-  document.getElementById('seauTitre' + g).innerHTML = echapper(t('regie_seau_titre', { nom: pr ? pr.nom : '' }));   // le cercle est dit au-dessus du pot
-  document.getElementById('seauJauge' + g).innerHTML = echapper(t('regie_seau_jauge', { a: enYes(sa.affiche, bon).replace(' ' + bon, ''), objectif: REGLAGES.objectifProjet, bon: bon, pc: Math.floor(sa.affiche * 100 / obj) }));
-  document.getElementById('seau' + g).className = 'seau' + (sa.affiche >= obj ? ' plein' : '');
-  document.getElementById('seauObjectif' + g).innerHTML = sa.affiche >= obj ? echapper(t('regie_seau_objectif', { objectif: REGLAGES.objectifProjet, bon: bon, nom: pr ? pr.nom : '' })) : '';
+  document.getElementById('jet' + g).setAttribute('d', 'M298 26 V' + Math.max(27, y));
+  ecrireSiLa('seauTitre' + g, t('regie_seau_titre', { nom: pr ? pr.nom : '' }));   // le cercle est dit au-dessus du pot
+  ecrireSiLa('seauJauge' + g, t('regie_seau_jauge', { a: enYes(sa.affiche, bon).replace(' ' + bon, ''), objectif: REGLAGES.objectifProjet, bon: bon, pc: Math.floor(sa.affiche * 100 / obj) }));
+  if (g === bandeauCercle) ecrireSiLa('bandeProjet', String(Math.floor(sa.affiche / 100)));
+  document.getElementById('seau' + g).className = 'seau' + (plein ? ' plein' : '');
+  ecrireSiLa('seauObjectif' + g, plein ? t('regie_seau_objectif', { objectif: REGLAGES.objectifProjet, bon: bon, nom: pr ? pr.nom : '' }) : '');
   for (i = 0; i < sa.lignes.length; i++) h += '<li>' + echapper(sa.lignes[i]) + '</li>';
-  document.getElementById('seauLignes' + g).innerHTML = h;
+  if (liste) liste.innerHTML = h;
   if (sa.affiche > 0) montrerGaulois(g);
-  if (sa.affiche >= obj) montrerMerci(g, pr ? pr.nom : '', !!sa.pose);
+  if (plein && !sa.merci) {
+    sa.merci = true;
+    if (g === bandeauCercle) faireDire(g, t('regie_merci', { nom: pr ? pr.nom : '' }));   // pas la place d'un second personnage
+    else montrerMerci(g, pr ? pr.nom : '', !!sa.pose);
+  }
   sa.pose = true;
 }
 
-/* Le Gaulois sans travail (demande et image de Didier, 25 déc. 11:23-11:43) : il arrive à gauche
-   du seau quand le projet reçoit ses premiers bons, une fois par cercle, et il y reste. Sa phrase
+/* Le Gaulois sans travail (demande et image de Didier, 25 déc. 11:23-13:15) : il arrive entre la
+   pompe et le verre quand le projet reçoit ses premiers bons, une fois par cercle, et il y reste. Sa phrase
    est un texte du jeu, pas un morceau de l'image. */
 var IMAGE_GAULOIS = 'data:image/png;base64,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';
 function montrerGaulois(g) {
@@ -4195,8 +4550,30 @@ function montrerGaulois(g) {
   el = document.createElement('div');
   el.id = 'gaulois' + g;
   el.className = 'gaulois';
-  el.innerHTML = '<p class="gaulois-bulle">' + echapper(t('regie_gaulois')) + '</p><img src="' + IMAGE_GAULOIS + '" alt="">';
+  el.innerHTML = '<p class="gaulois-bulle" onclick="faireTaire(' + g + ')"></p><button class="gaulois-image" aria-label="' + echapper(t('bandeau_gaulois')) + '" onclick="toucherGaulois(' + g + ')"><img src="' + IMAGE_GAULOIS + '" alt=""></button>';
   dessin.appendChild(el);
+  faireDire(g, t('regie_gaulois'));
+}
+
+// Sa bulle : 6 secondes, puis au toucher. Elle passe devant le pot commun, jamais devant un bouton.
+var BULLE_DUREE_MS = 6000, bulles = {};
+function faireDire(g, texte) {
+  var el = document.getElementById('gaulois' + g);
+  if (!el) return;
+  if (bulles[g]) clearTimeout(bulles[g]);
+  el.querySelector('.gaulois-bulle').innerHTML = echapper(texte);
+  el.className = 'gaulois parle';
+  bulles[g] = setTimeout(function () { faireTaire(g); }, BULLE_DUREE_MS);
+}
+function faireTaire(g) {
+  var el = document.getElementById('gaulois' + g);
+  if (bulles[g]) clearTimeout(bulles[g]);
+  bulles[g] = null;
+  if (el) el.className = 'gaulois';
+}
+function toucherGaulois(g) {
+  if (bulles[g]) faireTaire(g);
+  else faireDire(g, t('regie_gaulois'));
 }
 
 /* Le personnage qui dit merci (demande de Didier, 20 déc. 06:08-06:11) : quand la jauge du
@@ -4234,19 +4611,22 @@ function texteAjout(p, a, cle, bon) {
 
 // Fait tomber la goutte suivante de la file du groupe g, puis la suivante.
 function gouttesSuivantes(g) {
-  var sa = seaux[g], a, goutte, rond;
+  var sa = seaux[g], a, goutte, rond, duree;
   if (sa.enCours || sa.file.length === 0) return;
+  goutte = document.getElementById('goutte' + g);
+  if (!goutte) return;
   a = sa.file.shift();
   sa.enCours = true;
-  goutte = document.getElementById('goutte' + g);
-  if (!goutte) { sa.enCours = false; return; }
-  goutte.style.setProperty('--fin', (niveauSeau(sa.affiche) - 40) + 'px');
+  duree = sa.file.length > 2 ? SEAU_DUREE_GOUTTE_MS / 2 : SEAU_DUREE_GOUTTE_MS;   // beaucoup d'achats d'un coup : la pompe va plus vite
+  goutte.style.animationDuration = duree + 'ms';
   goutte.setAttribute('class', 'goutte');
   void goutte.getBoundingClientRect();              // relance l'animation
   goutte.setAttribute('class', 'goutte tombe');
-  document.getElementById('seauAnnonce' + g).innerHTML = echapper(a.annonce);
+  ecrireSiLa('seauAnnonce' + g, a.annonce);
+  if (g === bandeauCercle) ecrireSiLa('bandeGain', '+' + (a.centimes / 100).toFixed(2).replace('.', ','));
   if (sa.minuterieAnnonce) clearTimeout(sa.minuterieAnnonce);
-  setTimeout(function () {
+  setTimeout(function () {                          // l'eau arrive au verre : le niveau monte pendant qu'elle coule
+    if (seaux[g] !== sa) return;                    // le dessin a été refait entre-temps
     sa.affiche += a.centimes;
     sa.lignes.unshift(a.ligne);
     if (sa.lignes.length > SEAU_LIGNES) sa.lignes.length = SEAU_LIGNES;
@@ -4255,30 +4635,45 @@ function gouttesSuivantes(g) {
     rond.setAttribute('class', 'rond');
     void rond.getBoundingClientRect();
     rond.setAttribute('class', 'rond vague');
+  }, duree * 0.35);
+  setTimeout(function () {
+    if (seaux[g] !== sa) return;
     sa.enCours = false;
-    sa.minuterieAnnonce = setTimeout(function () { var el = document.getElementById('seauAnnonce' + g); if (el) el.innerHTML = ''; }, SEAU_DUREE_ANNONCE_MS);
+    sa.minuterieAnnonce = setTimeout(function () { ecrireSiLa('seauAnnonce' + g, ''); if (g === bandeauCercle) ecrireSiLa('bandeGain', ''); }, SEAU_DUREE_ANNONCE_MS);
     gouttesSuivantes(g);
-  }, SEAU_DUREE_GOUTTE_MS);
+  }, duree);
+}
+
+// La scène de la régie : par cercle, le dessin des deux pots, puis les chaises, les annonces et
+// l'historique. Le cercle déjà dessiné dans le bandeau n'y est pas dessiné une seconde fois.
+function construireScene(p) {
+  var scene = document.getElementById('scene'), g, h = '';
+  if (document.getElementById('cercleScene1')) return;
+  for (g = 1; g <= p.nbGroupes; g++) {
+    h += '<div class="cercle-scene" id="cercleScene' + g + '">' + (g === bandeauCercle ? '' : dessinCircuit(g, false)) + '<p class="pot-annonce" id="potAnnonce' + g + '"></p>' +
+      '<div><p class="chaises-compte" id="chaisesCompte' + g + '"></p><div id="chaises' + g + '"></div></div>' +
+      '<p class="seau-annonce" id="seauAnnonce' + g + '"></p><p class="seau-objectif" id="seauObjectif' + g + '"></p><ul class="seau-historique" id="seauLignes' + g + '"></ul></div>';
+  }
+  scene.innerHTML = h;
+}
+
+// Le bandeau change de cercle ou disparaît : tous les dessins se refont, sans rejouer la pompe.
+function oublierDessins() {
+  var g;
+  for (g in pots) if (Object.prototype.hasOwnProperty.call(pots, g) && pots[g].minuterie) clearTimeout(pots[g].minuterie);
+  document.getElementById('scene').innerHTML = '';
+  seaux = {};
+  pots = {};
 }
 
 function majSeaux(p) {
-  var scene = document.getElementById('scene'), g, sa, l, i, bon, premier, rangee, annonce;
+  var scene = document.getElementById('scene'), g, sa, l, i, bon, premier;
   if (!scene) return;
-  if (!document.getElementById('seau1')) {
-    l = '';
-    for (g = 1; g <= p.nbGroupes; g++) l += '<div class="cercle-scene" id="cercleScene' + g + '">' + dessinPot(g) + dessinSeau(g) + '</div>';
-    scene.innerHTML = l;
-    // Les chaises juste sous le dessin du projet, avant les annonces et l'historique.
-    for (g = 1; g <= p.nbGroupes; g++) {
-      rangee = document.createElement('div');
-      rangee.innerHTML = '<p class="chaises-compte" id="chaisesCompte' + g + '"></p><div id="chaises' + g + '"></div>';
-      annonce = document.getElementById('seauAnnonce' + g);
-      annonce.parentNode.insertBefore(rangee, annonce);
-    }
-  }
+  if (p.regie === monUid) construireScene(p);
   majPots(p);
   majChaises(p);
   for (g = 1; g <= p.nbGroupes; g++) {
+    if (!document.getElementById('seau' + g)) continue;
     bon = nomBon(p.groupes && p.groupes[g]);
     premier = !seaux[g];
     if (premier) seaux[g] = { vus: {}, affiche: 0, file: [], enCours: false, lignes: [], minuterieAnnonce: null };
@@ -4309,17 +4704,7 @@ function majSeaux(p) {
    L'échelle : la réserve de départ du cercle, plus les parts que ses membres (au moins un)
    verseront en 20 tours ; elle change quand un membre s'ajoute. Lecture seule du journal. */
 var pots = {};                        // par cercle : { vus, voulu, minuterie, minuterieAnnonce }
-var POT_HAUT = 30, POT_BAS = 130, POT_GOUTTES_MAX = 24, POT_DUREE_PLUIE_MS = 1600;
-
-function dessinPot(g) {
-  return '<div class="pot"><p class="pot-titre" id="potTitre' + g + '"></p><p class="pot-membres" id="potMembres' + g + '"></p>' +
-    '<svg viewBox="0 0 320 150" aria-hidden="true" id="potSvg' + g + '"><defs>' +
-    '<clipPath id="potDedans' + g + '"><rect x="50" y="' + POT_HAUT + '" width="220" height="' + (POT_BAS - POT_HAUT) + '" rx="12"/></clipPath></defs>' +
-    '<rect class="pot-eau" id="potEau' + g + '" x="50" y="' + POT_BAS + '" width="220" height="0" fill="#93c5fd" clip-path="url(#potDedans' + g + ')"/>' +
-    '<rect class="pot-bord" x="50" y="' + POT_HAUT + '" width="220" height="' + (POT_BAS - POT_HAUT) + '" rx="12" fill="none" stroke-width="5"/>' +
-    '<rect class="pot-bord" x="152" y="' + POT_BAS + '" width="16" height="20" fill="#93c5fd" stroke-width="3"/>' +
-    '<g id="potPluie' + g + '"></g></svg><p class="pot-annonce" id="potAnnonce' + g + '"></p></div>';
-}
+var POT_HAUT = 38, POT_BAS = 100, POT_GOUTTES_MAX = 24, POT_DUREE_PLUIE_MS = 1600;
 
 function capacitePot(p, g) {
   return (attendusDuCercle(p.attendus, p.nbGroupes, g) * REGLAGES.reservePotParPersonne +
@@ -4327,7 +4712,11 @@ function capacitePot(p, g) {
 }
 
 function niveauPot(p, g, c) {
-  return POT_BAS - (POT_BAS - POT_HAUT) * Math.max(0, Math.min(c, capacitePot(p, g))) / capacitePot(p, g);
+  var max = capacitePot(p, g), ech = pots[g].echelle || REGLAGES.echellePot * 100;
+  while (ech < c && ech < max) ech *= 2;            // le pot déborderait : l'échelle double, et ne redescend pas
+  pots[g].echelle = ech;
+  ech = Math.min(ech, max);
+  return POT_BAS - (POT_BAS - POT_HAUT) * Math.max(0, Math.min(c, ech)) / ech;
 }
 
 function poserNiveauPot(p, g) {
@@ -4342,11 +4731,11 @@ function pleuvoir(p, g, n) {
   if (!pluie) return;
   for (k = 0; k < Math.min(n, POT_GOUTTES_MAX); k++) {
     d = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    x = 62 + Math.round((196 * (k + 0.5)) / Math.min(n, POT_GOUTTES_MAX));
-    d.setAttribute('d', 'M' + x + ' 0 C' + x + ' 0 ' + (x - 6) + ' 9 ' + (x - 6) + ' 13 A6 6 0 0 0 ' + (x + 6) + ' 13 C' + (x + 6) + ' 9 ' + x + ' 0 ' + x + ' 0 Z');
+    x = 14 + Math.round((98 * (k + 0.5)) / Math.min(n, POT_GOUTTES_MAX));
+    d.setAttribute('d', 'M' + x + ' 0 C' + x + ' 0 ' + (x - 3) + ' 5 ' + (x - 3) + ' 7 A3 3 0 0 0 ' + (x + 3) + ' 7 C' + (x + 3) + ' 5 ' + x + ' 0 ' + x + ' 0 Z');
     d.setAttribute('class', 'pluie');
     d.setAttribute('fill', '#3b82f6');
-    d.style.setProperty('--fin', (fin - 14) + 'px');
+    d.style.setProperty('--fin', (fin - 8) + 'px');
     d.style.animationDelay = Math.round((k % 6) * 120 + Math.floor(k / 6) * 60) + 'ms';
     pluie.appendChild(d);
   }
@@ -4360,7 +4749,7 @@ function pleuvoir(p, g, n) {
 }
 
 function majPots(p) {
-  var s = soldes(relireJournal(p)), g, premier, id, parts, nouvelles, centimesPluie, bon, el;
+  var s = soldes(relireJournal(p)), g, premier, id, parts, nouvelles, centimesPluie, bon;
   for (g = 1; g <= p.nbGroupes; g++) {
     if (!document.getElementById('potEau' + g)) continue;
     bon = nomBon(p.groupes && p.groupes[g]);
@@ -4375,11 +4764,11 @@ function majPots(p) {
       pots[g].vus[id] = true;
       if (!premier) { nouvelles++; centimesPluie += p.journal[id].lignes[1].centimes; }
     }
-    document.getElementById('potTitre' + g).innerHTML = (p.nbGroupes > 1 ? echapper(t('commun_groupe', { g: g })) + ' · ' : '') + echapper(t('regie_pot_titre', { yes: enYes(pots[g].voulu, bon) }));
-    document.getElementById('potMembres' + g).innerHTML = echapper(t('regie_pot_membres', { n: membresDuCercle(p, g).length }));
+    ecrireSiLa('potTitre' + g, (p.nbGroupes > 1 ? t('commun_groupe', { g: g }) + ' · ' : '') + t('regie_pot_titre', { yes: enYes(pots[g].voulu, bon) }));
+    ecrireSiLa('potMembres' + g, t('regie_pot_membres', { n: membresDuCercle(p, g).length }));
+    if (g === bandeauCercle) ecrireSiLa('bandePot', enYes(pots[g].voulu, bon));
     if (nouvelles > 0) {
-      el = document.getElementById('potAnnonce' + g);
-      el.innerHTML = echapper(t('regie_pot_pluie', { yes: enYes(centimesPluie, bon), n: nouvelles, part: enYes(versementParMembre(p, g) * 100, bon).replace(' ' + bon, ''), bon: bon }));
+      ecrireSiLa('potAnnonce' + g, t('regie_pot_pluie', { yes: enYes(centimesPluie, bon), n: nouvelles, part: enYes(versementParMembre(p, g) * 100, bon).replace(' ' + bon, ''), bon: bon }));
       if (pots[g].minuterieAnnonce) clearTimeout(pots[g].minuterieAnnonce);
       pots[g].minuterieAnnonce = setTimeout(function (gg) { return function () { var a = document.getElementById('potAnnonce' + gg); if (a) a.innerHTML = ''; }; }(g), SEAU_DUREE_ANNONCE_MS);
       pleuvoir(p, g, nouvelles);
@@ -4519,6 +4908,11 @@ function majPresentation(p) {
   var el = document.getElementById('presentation'), h = '', g, n = 0, champ;
   presentation.nb = p.nbGroupes;
   if (!el) return;
+  if (bandeauCercle !== null) {                 // la régie joue : le tour est dans le bandeau, le reste dans l'écran
+    el.innerHTML = p.etat === 'en_cours' ? '<button id="presentationTourSuivant" onclick="tourSuivant(\'' + presentation.code + '\')">' +
+      echapper(t(etatDesProjets(p).due ? 'scene_commencer' : (p.tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant_court'))) + '</button>' : '';
+    return;
+  }
   for (g = 1; g <= p.nbGroupes; g++) n += membresDuCercle(p, g).length;
   h += '<span class="presentation-tour">' + echapper(t('commun_tour', { tour: p.tour, total: REGLAGES.tours })) + ' · ' + echapper(t('presentation_membres', { n: n })) + '</span>';
   if (p.etat === 'en_cours' && presentation.code) {
@@ -4803,7 +5197,7 @@ function sceneTravailleur(code, p, w, s, bon) {
   var sc = p.scene, r = sc.roles[w], m = magasinDeChaise(r.commercant), art = m.articles[r.article].nom, tva = Math.round(r.prix * m.tva / (1 + m.tva));
   var qui = prenomDeChaise(p, r.commercant), nom = qui || t('scene_robot', { magasin: m.nom }), rep = sc.reponses && sc.reponses[w], resu = sc.resultats && sc.resultats[w], h, fin = p.etat === 'finie';
   var compte = '<div class="carte"><b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + w + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + w + '|YES'] || 0, bon)) + '</span>';
-  var retour = fin ? '' : '<p>' + echapper(t('scene_travailleur_retour', { chaise: w })) + '</p>';
+  var retour = fin ? '' : '<p>' + echapper(t(sansGrandEcran(p) ? 'scene_travailleur_retour_telephones' : 'scene_travailleur_retour', { chaise: w })) + '</p>';
   h = '<p class="role client">' + echapper(t('scene_travailleur_titre')) + '</p>';
   if (resu === 'fait') {
     return { html: h + '<h2 class="ok">' + echapper(t('scene_travailleur_oui', { prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_oui_sens', { article: art })) + '</p><table>' +
@@ -4863,7 +5257,7 @@ function sceneCommercant(code, p, moi, clients, s, bon) {
   }
   h += '<div class="carte"><b>' + echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + moi + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + moi + '|YES'] || 0, bon)) + '</span></div>' +
     '<p class="refus" id="erreurScene"></p><p class="refus" id="lent"></p>';
-  if (!fin && reste === 0) h += '<p>' + echapper(t('scene_commercant_retour')) + '</p>';
+  if (!fin && reste === 0) h += '<p>' + echapper(t(sansGrandEcran(p) ? 'scene_commercant_retour_telephones' : 'scene_commercant_retour')) + '</p>';
   return { html: h, attente: attend ? { delai: DELAI_CONNEXION_MS, cle: 'scene_regie_lente' } : null };
 }
 
@@ -4873,7 +5267,7 @@ function afficherSceneJoueur(code, p, moi) {
   for (w in roles) if (Object.prototype.hasOwnProperty.call(roles, w) && roles[w] && roles[w].commercant === moi.chaise) clients.push(parseInt(w, 10));
   if (roles[moi.chaise]) e = sceneTravailleur(code, p, moi.chaise, s, bon);
   else if (clients.length) e = sceneCommercant(code, p, moi.chaise, clients, s, bon);
-  else e = { html: '<h2>' + echapper(t('scene_non_titre')) + '</h2><p>' + echapper(t('scene_non_joueur', { nom: nomDuProjet(p, g), a: enYes(s['projet:' + g + '|YES'] || 0, bon), objectif: REGLAGES.objectifProjet })) + '</p><div class="carte"><b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + moi.chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + moi.chaise + '|YES'] || 0, bon)) + '</span><br><b>' +
+  else e = { html: '<h2>' + echapper(t('scene_non_titre')) + '</h2><p>' + echapper(t(sansGrandEcran(p) ? 'scene_non_joueur_telephones' : 'scene_non_joueur', { nom: nomDuProjet(p, g), a: enYes(s['projet:' + g + '|YES'] || 0, bon), objectif: REGLAGES.objectifProjet })) + '</p><div class="carte"><b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + moi.chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + moi.chaise + '|YES'] || 0, bon)) + '</span><br><b>' +
     echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + moi.chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + moi.chaise + '|YES'] || 0, bon)) + '</span></div>', attente: null };
   html = '<p class="note">' + echapper(t('scene_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '</p>' + e.html;
   if (p.etat === 'finie') {
@@ -4993,7 +5387,7 @@ function blocReassort(p, chaise, s, bon) {
       montant: enEuros(du.montant), euros: enEuros(du.calc.detail), dispo: enEuros(du.calc.dispo) })) + '</p>';
     sig.push('attente' + du.numero + ':' + du.calc.dispo);
   }
-  return { html: h ? '<div class="carte">' + h + '</div>' : '', signature: sig.join(',') };
+  return { html: h ? '<details class="carte" id="livraisons"><summary>' + echapper(t('reassort_replie')) + '</summary>' + h + '</details>' : '', signature: sig.join(',') };
 }
 
 // Ne redessine l'écran que si ce que CE joueur doit voir a changé :
@@ -5038,10 +5432,8 @@ function afficherTourJoueur(code, p, moi) {
   if (minuterieTransfert) clearTimeout(minuterieTransfert);
   minuterieAttente = null; minuterieTransfert = null;
   // Qui je suis, en gros (essai de Didier, 19 déc. : « je ne vois pas qui je suis »).
-  html += '<p class="identite">' + echapper(t(p.nbGroupes > 1 ? 'joueur_identite_cercles' : 'joueur_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
+  html += '<p class="identite courte">' + echapper(t(p.nbGroupes > 1 ? 'joueur_ligne_cercles' : 'joueur_ligne', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
   if (accelere(p)) html += '<p class="role acceleration" id="joueurAcceleration">' + echapper(t('joueur_acceleration', { cible: p.acceleration })) + '</p>';
-  html += '<p class="note">' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '<br>' +
-    echapper(t('commun_projet_groupe', { nom: projetDuGroupe(p, g) ? projetDuGroupe(p, g).nom : '' })) + '</p>';
   if (tourArrivee === tour && p.etat === 'en_cours') {
     html += '<p class="ok">' + echapper(t('joueur_retard', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
   }
