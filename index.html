@@ -1,10 +1,10 @@
-<!-- V3(36) TEST · L'Espoyr par le jeu · le Gaulois à côté du seau du projet -->
+<!-- V3(37) TEST · L'Espoyr par le jeu · les comptes selon le rôle, le refus du commerçant aboutit -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(36) TEST</title>
+<title>L'Espoyr par le jeu · V3(37) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -26,6 +26,10 @@ button.petit { font-size: 13px; padding: 4px 10px; }
 input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border-radius: 8px; margin: 4px 0; }
 .code { font-size: 34px; letter-spacing: 6px; font-weight: 700; }
 .carte { border: 1px solid #dde3e9; border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
+.solde-grand { display: block; font-size: 24px; font-weight: 700; }
+.solde-petit { font-size: 12px; color: #4a5662; margin: 8px 0 4px; }
+.solde-petit .yes { color: #1d4ed8; }
+button.refuser { color: #b91c1c; border-color: #b91c1c; }
 .identite { font-size: 20px; font-weight: 700; margin: 4px 0; }
 .role { font-size: 18px; font-weight: 700; padding: 10px 14px; border-radius: 10px; margin: 10px 0; }
 .role.client { background: #dbeafe; color: #1e3a8a; }
@@ -175,7 +179,7 @@ body.scene-finale main { max-width: none; padding: 0; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(36) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(37) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="qrPlein"></div>
@@ -420,13 +424,19 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : achat                     VERSION : 1.5.0          NIVEAU : 0
-   MODIFIE : achat 1.4.1 -> 1.5.0 (Didier, 25 déc. 10:27 : « il ne faut pas qu'il déborde, c'est
+   MODULE : achat                     VERSION : 1.6.0          NIVEAU : 0
+   MODIFIE : achat 1.5.0 -> 1.6.0 (Didier, 25 déc. 12:13-12:17) : le commerçant peut refuser de
+             rendre la monnaie en bons (monnaieYesRefusee, obligatoire dans calculerAchat et
+             paiementRobot) ; un robot paie alors le compte juste.
+     DÉCIDE : une monnaie demandée en bons est alors refusée, jamais changée en euros en silence.
+     AUTRE OPTION : la convertir en euros sans le demander au client.
+     CE QUE ÇA COÛTE : tout appelant doit fournir monnaieYesRefusee, sinon l'achat est refusé.
+   (1.5.0 : achat 1.4.1 -> 1.5.0 (Didier, 25 déc. 10:27 : « il ne faut pas qu'il déborde, c'est
              le réservoir supérieur qui continue à se remplir ») : calculerAchat exige resteProjet,
              ce que le projet peut encore recevoir ; il ne reçoit jamais davantage.
      DÉCIDE : la part en trop n'est pas prélevée, elle reste au pot ; la prime du client continue.
      AUTRE OPTION : prélever quand même, et ne changer que le dessin.
-     CE QUE ÇA COÛTE : tout appelant doit fournir resteProjet, sinon l'achat est refusé.
+     CE QUE ÇA COÛTE : tout appelant doit fournir resteProjet, sinon l'achat est refusé.)
    (1.4.1 : achat 1.4.0 -> 1.4.1 (Didier, 22 déc. 20:40) : la règle écrite ci-dessous dit
              coefProjet × la prime, et non plus 10 × ; le calcul ne change pas.
      DÉCIDE : rien.)
@@ -496,7 +506,7 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
      partGardee (un tiers) de chaque solde.
    ========================================================================== */
 
-var ACHAT_VERSION = '1.5.0';
+var ACHAT_VERSION = '1.6.0';
 
 // Nombre pseudo-aléatoire REPRODUCTIBLE : la même graine donne toujours la même suite.
 // Ainsi les courses d'un tour peuvent se refaire à l'identique.
@@ -597,6 +607,7 @@ function calculerAchat(e) {
   if (e.rendu !== 'EUR' && e.rendu !== 'YES') return { ok: false, code: 'achat_rendu', detail: String(e.rendu) };
   if (e.prix === 0) return { ok: false, code: 'achat_montant', detail: 'prix nul' };
   if (!plafondValide(e)) return { ok: false, code: 'achat_parametres', detail: 'plafondVendeur manquant' };
+  if (typeof e.monnaieYesRefusee !== 'boolean') return { ok: false, code: 'achat_parametres', detail: 'monnaieYesRefusee manquant' };
   if (e.plafondVendeur !== null && e.yesDonnes > e.plafondVendeur) return { ok: false, code: 'achat_au_dela_du_plafond', detail: e.plafondVendeur };
 
   tva = Math.round(e.prix * e.tauxTva / (1 + e.tauxTva));
@@ -611,6 +622,7 @@ function calculerAchat(e) {
   if (e.eurosDonnes > e.soldeAcheteurEur) return { ok: false, code: 'achat_pas_assez_euros', detail: e.soldeAcheteurEur };
 
   monnaie = e.eurosDonnes - du;
+  if (e.monnaieYesRefusee && e.rendu === 'YES' && monnaie > 0) return { ok: false, code: 'achat_monnaie_en_euros', detail: monnaie };
   if (e.rendu === 'YES') {
     renduYes = Math.min(monnaie, Math.round(r.plafondRenduYes * 100), e.soldeVendeurYes + e.yesDonnes);
     prime = Math.floor(renduYes * r.primeRendu + 1e-7);
@@ -648,13 +660,13 @@ function comportementRobot(chaise) {
 }
 
 // Ce que le robot donne. Rend { yes, euros, rendu } en centimes, ou null s'il ne peut pas payer.
-// p : { comportement, prix, tauxTva, soldeEur, soldeYes, plafondClientYes, plafondVendeur } (tout obligatoire ;
+// p : { comportement, prix, tauxTva, soldeEur, soldeYes, plafondClientYes, plafondVendeur, monnaieYesRefusee } (tout obligatoire ;
 // plafondVendeur vaut null si le commerçant n'a pas fixé de plafond).
 function paiementRobot(p) {
   var tva, maxYes, yes, du, euros;
   if (!p || COMPORTEMENTS_ROBOT.indexOf(p.comportement) < 0 || !entierPositif(p.prix) || p.prix === 0 ||
       !(p.tauxTva >= 0) || !entierPositif(p.soldeEur) || !entierPositif(p.soldeYes) || !(p.plafondClientYes >= 0) ||
-      !plafondValide(p)) {
+      !plafondValide(p) || typeof p.monnaieYesRefusee !== 'boolean') {
     throw new Error('paiementRobot : paramètres manquants');
   }
   tva = Math.round(p.prix * p.tauxTva / (1 + p.tauxTva));
@@ -666,6 +678,7 @@ function paiementRobot(p) {
   du = p.prix - yes;
   if (du > p.soldeEur) return null;
   if (p.comportement === 'aucun') return { yes: 0, euros: du, rendu: 'EUR' };
+  if (p.monnaieYesRefusee) return { yes: yes, euros: du, rendu: 'EUR' };   // pas de monnaie en bons : le compte juste
   euros = Math.ceil(du / 500) * 500;
   if (euros === du) euros = du + 500;          // toujours un peu de monnaie à recevoir en Yes
   if (euros > p.soldeEur) euros = du;          // pas assez : le compte juste
@@ -1509,13 +1522,22 @@ function bilanScene(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.28.0         BUILD : V3(36) TEST
+   MODULE : jeu (index.html)          VERSION : 1.29.0         BUILD : V3(37) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places, qr et scene, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.27.0 -> 1.28.0 (Didier, 25 déc. 11:23-11:43) : dès que le projet reçoit ses
+   MODIFIE : jeu 1.28.0 -> 1.29.0 (Didier, 25 déc. 12:13-12:17) :
+             · commerçant, on ne voit que son magasin ; client, son compte en grand et son magasin
+               en tout petit dessous, avec le transfert (carteSoldes) ;
+             · le commerçant peut rendre la monnaie en euros, ou refuser la vente (refus/T/c :
+               'monnaie' ou 'vente') ; avant, sa limite ne portait que sur les bons REÇUS, et un
+               robot qui n'en donnait aucun renvoyait sans fin la même proposition.
+     DÉCIDE : une vente refusée est définitive ; ce tour est réglé pour les deux, rien n'est écrit au journal.
+     AUTRE OPTION : lire la limite « 0 » comme « ni reçus, ni rendus ».
+     CE QUE ÇA COÛTE : règles à republier ; une vente refusée ne rapporte rien au projet.
+   (1.28.0 : jeu 1.27.0 -> 1.28.0 (Didier, 25 déc. 11:23-11:43) : dès que le projet reçoit ses
              premiers bons, un Gaulois arrive à gauche du seau et dit sa phrase (montrerGaulois).
      DÉCIDE : il reste jusqu'à la scène finale ; le bonhomme « merci » arrive toujours à droite.
      AUTRE OPTION : le montrer quelques secondes à chaque goutte.
-     CE QUE ÇA COÛTE : une image de plus dans le fichier ; sur un écran étroit, il est petit.
+     CE QUE ÇA COÛTE : une image de plus dans le fichier ; sur un écran étroit, il est petit.)
    (1.27.0 : jeu 1.26.0 -> 1.27.0 (Didier, 25 déc. 10:59-11:12) :
              · la première page prend le nouveau texte du village (textePremierePage), à la place
                de « Et si nous pouvions faire davantage… » ; les trois fonctions restent dessous ;
@@ -1876,17 +1898,19 @@ function bilanScene(e) {
        vote, proposer un projet ; après la clôture : le projet du groupe, le texte et
        « Devenir Gaulois ») -> tour (membre : offert tant qu'il ne l'est pas) :
        acheteur : course -> (le vendeur tape le prix) -> proposer -> (le vendeur
-                  accepte, ou fixe un plafond -> proposer de nouveau) -> ticket
+                  accepte ; ou fixe un plafond, ou rend la monnaie en euros -> proposer de
+                  nouveau ; ou refuse la vente -> fini sans achat) -> ticket
        vendeur  : client annoncé -> taper le prix, Encaisser -> voir la proposition ->
-                  J'accepte, ou « au plus X Yes » -> ticket
-       à tout moment (sauf pendant un achat ou une vente en cours) : transfert du
+                  J'accepte, ou « au plus X Yes », ou « monnaie en euros » -> ticket ;
+                  ou « Je refuse cette vente » -> fini sans vente
+       client (sauf pendant un achat en cours) : transfert du
                   magasin vers le compte -> la régie écrit -> fait ou refusé
        Tous les écrans changent ensemble quand la régie touche « Tour suivant ».
        scene    : travailleur : ses bons -> proposer -> accepté ou refusé ;
                   commerçant : attendre -> accepter ou refuser ; projet non financé : regarder.
    - Sorties : partie finie après la scène finale, ou après le tour 20 si aucun projet n'est financé.
    - SEULE la régie écrit le journal (décision du 17 déc.) ; les téléphones écrivent
-     un prix, un plafond ou un accord (vendeur), une proposition (acheteur), une
+     un prix, un plafond, un refus ou un accord (vendeur), une proposition (acheteur), une
      demande de transfert (propriétaire du magasin), un vote et un projet proposé
      (salle d'attente), son adhésion (membres/chaise), sa demande et sa réponse (scene).
    - Lecture seule : nomBon, arrondir2, arrondirYes, tvaDansPrix, verifierCatalogue,
@@ -1897,7 +1921,7 @@ function bilanScene(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(36) TEST';
+var BUILD = 'V3(37) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -2091,6 +2115,8 @@ var CLES = {
   regie_etat_prix: 'prix dit, l\'acheteur prépare sa proposition',
   regie_etat_proposition: 'proposition envoyée, le vendeur regarde',
   regie_etat_plafond: 'le vendeur a fixé un plafond de Yes, l\'acheteur corrige',
+  regie_etat_monnaie: 'le vendeur rend la monnaie en euros, l\'acheteur corrige',
+  regie_etat_vente_refusee: 'pas d\'achat ce tour : le vendeur a refusé cette vente',
   regie_etat_paiement: 'paiement reçu, j\'écris',
   regie_etat_refuse: 'paiement refusé, l\'acheteur corrige',
   regie_etat_fait: 'fait',
@@ -2192,6 +2218,13 @@ var CLES = {
   vendeur_pas_d_accord: 'Je ne suis pas d\'accord',
   vendeur_plafond: 'Je n\'accepte pas plus de',
   vendeur_renvoyer: 'Renvoyer avec cette limite',
+  vendeur_monnaie_en_euros: 'Je rends la monnaie en euros, pas en {bon}',
+  vendeur_limite_inutile: 'Ce client vous donne déjà {yes}. Écrivez une limite plus petite, ou choisissez une autre réponse.',
+  vendeur_refuser: 'Je refuse cette vente',
+  vendeur_refuser_aide: 'La vente n\'a pas lieu : personne ne paie rien, et ce tour est fini pour vous deux.',
+  vendeur_a_refuse: 'Vous avez refusé cette vente. Personne n\'a rien payé.',
+  vendeur_a_refuse_suite: 'Attendez le tour suivant : c\'est vous qui ferez vos courses.',
+  vendeur_attend_monnaie: 'Vous rendez la monnaie en euros, pas en {bon}. {prenom} corrige sa proposition.',
   vendeur_attend_correction: 'Vous acceptez au plus {max}. {prenom} corrige sa proposition.',
   vendeur_accepte: 'Vous avez accepté. La régie enregistre la vente…',
   vendeur_tape_prix: 'Le prix (TVA comprise), en euros',
@@ -2206,6 +2239,10 @@ var CLES = {
   payer_euros_aide: 'Le reste du prix, ou plus : on vous rendra la monnaie.',
   payer_monnaie: 'Voulez-vous de la monnaie ?',
   payer_plafond: '{magasin} accepte au plus {max}. Complétez en euros et renvoyez.',
+  payer_monnaie_en_euros: '{magasin} rend la monnaie en euros, pas en {bon}. Corrigez et renvoyez.',
+  payer_compte_juste: 'Compte juste : pas de monnaie à rendre.',
+  acheteur_vente_refusee: '{magasin} (chaise {chaise}) a refusé cette vente. Vous n\'avez rien payé.',
+  acheteur_vente_refusee_suite: 'Retournez à votre chaise {chaise} : au prochain tour, c\'est vous qui tenez votre commerce, {magasin}.',
   acheteur_attend_vendeur: '{magasin} regarde votre proposition…',
   acheteur_vendeur_lent: 'Le commerçant n\'a pas encore répondu. Allez le voir.',
   payer_en_euros: 'En euros : {montant}',
@@ -2266,6 +2303,7 @@ var CLES = {
   payer_magasin_sans_yes_payer: 'Si vous payez une partie en {bon}, il pourra vous les rendre.',
   payer_envoyer: 'Envoyer au commerçant',
   refus_plafond: 'Le commerçant accepte au plus {max}. Diminuez vos {bon}, complétez en euros et renvoyez.',
+  refus_monnaie_en_euros: 'Ce commerçant rend la monnaie en euros. Corrigez et renvoyez.',
   refus_trop_de_yes: 'Trop de Yes : vous pouvez en donner au plus {max}. Les Yes ne se rendent jamais en euros, et la TVA se paie en euros. Corrigez et repayez.',
   refus_pas_assez_de_yes: 'Vous n\'avez que {max}. Donnez moins de Yes et repayez.',
   refus_euros_trop_peu: 'Il manque des euros : il faut au moins {montant} avec ces Yes. Corrigez et repayez.',
@@ -3604,11 +3642,13 @@ function accelere(p) {
   return !!p && p.etat === 'en_cours' && typeof p.acceleration === 'number' && p.tour < p.acceleration;
 }
 
-// Une course est réglée quand son achat est écrit, ou refusé à un robot ou à l'accélération
+// Une course est réglée quand son achat est écrit, quand le commerçant a refusé la vente,
+// ou quand l'achat est refusé à un robot ou à l'accélération
 // (personne ne corrigera la proposition).
 function courseReglee(p, tour, c) {
   var res = p.resultats && p.resultats[tour] && p.resultats[tour][c];
   if (p.journal && p.journal[idAchat(tour, c)]) return true;
+  if (refusDe(p, tour, c) === 'vente') return true;
   return !!(res && res.statut === 'refuse' && /^(robot|acc)/.test(res.envoi || ''));
 }
 
@@ -3628,11 +3668,11 @@ function accelerer(code, p) {
       return;
     }
     if (!prenomDeChaise(p, c)) continue;          // l'acheteur robot fait sa proposition lui-même
-    envoi = 'acc' + prix + 'p' + (plafondDe(p, tour, c) === null ? 'x' : plafondDe(p, tour, c));
+    envoi = 'acc' + prix + 'p' + (plafondDe(p, tour, c) === null ? 'x' : plafondDe(p, tour, c)) + (refusDe(p, tour, c) === 'monnaie' ? 'm' : '');
     s = soldes(relireJournal(p));
     pay = paiementRobot({ comportement: REGLAGES.comportementAcceleration, prix: prix, tauxTva: magasinDeChaise(co.vendeur).tva,
       soldeEur: s['chaise:' + c + '|EUR'] || 0, soldeYes: s['chaise:' + c + '|YES'] || 0,
-      plafondClientYes: REGLAGES.plafondClientYes, plafondVendeur: plafondDe(p, tour, c) });
+      plafondClientYes: REGLAGES.plafondClientYes, plafondVendeur: plafondDe(p, tour, c), monnaieYesRefusee: refusDe(p, tour, c) === 'monnaie' });
     if (traiterUnPaiement(code, p, tour, parseInt(c, 10), pay ? { prix: prix, yes: pay.yes, euros: pay.euros, rendu: pay.rendu, envoi: envoi } : { prix: prix, yes: 0, euros: 0, rendu: 'EUR', envoi: envoi })) return;
   }
   if (!toutes || accelerationTourPrevu === tour) return;
@@ -3678,11 +3718,23 @@ function plafondDe(p, tour, chaise) {
   return typeof v === 'number' ? v : null;
 }
 
+// Ce que le commerçant refuse pour cet achat : 'monnaie' (il rend la monnaie en euros, pas en
+// bons), 'vente' (pas de vente ce tour-ci, définitif), ou null. Lecture seule.
+function refusDe(p, tour, chaise) {
+  var v = p.refus && p.refus[tour] && p.refus[tour][chaise];
+  return v === 'monnaie' || v === 'vente' ? v : null;
+}
+
+// La proposition d demande-t-elle une monnaie en bons que le commerçant a refusée ?
+function monnaieARefaire(p, tour, chaise, d) {
+  return !!(d && refusDe(p, tour, chaise) === 'monnaie' && d.rendu === 'YES' && d.euros > d.prix - d.yes);
+}
+
 // Une proposition passe à la régie si le commerçant l'a acceptée. Un commerçant robot
 // accepte toujours (décision du 18 déc.).
 function propositionAcceptee(p, tour, chaise, d) {
   var course = p.courses && p.courses[tour] && p.courses[tour][chaise];
-  if (!course || !d) return false;
+  if (!course || !d || refusDe(p, tour, chaise) === 'vente') return false;
   if (!prenomDeChaise(p, course.vendeur) || accelere(p)) return true;
   return !!(p.accords && p.accords[tour] && p.accords[tour][chaise] === d.envoi);
 }
@@ -3701,8 +3753,9 @@ function ecrireRegie(code, maj, cle) {
 }
 
 // Le robot calcule sa proposition (paiementRobot) et l'écrit comme le ferait un humain ;
-// elle passe ensuite par l'accord du commerçant. Son numéro d'envoi dit le prix et le
-// plafond : si le vendeur change l'un ou l'autre, le robot propose de nouveau.
+// elle passe ensuite par l'accord du commerçant. Son numéro d'envoi dit le prix, le plafond et
+// « m » si la monnaie se rend en euros : si le vendeur change l'un d'eux, le robot propose de
+// nouveau. Une vente refusée ne se propose plus.
 function traiterAchatRobot(code, p, tour, chaise) {
   var course = p.courses[tour][chaise];
   var prix = p.prix && p.prix[tour] && p.prix[tour][chaise];
@@ -3710,15 +3763,15 @@ function traiterAchatRobot(code, p, tour, chaise) {
   var dem = p.demandes && p.demandes[tour] && p.demandes[tour][chaise];
   var res = p.resultats && p.resultats[tour] && p.resultats[tour][chaise];
   var s, pay, envoi, cle, maj = {};
-  if (typeof prix !== 'number' || (p.journal && p.journal[idAchat(tour, chaise)])) return false;
-  envoi = 'robot' + prix + 'p' + (plafond === null ? 'x' : plafond);
+  if (typeof prix !== 'number' || (p.journal && p.journal[idAchat(tour, chaise)]) || refusDe(p, tour, chaise) === 'vente') return false;
+  envoi = 'robot' + prix + 'p' + (plafond === null ? 'x' : plafond) + (refusDe(p, tour, chaise) === 'monnaie' ? 'm' : '');
   // Clé propre à la PROPOSITION : le paiement de cette même proposition aura la sienne.
   cle = 'proposition:' + tour + ':' + chaise + ':' + envoi;
   if (envoisTraites[cle] || (dem && dem.envoi === envoi) || (res && res.envoi === envoi)) return false;
   s = soldes(relireJournal(p));
   pay = paiementRobot({ comportement: comportementRobot(chaise), prix: prix, tauxTva: magasinDeChaise(course.vendeur).tva,
     soldeEur: s['chaise:' + chaise + '|EUR'] || 0, soldeYes: s['chaise:' + chaise + '|YES'] || 0,
-    plafondClientYes: REGLAGES.plafondClientYes, plafondVendeur: plafond });
+    plafondClientYes: REGLAGES.plafondClientYes, plafondVendeur: plafond, monnaieYesRefusee: refusDe(p, tour, chaise) === 'monnaie' });
   if (!pay) {
     // Il ne peut pas payer ce prix : pas de proposition, le calcul refuse avec la raison exacte.
     return traiterUnPaiement(code, p, tour, chaise, { prix: prix, yes: 0, euros: 0, rendu: 'EUR', envoi: envoi });
@@ -3735,7 +3788,7 @@ function traiterUnPaiement(code, p, tour, chaise, d) {
   var res = p.resultats && p.resultats[tour] && p.resultats[tour][chaise];
   var cle = tour + ':' + chaise + ':' + d.envoi;
   var j, s, g, calc, ecr, v, maj = {}, verdict;
-  if (envoisTraites[cle] || (res && res.envoi === d.envoi) || (p.journal && p.journal[idAchat(tour, chaise)])) return false;
+  if (envoisTraites[cle] || (res && res.envoi === d.envoi) || (p.journal && p.journal[idAchat(tour, chaise)]) || refusDe(p, tour, chaise) === 'vente') return false;
   envoisTraites[cle] = true;
   g = groupeDeChaise(chaise);
   if (!course || typeof prix !== 'number') {
@@ -3750,7 +3803,7 @@ function traiterUnPaiement(code, p, tour, chaise, d) {
       soldeAcheteurEur: s['chaise:' + chaise + '|EUR'] || 0, soldeAcheteurYes: s['chaise:' + chaise + '|YES'] || 0,
       soldeVendeurYes: s['magasin:' + course.vendeur + '|YES'] || 0, soldePot: s['pot:' + g + '|YES'] || 0, resteProjet: resteAuProjet(s, g),
       acheteur: 'chaise:' + chaise, vendeur: 'magasin:' + course.vendeur, pot: 'pot:' + g, projet: 'projet:' + g,
-      plafondVendeur: plafondDe(p, tour, chaise), reglages: REGLAGES
+      plafondVendeur: plafondDe(p, tour, chaise), monnaieYesRefusee: refusDe(p, tour, chaise) === 'monnaie', reglages: REGLAGES
     });
     if (!calc.ok) {
       verdict = { statut: 'refuse', envoi: d.envoi, code: calc.code, detail: typeof calc.detail === 'number' ? calc.detail : 0 };
@@ -3808,10 +3861,12 @@ function etatCourse(p, tour, c) {
     dem = p.demandes && p.demandes[tour] && p.demandes[tour][c],
     plafond = plafondDe(p, tour, c);
   if (p.journal && p.journal[idAchat(tour, c)]) return 'regie_etat_fait';
+  if (refusDe(p, tour, c) === 'vente') return 'regie_etat_vente_refusee';
   if (res && res.statut === 'refuse' && /^acc/.test(res.envoi || '')) return 'regie_etat_robot_sans_argent';
   if (res && res.statut === 'refuse' && (!dem || res.envoi === dem.envoi) && !prenomDeChaise(p, c)) return co && prenomDeChaise(p, co.vendeur) ? 'regie_etat_robot_refuse' : 'regie_etat_robot_sans_argent';
   if (res && res.statut === 'refuse' && dem && res.envoi === dem.envoi) return 'regie_etat_refuse';
   if (dem && plafond !== null && dem.yes > plafond) return 'regie_etat_plafond';
+  if (monnaieARefaire(p, tour, c, dem)) return 'regie_etat_monnaie';
   if (dem && propositionAcceptee(p, tour, c, dem)) return 'regie_etat_paiement';
   if (dem) return 'regie_etat_proposition';
   if (p.prix && p.prix[tour] && typeof p.prix[tour][c] === 'number') return 'regie_etat_prix';
@@ -4345,7 +4400,7 @@ function majChaises(p) {
         etat = etatCourse(p, tour, suivi[n]);
         if (String(suivi[n]) === String(n)) attendus++;
         if (etat === 'regie_etat_fait') { classe = 'fait'; titre = t('regie_chaise_fait'); if (String(suivi[n]) === String(n)) faits++; }
-        else if (etat === 'regie_etat_robot_sans_argent') { classe = 'sans-achat'; titre = t('regie_chaise_sans_achat'); }
+        else if (etat === 'regie_etat_robot_sans_argent' || etat === 'regie_etat_vente_refusee') { classe = 'sans-achat'; titre = t('regie_chaise_sans_achat'); }
         else { classe = ''; titre = t('regie_chaise_attente'); }
       }
       h += '<div class="chaise-col"><div class="chaise-case' + (classe ? ' ' + classe : '') + '" id="chaiseCase' + n + '" title="' + echapper(magasinDeChaise(n).nom + ' · ' + titre) + '"><b>' + n + '</b><span>' + echapper(magasinDeChaise(n).nom) + '</span></div>' +
@@ -4562,7 +4617,7 @@ function traiterScene(code, p) {
       soldeAcheteurEur: s['chaise:' + w + '|EUR'] || 0, soldeAcheteurYes: s['chaise:' + w + '|YES'] || 0,
       soldeVendeurYes: s['magasin:' + r.commercant + '|YES'] || 0, soldePot: s['pot:' + groupeDeChaise(w) + '|YES'] || 0, resteProjet: resteAuProjet(s, groupeDeChaise(w)),
       acheteur: 'chaise:' + w, vendeur: 'magasin:' + r.commercant, pot: 'pot:' + groupeDeChaise(w), projet: 'projet:' + groupeDeChaise(w),
-      plafondVendeur: null, reglages: REGLAGES });
+      plafondVendeur: null, monnaieYesRefusee: false, reglages: REGLAGES });
     ok = calc.ok;
     if (ok) {
       ecr = { id: cle, motif: 'achat_travail', lignes: calc.lignes };
@@ -4837,11 +4892,20 @@ var REFUS_TRANSFERT = {
   journal_solde_insuffisant: 'refus_solde'
 };
 
-// Les deux soldes, EN HAUT de l'écran (demande de Didier, 18 déc.), et le transfert du magasin vers le compte.
-function carteSoldes(code, chaise, s, bon, tr, ouvert) {
-  var h = '<div class="carte">';
-  h += '<b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + chaise + '|YES'] || 0, bon)) + '</span><br>';
-  h += '<b>' + echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + chaise + '|YES'] || 0, bon)) + '</span>';
+// Les soldes, EN HAUT de l'écran (Didier, 18 déc.), selon le rôle du tour (Didier, 25 déc.) :
+// commerçant, le magasin seul ; sinon le compte en grand et le magasin en tout petit dessous,
+// avec le transfert du magasin vers le compte. La réponse d'un transfert se lit dans les deux cas.
+function carteSoldes(code, chaise, s, bon, tr, ouvert, commercant) {
+  var h = '<div class="carte" id="soldes">';
+  function montants(compte) {
+    return echapper(enEuros(s[compte + chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s[compte + chaise + '|YES'] || 0, bon)) + '</span>';
+  }
+  if (commercant) {
+    h += '<b>' + echapper(t('commun_votre_magasin')) + '</b> <span class="solde-grand">' + montants('magasin:') + '</span>';
+  } else {
+    h += '<b>' + echapper(t('commun_votre_compte')) + '</b> <span class="solde-grand">' + montants('chaise:') + '</span>';
+    h += '<div class="solde-petit">' + echapper(t('commun_votre_magasin')) + ' ' + montants('magasin:') + '</div>';
+  }
   if (tr && !tr.verdict) {
     h += '<p class="horloge">' + echapper(t('transfert_en_cours')) + '</p><p class="refus" id="lentTransfert"></p>';
     return h + '</div>';
@@ -4854,10 +4918,11 @@ function carteSoldes(code, chaise, s, bon, tr, ouvert) {
       h += '<p class="refus">' + echapper(t(REFUS_TRANSFERT[tr.verdict.code] || 'refus_autre', { montant: enEuros(tr.verdict.detail || 0), max: enYes(tr.verdict.detail || 0, bon), bon: bon })) + '</p>';
     }
   }
+  if (commercant) return h + '</div>';
   if (!ouvert) {
     h += '<p class="note">' + echapper(t('transfert_ferme')) + '</p>';
   } else {
-    h += '<details><summary>' + echapper(t('transfert_ouvrir')) + '</summary>';
+    h += '<details><summary class="solde-petit">' + echapper(t('transfert_ouvrir')) + '</summary>';
     h += '<p class="note">' + echapper(t('transfert_max', {
       euros: enEuros(prenableDuMagasin(s['magasin:' + chaise + '|EUR'] || 0, REGLAGES.partGardeeMagasin)),
       yes: enYes(prenableDuMagasin(s['magasin:' + chaise + '|YES'] || 0, REGLAGES.partGardeeMagasin), bon) })) + '</p>';
@@ -4908,11 +4973,15 @@ function afficherTourJoueur(code, p, moi) {
   var tr = dernierTransfert(p, moi.chaise);
   var reass = blocReassort(p, moi.chaise, s, bon);
   // Une proposition est « en cours » tant que la régie n'a rien dit d'elle.
-  var enCours = !!(r.role !== 'rien' && !fait && dem && dem.prix === prix && !(res && res.envoi === dem.envoi));
+  var refuse = r.role === 'rien' ? null : refusDe(p, tour, chaiseAchat);
+  var venteRefusee = !fait && refuse === 'vente';
+  var enCours = !!(r.role !== 'rien' && !fait && !venteRefusee && dem && dem.prix === prix && !(res && res.envoi === dem.envoi));
   var auDela = !!(enCours && plafond !== null && dem.yes > plafond);
-  var acceptee = !!(enCours && !auDela && propositionAcceptee(p, tour, chaiseAchat, dem));
-  var transfertOuvert = p.etat === 'en_cours' && !(enCours && !auDela);
-  var signature = [p.etat, tour, r.role, prix, plafond, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
+  var monnaieRefusee = !!(enCours && !auDela && monnaieARefaire(p, tour, chaiseAchat, dem));
+  var aCorriger = auDela || monnaieRefusee;      // la proposition revient au client
+  var acceptee = !!(enCours && !aCorriger && propositionAcceptee(p, tour, chaiseAchat, dem));
+  var transfertOuvert = p.etat === 'en_cours' && !(enCours && !aCorriger);
+  var signature = [p.etat, tour, r.role, prix, plafond, refuse, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
     s['chaise:' + moi.chaise + '|EUR'], s['chaise:' + moi.chaise + '|YES'], s['magasin:' + moi.chaise + '|EUR'], s['magasin:' + moi.chaise + '|YES'],
     tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour, estMembre(p, moi.chaise), accelere(p) ? p.acceleration : ''].join('|');
   var html = '', m, art, autre, attente = null, dort, gv;
@@ -4939,7 +5008,7 @@ function afficherTourJoueur(code, p, moi) {
   if (tourArrivee === tour && p.etat === 'en_cours') {
     html += '<p class="ok">' + echapper(t('joueur_retard', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
   }
-  html += carteSoldes(code, moi.chaise, s, bon, tr, transfertOuvert);
+  html += carteSoldes(code, moi.chaise, s, bon, tr, transfertOuvert, r.role === 'vendeur');
   html += reass.html;
   // Le bouton reste offert pendant la partie (arrivée tardive, ou pas encore décidé), sans texte
   // autour (Didier, 20 déc. 08:43) ; le pourquoi reste replié dessous.
@@ -4962,6 +5031,9 @@ function afficherTourJoueur(code, p, moi) {
         // Une personne arrivée en cours de partie lit que cet achat est celui du robot qu'elle remplace.
         if (/^robot/.test(res.envoi || '')) html += '<p class="note">' + echapper(t('acheteur_par_robot')) + '</p>';
         html += ticketAcheteur(res.ticket, m, art, r.course, bon, projetDuGroupe(p, g), tour, moi.chaise, dem ? dem.rendu : '', !prenomDeChaise(p, r.course.vendeur));
+      } else if (venteRefusee) {
+        html += '<p class="role client">' + echapper(t('acheteur_titre')) + '</p><p class="refus" id="venteRefusee">' + echapper(t('acheteur_vente_refusee', { magasin: m.nom, chaise: r.course.vendeur })) + '</p>';
+        if (tour < REGLAGES.tours) html += '<p class="ok">' + echapper(t('acheteur_vente_refusee_suite', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '</p>';
       } else if (typeof prix !== 'number') {
         html += '<p class="role client">' + echapper(t('acheteur_titre')) + '</p><h2>' + echapper(prenomDeChaise(p, r.course.vendeur) ?
           t('acheteur_va', { chaise: r.course.vendeur, magasin: m.nom, prenom: prenomDeChaise(p, r.course.vendeur), qte: r.course.qte, article: art.nom }) :
@@ -4970,11 +5042,11 @@ function afficherTourJoueur(code, p, moi) {
       } else if (acceptee) {
         html += '<p class="horloge">' + echapper(t('acheteur_enregistre', { magasin: m.nom, chaise: r.course.vendeur })) + '</p><p class="refus" id="lent"></p>';
         attente = { delai: DELAI_CONNEXION_MS, cle: 'acheteur_regie_lente' };
-      } else if (enCours && !auDela) {
+      } else if (enCours && !aCorriger) {
         html += '<p class="horloge">' + echapper(t('acheteur_attend_vendeur', { magasin: m.nom })) + '</p><p class="refus" id="lent"></p>';
         attente = { delai: DELAI_VENDEUR_MS, cle: 'acheteur_vendeur_lent' };
       } else {
-        html += formulairePaiement(code, tour, moi.chaise, prix, m, art, r.course, s, bon, res, dem, projetDuGroupe(p, g), g, plafond);
+        html += formulairePaiement(code, tour, moi.chaise, prix, m, art, r.course, s, bon, res, dem, projetDuGroupe(p, g), g, plafond, refuse === 'monnaie');
       }
     } else {
       autre = nomAcheteur(p, r.chaiseAutre);
@@ -4986,18 +5058,22 @@ function afficherTourJoueur(code, p, moi) {
         html += '<p class="role commercant">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t('vendeur_client', { qui: prenomDeChaise(p, r.chaiseAutre) || t('vendeur_robot'), chaise: r.chaiseAutre })) + '</h2>';
         gv = cercleDeVacances(r.chaiseAutre, r.course) === null ? null : groupeDeChaise(r.chaiseAutre);
         if (gv !== null) html += '<p class="ok">' + echapper(t('vendeur_visiteur', { g: gv, bon: nomBon(p.groupes && p.groupes[gv]) })) + '</p>';
-        if (res && res.statut === 'refuse' && !prenomDeChaise(p, r.chaiseAutre) && (!dem || res.envoi === dem.envoi)) html += '<p class="refus">' + echapper(t('vendeur_robot_ne_peut_pas')) + '</p>';
-        if (acceptee) {
+        if (!venteRefusee && res && res.statut === 'refuse' && !prenomDeChaise(p, r.chaiseAutre) && (!dem || res.envoi === dem.envoi)) html += '<p class="refus">' + echapper(t('vendeur_robot_ne_peut_pas')) + '</p>';
+        if (venteRefusee) {
+          html += '<p class="ok" id="venteRefusee">' + echapper(t('vendeur_a_refuse')) + (tour < REGLAGES.tours ? ' ' + echapper(t('vendeur_a_refuse_suite')) : '') + '</p>';
+        } else if (acceptee) {
           html += '<p class="horloge">' + echapper(t('vendeur_accepte')) + '</p>';
         } else if (auDela) {
-          html += '<p class="ok">' + echapper(t('vendeur_attend_correction', { max: enYes(plafond, bon), prenom: autre })) + '</p>';
+          html += '<p class="ok">' + echapper(t('vendeur_attend_correction', { max: enYes(plafond, bon), prenom: autre })) + '</p>' + boutonRefuserVente(code, tour, r.chaiseAutre);
+        } else if (monnaieRefusee) {
+          html += '<p class="ok">' + echapper(t('vendeur_attend_monnaie', { bon: bon, prenom: autre })) + '</p>' + boutonRefuserVente(code, tour, r.chaiseAutre);
         } else if (enCours) {
           // 3. Le client paie : un seul bouton ; le reste est replié.
           html += blocProposition(code, tour, r.chaiseAutre, dem, r.course, art, bon, s['magasin:' + moi.chaise + '|YES'] || 0);
         } else if (typeof prix === 'number') {
           // 2. On attend le client ; changer le prix reste possible, replié (ouvert si le robot ne peut pas payer).
           html += '<p class="ok">' + echapper(t('vendeur_prix_demande', { prix: enEuros(prix) })) + '</p>';
-          html += '<details class="carte"' + (res && res.statut === 'refuse' ? ' open' : '') + '><summary>' + echapper(t('vendeur_changer')) + '</summary>' + champPrixVendeur(code, tour, r.chaiseAutre, r.course, prix, 'vendeur_changer') + '</details>';
+          html += '<details class="carte"' + (res && res.statut === 'refuse' ? ' open' : '') + '><summary>' + echapper(t('vendeur_changer')) + '</summary>' + champPrixVendeur(code, tour, r.chaiseAutre, r.course, prix, 'vendeur_changer') + '</details>' + boutonRefuserVente(code, tour, r.chaiseAutre);
         } else {
           // 1. Le client arrive : la case est déjà remplie avec le prix du catalogue.
           html += '<p>' + echapper(t('vendeur_veut', { qte: r.course.qte, article: art.nom })) + '</p>';
@@ -5048,10 +5124,31 @@ function blocProposition(code, tour, chaiseAcheteur, dem, course, art, bon, yesM
     '<p>' + echapper(texteMonnaie) + '</p>';
   h += '<button id="boutonAccepter" onclick="accepter(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ',\'' + echapper(dem.envoi) + '\')">' + echapper(t('vendeur_accepter')) + '</button><p class="refus" id="erreurPlafond"></p>';
   h += '<details id="pasDAccord"><summary>' + echapper(t('vendeur_pas_d_accord')) + '</summary>';
-  h += '<p><label>' + echapper(t('vendeur_plafond')) + ' <input id="plafondVendeur" inputmode="decimal" size="6" value="' + echapper((dem.yes / 100).toFixed(2).replace('.', ',')) + '"> ' + echapper(bon) + '</label><br>' +
-      '<button class="second" onclick="fixerPlafond(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ')">' + echapper(t('vendeur_renvoyer')) + '</button></p>';
-  h += champPrixVendeur(code, tour, chaiseAcheteur, course, dem.prix, 'vendeur_changer') + '</details></div>';
+  // Chaque réponse change quelque chose : ce qui ne s'applique pas à cette proposition n'est pas offert.
+  if (dem.rendu === 'YES' && rendable > 0) {
+    h += '<p><button class="second" id="monnaieEnEuros" onclick="refuser(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ',\'monnaie\')">' + echapper(t('vendeur_monnaie_en_euros', { bon: bon })) + '</button></p>';
+  }
+  if (dem.yes > 0) {
+    h += '<p><label>' + echapper(t('vendeur_plafond')) + ' <input id="plafondVendeur" inputmode="decimal" size="6" value="' + echapper((dem.yes / 100).toFixed(2).replace('.', ',')) + '"> ' + echapper(bon) + '</label><br>' +
+      '<button class="second" onclick="fixerPlafond(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ',' + dem.yes + ')">' + echapper(t('vendeur_renvoyer')) + '</button></p>';
+  }
+  h += '<details id="autrePrix"><summary>' + echapper(t('vendeur_changer')) + '</summary>' + champPrixVendeur(code, tour, chaiseAcheteur, course, dem.prix, 'vendeur_changer') + '</details>';
+  h += boutonRefuserVente(code, tour, chaiseAcheteur) + '</details></div>';
   return h;
+}
+
+// Le refus qui met fin à la vente, et ce qu'il veut dire.
+function boutonRefuserVente(code, tour, chaiseAcheteur) {
+  return '<p><button class="second refuser" id="refuserVente" onclick="refuser(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ',\'vente\')">' + echapper(t('vendeur_refuser')) + '</button><br>' +
+    '<span class="note">' + echapper(t('vendeur_refuser_aide')) + '</span></p><p class="refus" id="erreurRefus"></p>';
+}
+
+// quoi : 'monnaie' ou 'vente' (voir refusDe).
+function refuser(code, tour, chaiseAcheteur, quoi) {
+  base.ref('parties/' + code + '/refus/' + tour + '/' + chaiseAcheteur).set(quoi).catch(function () {
+    var el = document.getElementById('erreurRefus');
+    if (el) el.innerHTML = echapper(t('err_refuse'));
+  });
 }
 
 function encaisser(code, tour, chaiseAcheteur) {
@@ -5068,9 +5165,11 @@ function accepter(code, tour, chaiseAcheteur, envoi) {
   });
 }
 
-function fixerPlafond(code, tour, chaiseAcheteur) {
+// yesDonnes : ce que le client donne déjà ; une limite qui n'est pas plus petite ne changerait rien.
+function fixerPlafond(code, tour, chaiseAcheteur, yesDonnes) {
   var c = lireMontant(document.getElementById('plafondVendeur').value);
   if (c === null) { document.getElementById('erreurPlafond').innerHTML = echapper(t('err_montant')); return; }
+  if (c >= yesDonnes) { document.getElementById('erreurPlafond').innerHTML = echapper(t('vendeur_limite_inutile', { yes: enYes(yesDonnes, bonAffiche) })); return; }
   base.ref('parties/' + code + '/plafonds/' + tour + '/' + chaiseAcheteur).set(c).catch(function () {
     document.getElementById('erreurPlafond').innerHTML = echapper(t('err_refuse'));
   });
@@ -5092,6 +5191,7 @@ function transferer(code, chaise) {
 var REFUS_ACHAT = {
   achat_trop_de_yes: 'refus_trop_de_yes',
   achat_au_dela_du_plafond: 'refus_plafond',
+  achat_monnaie_en_euros: 'refus_monnaie_en_euros',
   achat_pas_assez_de_yes: 'refus_pas_assez_de_yes',
   achat_euros_trop_peu: 'refus_euros_trop_peu',
   achat_pas_assez_euros: 'refus_pas_assez_euros',
@@ -5109,7 +5209,7 @@ function deBon(bon) {
   return (/^[aeiouhàâéèêëîïôûü]/i.test(bon) ? 'd\'' : 'de ') + bon;
 }
 
-function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, res, dem, projet, g, plafond) {
+function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, res, dem, projet, g, plafond, monnaieEnEuros) {
   var mesYes = sld['chaise:' + chaise + '|YES'] || 0;
   var tva = Math.round(prix * m.tva / (1 + m.tva));
   var maxYes = Math.min(Math.floor((prix - tva) * REGLAGES.plafondClientYes), mesYes);
@@ -5121,19 +5221,20 @@ function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, 
     html += '<p class="refus">' + echapper(t(REFUS_ACHAT[res.code] || 'refus_autre', { max: enYes(res.detail || 0, bon), montant: enEuros(res.detail || 0), bon: bon })) + '</p>';
   }
   if (plafond !== null) html += '<p class="refus">' + echapper(t('payer_plafond', { magasin: m.nom, max: enYes(plafond, bon) })) + '</p>';
+  if (monnaieEnEuros) html += '<p class="refus">' + echapper(t('payer_monnaie_en_euros', { magasin: m.nom, bon: bon })) + '</p>';
   html += '<label>' + echapper(t('payer_euros')) + '<br><input id="eurosDonnes" inputmode="decimal" oninput="majMonnaie()"> €</label><br>';
   if (mesYes > 0) {
     html += '<label>' + echapper(t('payer_yes', { de_bon: deBon(bon), max: enYes(maxYes, bon) })) + '<br><input id="yesDonnes" inputmode="decimal" value="0" oninput="majMonnaie()"> ' + echapper(bon) + '</label>';
   } else {
     // Aucun bon sur le compte : pas de case « jusqu'à 0,00 », mais comment en obtenir.
-    html += '<input type="hidden" id="yesDonnes" value="0"><p class="ok" id="sansBons">' + echapper(t('payer_sans_bons', { bon: bon, de_bon: deBon(bon) })) + '</p>';
+    html += '<input type="hidden" id="yesDonnes" value="0">' + (monnaieEnEuros ? '' : '<p class="ok" id="sansBons">' + echapper(t('payer_sans_bons', { bon: bon, de_bon: deBon(bon) })) + '</p>');
   }
   html += '<p class="note">' + echapper(t('payer_euros_aide')) + '</p>';
   html += '<h2>' + echapper(t('payer_monnaie')) + '</h2><div id="choixMonnaie"></div>';
   html += '<p class="refus" id="erreur"></p><button id="boutonPayer" onclick="proposer(\'' + code + '\',' + tour + ',' + chaise + ',' + prix + ')">' + echapper(t('payer_envoyer')) + '</button>';
   // L'aperçu se recalcule à chaque chiffre tapé : on voit ce que chaque choix rapporte AVANT d'envoyer.
   apercu = { prix: prix, bon: bon, nomProjet: projet ? projet.nom : '', jauge: sld['projet:' + g + '|YES'] || 0, resteProjet: resteAuProjet(sld, g),
-    vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes, mesYes: mesYes, magasin: m.nom, chaiseMagasin: course.vendeur };
+    vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes, mesYes: mesYes, magasin: m.nom, chaiseMagasin: course.vendeur, monnaieEnEuros: monnaieEnEuros };
   return html;
 }
 
@@ -5169,7 +5270,7 @@ function majMonnaie() {
     return;
   }
   if (monnaie === 0) {
-    document.getElementById('choixMonnaie').innerHTML = '<p class="note">' + echapper(t('payer_pas_de_monnaie', { bon: apercu.bon })) + '</p>';
+    document.getElementById('choixMonnaie').innerHTML = '<p class="note">' + echapper(apercu.monnaieEnEuros ? t('payer_compte_juste') : t('payer_pas_de_monnaie', { bon: apercu.bon })) + '</p>';
     return;
   }
   // Le magasin rend en Yes ce qu'il a, plus les Yes qu'on vient de lui donner ; 10 au plus.
@@ -5178,8 +5279,12 @@ function majMonnaie() {
   renduYes = Math.min(monnaie, plafondY, capacite);
   prime = Math.floor(renduYes * REGLAGES.primeRendu + 1e-7);
   projet = Math.min(Math.round(prime * REGLAGES.coefProjet), apercu.resteProjet);
-  html = '<label class="choix"><input type="radio" name="rendu" value="EUR"' + (choisi === 'EUR' || renduYes === 0 ? ' checked' : '') + ' onchange="majMonnaie()"> <b>' +
+  html = '<label class="choix"><input type="radio" name="rendu" value="EUR"' + (choisi === 'EUR' || renduYes === 0 || apercu.monnaieEnEuros ? ' checked' : '') + ' onchange="majMonnaie()"> <b>' +
     echapper(t('payer_en_euros', { montant: enEuros(monnaie) })) + '</b><br><span class="note">' + echapper(t('payer_en_euros_rien')) + '</span></label>';
+  if (apercu.monnaieEnEuros) {      // le commerçant l'a dit au-dessus : il n'y a pas d'autre choix
+    document.getElementById('choixMonnaie').innerHTML = html;
+    return;
+  }
   if (renduYes === 0) {
     // Le magasin n'a plus de Yes : pas de choix « 0,00 Yes », on dit pourquoi et ce qu'on peut faire.
     html += '<p class="note">' + echapper(t('payer_magasin_sans_yes', { magasin: apercu.magasin, chaise: apercu.chaiseMagasin, bon: apercu.bon })) +
