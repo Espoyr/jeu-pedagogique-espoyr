@@ -1,10 +1,10 @@
-<!-- V3(39) TEST · L'Espoyr par le jeu · la régie joue aussi, les deux pots dans un bandeau vu par tous -->
+<!-- V3(43) TEST · L'Espoyr par le jeu · la prime d'abord, 3 bons gardés dans le pot -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(39) TEST</title>
+<title>L'Espoyr par le jeu · V3(43) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -173,7 +173,7 @@ body.scene-finale main { max-width: none; padding: 0; }
 .sf-bulle { position: relative; border: 6px solid #16202a; border-radius: 44px; padding: 3vh 3vw; background: #ffffff; margin-bottom: 7vh; font-size: 2.3vw; line-height: 1.3; }
 .sf-bulle p { margin: 2vh 0 0; }
 .sf-bulle h1 { font-size: 3vw; margin: 0; }
-.sf-pointe { position: absolute; left: 24px; bottom: -60px; width: 90px; height: 60px; }
+.sf-pointe { position: absolute; left: -64px; top: 90px; width: 66px; height: 50px; }
 .sf-cases { display: flex; gap: 1vw; }
 .sf-cases span { flex: 1 1 0; height: 3vh; border: 2px solid #9aa5b1; border-radius: 8px; box-sizing: border-box; }
 .sf-cases .plein { background: #1d4ed8; border-color: #1d4ed8; }
@@ -210,7 +210,7 @@ body.scene-finale main { max-width: none; padding: 0; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(39) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(43) TEST</p>
 </header>
 <div id="bandeau"></div>
 <div id="presentation"></div>
@@ -456,13 +456,30 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : achat                     VERSION : 1.6.0          NIVEAU : 0
-   MODIFIE : achat 1.5.0 -> 1.6.0 (Didier, 25 déc. 12:13-12:17) : le commerçant peut refuser de
+   MODULE : achat                     VERSION : 1.8.0          NIVEAU : 0
+   MODIFIE : achat 1.7.0 -> 1.8.0 (Didier, 25 déc. 15:51 : garder 3 bons dans le pot pour les
+             primes) : partagerPot dit ce que le pot paie, la prime d'abord ; le projet reçoit ce
+             qui reste au-dessus de reservePrimes (réglage obligatoire), jusqu'à sa part. Le
+             ticket porte partProjet, la part que le projet aurait reçue d'un pot assez plein.
+     DÉCIDE : l'aperçu du client et la régie emploient la même fonction, partagerPot.
+     AUTRE OPTION : refaire le calcul dans l'écran (deux copies d'une même règle).
+     CE QUE ÇA COÛTE : tout appelant doit fournir reservePrimes, sinon l'achat est refusé.
+   (1.7.0 : achat 1.6.0 -> 1.7.0 (Didier, 25 déc. 14:05-14:58) :
+             · des bons ne se donnent que pour compléter les euros, jamais pour recevoir de la
+               monnaie (code achat_bons_de_trop) ;
+             · monnaieYesRefusee devient bonsRefuses : le commerçant refuse tous les bons, donnés
+               comme rendus (code achat_tout_en_euros) ; un plafond à 0 veut dire la même chose ;
+             · un robot paie en bons s'il en a assez, au compte juste ; sinon il donne des euros en
+               trop et prend sa monnaie en bons ; ceux qui dorment (bonsDorment), il les dépense.
+     DÉCIDE : un robot « à moitié » donne des bons dès qu'il a la moitié du prix hors TVA.
+     AUTRE OPTION : donner des bons dès qu'il en a un seul (le projet n'aurait presque plus rien).
+     CE QUE ÇA COÛTE : un achat payé en bons ne donne plus ni prime ni part au projet.)
+   (1.6.0 : achat 1.5.0 -> 1.6.0 (Didier, 25 déc. 12:13-12:17) : le commerçant peut refuser de
              rendre la monnaie en bons (monnaieYesRefusee, obligatoire dans calculerAchat et
              paiementRobot) ; un robot paie alors le compte juste.
      DÉCIDE : une monnaie demandée en bons est alors refusée, jamais changée en euros en silence.
      AUTRE OPTION : la convertir en euros sans le demander au client.
-     CE QUE ÇA COÛTE : tout appelant doit fournir monnaieYesRefusee, sinon l'achat est refusé.
+     CE QUE ÇA COÛTE : tout appelant doit fournir monnaieYesRefusee, sinon l'achat est refusé.)
    (1.5.0 : achat 1.4.1 -> 1.5.0 (Didier, 25 déc. 10:27 : « il ne faut pas qu'il déborde, c'est
              le réservoir supérieur qui continue à se remplir ») : calculerAchat exige resteProjet,
              ce que le projet peut encore recevoir ; il ne reçoit jamais davantage.
@@ -522,14 +539,18 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
    RÈGLES (décisions du 15 déc. 2026)
    - Le client paie au plus 100 % du prix HORS TVA en Yes ; la TVA se paie en euros.
    - Il donne le juste prix en euros, ou plus ; le surplus est sa monnaie.
+   - (25 déc.) S'il donne des Yes, c'est pour compléter ses euros : euros + Yes = le prix, sans monnaie.
+   - (25 déc.) Un commerçant qui refuse les Yes n'en reçoit pas et n'en rend pas : tout est en euros.
    - Des Yes ne sont JAMAIS rendus en euros : la monnaie vient des seuls euros donnés.
    - Monnaie en Yes : 10 Yes au plus, et jamais plus que ce que le vendeur a.
      Le reste revient en euros.
    - Prime : 10 % de la monnaie rendue en Yes, arrondie au centime vers le bas,
      payée par le pot. Le projet reçoit coefProjet × la prime, payée par le pot, jusqu'à
      son objectif (resteProjet) ; au-delà, la part reste au pot.
-   - Si le pot ne peut pas payer prime + projet, ni l'un ni l'autre n'est payé
-     ce coup-ci, et le ticket le dit.
+   - Le pot paie la prime d'abord. Il garde ensuite reservePrimes bons pour les primes
+     suivantes : le projet reçoit ce qui reste au-dessus, jusqu'à sa part, et le ticket le dit.
+   - Si le pot ne peut pas payer la prime entière, il ne paie rien ce coup-ci, et le
+     ticket le dit.
    - (18 déc.) Le client paie depuis son compte personnel ; le commerçant encaisse et
      rend la monnaie depuis son MAGASIN. Le commerçant peut fixer combien de Yes il
      accepte au plus (négociation) ; au-delà, l'achat est refusé.
@@ -538,7 +559,7 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
      partGardee (un tiers) de chaque solde.
    ========================================================================== */
 
-var ACHAT_VERSION = '1.6.0';
+var ACHAT_VERSION = '1.8.0';
 
 // Nombre pseudo-aléatoire REPRODUCTIBLE : la même graine donne toujours la même suite.
 // Ainsi les courses d'un tour peuvent se refaire à l'identique.
@@ -624,22 +645,40 @@ function plafondValide(objet) {
     (objet.plafondVendeur === null || entierPositif(objet.plafondVendeur));
 }
 
+// Ce que le pot paie quand renduYes bons sont rendus en monnaie : la prime d'abord, puis le projet
+// avec ce qui reste au-dessus de la réserve, jusqu'à sa part (partProjet) et à son objectif.
+// p : { renduYes, soldePot, resteProjet, reglages : { primeRendu, coefProjet, reservePrimes } }, en centimes
+// sauf reservePrimes, en bons (tout obligatoire). Rend { prime, projet, partProjet, primeManquee }.
+function partagerPot(p) {
+  var r = p && p.reglages, prime, partProjet;
+  if (!r || !entierPositif(p.renduYes) || !entierPositif(p.soldePot) || !entierPositif(p.resteProjet) ||
+      !(r.primeRendu >= 0) || !(r.coefProjet >= 0) || !(r.reservePrimes >= 0)) {
+    throw new Error('partagerPot : paramètres manquants');
+  }
+  prime = Math.floor(p.renduYes * r.primeRendu + 1e-7);
+  partProjet = Math.min(Math.round(prime * r.coefProjet), p.resteProjet);
+  if (prime > p.soldePot) return { prime: 0, projet: 0, partProjet: partProjet, primeManquee: true };
+  return { prime: prime, projet: Math.max(0, Math.min(partProjet, p.soldePot - prime - Math.round(r.reservePrimes * 100))),
+    partProjet: partProjet, primeManquee: false };
+}
+
 // Calcule un achat. Toutes les valeurs sont en centimes entiers ; rien n'a de valeur par défaut.
 function calculerAchat(e) {
-  var r, tva, maxYes, du, monnaie, renduYes = 0, renduEur, prime = 0, projet = 0, primeManquee = false, lignes, propres, i;
+  var r, tva, maxYes, du, monnaie, renduYes = 0, renduEur, part = { prime: 0, projet: 0, partProjet: 0, primeManquee: false }, lignes, propres, i;
   var obligatoires = ['prix', 'yesDonnes', 'eurosDonnes', 'soldeAcheteurEur', 'soldeAcheteurYes', 'soldeVendeurYes', 'soldePot', 'resteProjet'];
   for (i = 0; i < obligatoires.length; i++) {
     if (!entierPositif(e[obligatoires[i]])) return { ok: false, code: 'achat_montant', detail: obligatoires[i] };
   }
   r = e.reglages;
-  if (!r || !(r.primeRendu >= 0) || !(r.coefProjet >= 0) || !(r.plafondRenduYes >= 0) || !(r.plafondClientYes >= 0) ||
+  if (!r || !(r.primeRendu >= 0) || !(r.coefProjet >= 0) || !(r.reservePrimes >= 0) || !(r.plafondRenduYes >= 0) || !(r.plafondClientYes >= 0) ||
       !(e.tauxTva >= 0) || !e.acheteur || !e.vendeur || !e.pot || !e.projet) {
     return { ok: false, code: 'achat_parametres', detail: 'réglages ou comptes manquants' };
   }
   if (e.rendu !== 'EUR' && e.rendu !== 'YES') return { ok: false, code: 'achat_rendu', detail: String(e.rendu) };
   if (e.prix === 0) return { ok: false, code: 'achat_montant', detail: 'prix nul' };
   if (!plafondValide(e)) return { ok: false, code: 'achat_parametres', detail: 'plafondVendeur manquant' };
-  if (typeof e.monnaieYesRefusee !== 'boolean') return { ok: false, code: 'achat_parametres', detail: 'monnaieYesRefusee manquant' };
+  if (typeof e.bonsRefuses !== 'boolean') return { ok: false, code: 'achat_parametres', detail: 'bonsRefuses manquant' };
+  if ((e.bonsRefuses || e.plafondVendeur === 0) && (e.yesDonnes > 0 || (e.rendu === 'YES' && e.eurosDonnes > e.prix))) return { ok: false, code: 'achat_tout_en_euros', detail: e.prix };
   if (e.plafondVendeur !== null && e.yesDonnes > e.plafondVendeur) return { ok: false, code: 'achat_au_dela_du_plafond', detail: e.plafondVendeur };
 
   tva = Math.round(e.prix * e.tauxTva / (1 + e.tauxTva));
@@ -654,36 +693,37 @@ function calculerAchat(e) {
   if (e.eurosDonnes > e.soldeAcheteurEur) return { ok: false, code: 'achat_pas_assez_euros', detail: e.soldeAcheteurEur };
 
   monnaie = e.eurosDonnes - du;
-  if (e.monnaieYesRefusee && e.rendu === 'YES' && monnaie > 0) return { ok: false, code: 'achat_monnaie_en_euros', detail: monnaie };
+  // Des Yes donnés ne reviennent jamais en monnaie : ils complètent les euros, sans les dépasser.
+  if (e.yesDonnes > 0 && monnaie > 0) return { ok: false, code: 'achat_bons_de_trop', detail: Math.max(0, e.prix - e.eurosDonnes) };
   if (e.rendu === 'YES') {
-    renduYes = Math.min(monnaie, Math.round(r.plafondRenduYes * 100), e.soldeVendeurYes + e.yesDonnes);
-    prime = Math.floor(renduYes * r.primeRendu + 1e-7);
-    projet = Math.min(Math.round(prime * r.coefProjet), e.resteProjet);
-    if (prime + projet > e.soldePot) { prime = 0; projet = 0; primeManquee = true; }
+    renduYes = Math.min(monnaie, Math.round(r.plafondRenduYes * 100), e.soldeVendeurYes);
+    part = partagerPot({ renduYes: renduYes, soldePot: e.soldePot, resteProjet: e.resteProjet, reglages: r });
   }
   renduEur = monnaie - renduYes;
 
   lignes = [
     { compte: e.acheteur, instrument: 'EUR', centimes: -e.eurosDonnes + renduEur },
     { compte: e.vendeur, instrument: 'EUR', centimes: e.eurosDonnes - renduEur },
-    { compte: e.acheteur, instrument: 'YES', centimes: -e.yesDonnes + renduYes + prime },
+    { compte: e.acheteur, instrument: 'YES', centimes: -e.yesDonnes + renduYes + part.prime },
     { compte: e.vendeur, instrument: 'YES', centimes: e.yesDonnes - renduYes },
-    { compte: e.pot, instrument: 'YES', centimes: -(prime + projet) },
-    { compte: e.projet, instrument: 'YES', centimes: projet }
+    { compte: e.pot, instrument: 'YES', centimes: -(part.prime + part.projet) },
+    { compte: e.projet, instrument: 'YES', centimes: part.projet }
   ];
   propres = [];
   for (i = 0; i < lignes.length; i++) { if (lignes[i].centimes !== 0) propres.push(lignes[i]); }
   return { ok: true, lignes: propres, ticket: {
     prix: e.prix, tva: tva, yesDonnes: e.yesDonnes, eurosDonnes: e.eurosDonnes, monnaie: monnaie,
-    renduEur: renduEur, renduYes: renduYes, prime: prime, projet: projet, primeManquee: primeManquee
+    renduEur: renduEur, renduYes: renduYes, prime: part.prime, projet: part.projet,
+    partProjet: part.partProjet, primeManquee: part.primeManquee
   } };
 }
 
 /* ---------- ROBOTS (ajout 1.1.0) ----------
    Trois comportements (décision du 14 déc.) : 'max' paie le plus de Yes possible,
    'moyen' la moitié de ce maximum, 'aucun' ne paie jamais en Yes.
-   Les deux premiers donnent les euros arrondis aux 5 € au-dessus (pour recevoir une
-   monnaie) et la prennent en Yes ; 'aucun' paie le compte juste en euros. */
+   Les deux premiers paient en Yes, au compte juste, s'ils en ont assez (voir paiementRobot) ;
+   sinon ils donnent les euros arrondis aux 5 € au-dessus et prennent leur monnaie en Yes ;
+   'aucun' paie le compte juste en euros. */
 var COMPORTEMENTS_ROBOT = ['max', 'moyen', 'aucun'];
 
 // Comportement du robot d'une chaise : fixe, connu d'avance (chaises 1, 4, 7… = max).
@@ -692,29 +732,34 @@ function comportementRobot(chaise) {
 }
 
 // Ce que le robot donne. Rend { yes, euros, rendu } en centimes, ou null s'il ne peut pas payer.
-// p : { comportement, prix, tauxTva, soldeEur, soldeYes, plafondClientYes, plafondVendeur, monnaieYesRefusee } (tout obligatoire ;
+// p : { comportement, prix, tauxTva, soldeEur, soldeYes, plafondClientYes, plafondVendeur, bonsRefuses,
+//       bonsDorment (il les garde sans dépenser depuis trop de tours) } (tout obligatoire ;
 // plafondVendeur vaut null si le commerçant n'a pas fixé de plafond).
 function paiementRobot(p) {
-  var tva, maxYes, yes, du, euros;
+  var tva, cible, yes = 0, euros;
   if (!p || COMPORTEMENTS_ROBOT.indexOf(p.comportement) < 0 || !entierPositif(p.prix) || p.prix === 0 ||
       !(p.tauxTva >= 0) || !entierPositif(p.soldeEur) || !entierPositif(p.soldeYes) || !(p.plafondClientYes >= 0) ||
-      !plafondValide(p) || typeof p.monnaieYesRefusee !== 'boolean') {
+      !plafondValide(p) || typeof p.bonsRefuses !== 'boolean' || typeof p.bonsDorment !== 'boolean') {
     throw new Error('paiementRobot : paramètres manquants');
   }
   tva = Math.round(p.prix * p.tauxTva / (1 + p.tauxTva));
-  maxYes = Math.min(Math.floor((p.prix - tva) * p.plafondClientYes), p.soldeYes, p.prix);
-  if (p.plafondVendeur !== null) maxYes = Math.min(maxYes, p.plafondVendeur);
-  if (p.comportement === 'max') yes = maxYes;
-  else if (p.comportement === 'moyen') yes = Math.floor(maxYes / 2);
-  else yes = 0;
-  du = p.prix - yes;
-  if (du > p.soldeEur) return null;
-  if (p.comportement === 'aucun') return { yes: 0, euros: du, rendu: 'EUR' };
-  if (p.monnaieYesRefusee) return { yes: yes, euros: du, rendu: 'EUR' };   // pas de monnaie en bons : le compte juste
-  euros = Math.ceil(du / 500) * 500;
-  if (euros === du) euros = du + 500;          // toujours un peu de monnaie à recevoir en Yes
-  if (euros > p.soldeEur) euros = du;          // pas assez : le compte juste
-  return { yes: yes, euros: euros, rendu: 'YES' };
+  // cible : le plus de Yes que ce prix, et ce commerçant, permettent.
+  cible = Math.min(Math.floor((p.prix - tva) * p.plafondClientYes), p.prix);
+  if (p.plafondVendeur !== null) cible = Math.min(cible, p.plafondVendeur);
+  if (p.bonsRefuses) cible = 0;
+  if (p.comportement === 'max' && (p.bonsDorment || p.soldeYes >= cible)) yes = Math.min(cible, p.soldeYes);
+  if (p.comportement === 'moyen' && (p.bonsDorment || p.soldeYes >= Math.floor(cible / 2))) yes = Math.floor(Math.min(cible, p.soldeYes) / 2);
+  if (yes > 0) return p.prix - yes > p.soldeEur ? null : { yes: yes, euros: p.prix - yes, rendu: 'EUR' };   // des Yes : le compte juste
+  euros = Math.ceil(p.prix / 500) * 500;
+  if (euros === p.prix) euros = p.prix + 500;          // toujours un peu de monnaie à recevoir en Yes
+  // Pas de Yes à recevoir, ou pas assez d'euros pour en donner trop : le compte juste.
+  if (p.comportement === 'aucun' || p.bonsRefuses || p.plafondVendeur === 0 || euros > p.soldeEur) {
+    if (p.prix <= p.soldeEur) return { yes: 0, euros: p.prix, rendu: 'EUR' };
+    // Plus assez d'euros pour le prix entier : les Yes qu'il a le complètent, s'il en donne.
+    yes = p.comportement === 'aucun' ? 0 : Math.min(cible, p.soldeYes);
+    return yes > 0 && p.prix - yes <= p.soldeEur ? { yes: yes, euros: p.prix - yes, rendu: 'EUR' } : null;
+  }
+  return { yes: 0, euros: euros, rendu: 'YES' };
 }
 
 // Ce que le propriétaire peut prendre d'un solde de son magasin : tout, sauf la part gardée
@@ -1141,8 +1186,15 @@ function calculerReassort(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : places                    VERSION : 1.2.0          NIVEAU : 0
-   MODIFIE : places 1.1.0 -> 1.2.0 (Didier, 20 déc. 10:43-10:46 : « ne mets pas les personnes
+   MODULE : places                    VERSION : 1.3.0          NIVEAU : 0
+   MODIFIE : places 1.2.0 -> 1.3.0 (Didier, 25 déc. 15:06 : le premier ne doit pas toujours
+             avoir la même chaise) : l'étoile tourne. choisirChaise exige le code de la partie ;
+             decalageCercle en tire de combien de chaises l'étoile tourne, pour chaque cercle.
+     DÉCIDE : tous les téléphones calculent le même décalage ; rien n'est rangé dans la base.
+     AUTRE OPTION : tirer chaque chaise au hasard (l'étoile et le face-à-face seraient perdus).
+     CE QUE ÇA COÛTE : deux parties peuvent encore commencer par la même chaise (une fois sur
+       douze environ).
+   (1.2.0 : places 1.1.0 -> 1.2.0 (Didier, 20 déc. 10:43-10:46 : « ne mets pas les personnes
              les unes à côté des autres… en étoile ») : dans le cercle choisi, la chaise est la
              première libre dans l'ordre en étoile PLACES_ORDRE_ETOILE (1, 7, 4, 10, 2, 8, 5,
              11, 3, 9, 6, 12), et non plus la plus petite chaise libre.
@@ -1150,7 +1202,7 @@ function calculerReassort(e) {
        à face ; à 4, en croix ; à 6, en étoile, un robot entre chaque personne.
      AUTRE OPTION : une chaise sur deux (1, 3, 5…) ; ou le hasard.
      CE QUE ÇA COÛTE : l'ordre est écrit pour 12 chaises par cercle ; si ce nombre change,
-       choisirChaise refuse de placer tant que l'ordre n'est pas réécrit.
+       choisirChaise refuse de placer tant que l'ordre n'est pas réécrit.)
    (1.1.0 : places 1.0.0 -> 1.1.0 (décision de Didier, 19 déc. 14:00 : la réserve du pot
              commun d'un cercle vaut 10 bons par personne attendue DANS CE CERCLE) :
              ajoute attendusDuCercle, qui répartit les personnes attendues comme les chaises.)
@@ -1158,7 +1210,7 @@ function calculerReassort(e) {
              le jeu qui désigne la chaise, et les cercles se remplissent à tour de rôle)
    DÉCIDE : la personne qui entre reçoit une chaise libre du cercle qui compte le moins
             de personnes (égalité : le plus petit numéro de cercle) ; dans ce cercle, la
-            première chaise libre dans l'ordre en étoile (depuis 1.2.0). La même règle sert avant et après le lancement :
+            première chaise libre dans l'ordre en étoile (depuis 1.2.0), tourné (depuis 1.3.0). La même règle sert avant et après le lancement :
             après, une chaise libre est celle d'un robot.
    AUTRE OPTION : remplir les cercles l'un après l'autre (le dernier n'aurait presque que
             des robots) ; ou la chaise scannée (décision du 14 déc., remplacée).
@@ -1166,27 +1218,42 @@ function calculerReassort(e) {
             arrivés ensemble sont le plus souvent dans deux cercles.)
 
    ORGANIGRAMME
-   - Entrées : choisirChaise(e), cerclesPour(attendus, joueursParGroupe),
-     attendusDuCercle(attendus, nbGroupes, g).
+   - Entrées : choisirChaise(e), decalageCercle(code, g, joueursParGroupe),
+     cerclesPour(attendus, joueursParGroupe), attendusDuCercle(attendus, nbGroupes, g).
    - États : aucun (fonctions sans mémoire).
    - Sorties : choisirChaise rend { chaise, cercle }, ou null si aucune chaise n'est libre ;
-     il lève une erreur si l'ordre en étoile n'a pas autant de places que joueursParGroupe ;
+     il lève une erreur si l'ordre en étoile n'a pas autant de places que joueursParGroupe,
+     ou si le code manque ; decalageCercle rend un entier de 0 à joueursParGroupe - 1 ;
      cerclesPour rend le nombre de cercles, ou null si le nombre de personnes n'est pas permis ;
      attendusDuCercle rend le nombre de personnes attendues dans le cercle g.
    - Lecture seule : tout le module. Il ne requiert aucun autre module.
    - Ce qui ne mène nulle part : rien.
    ========================================================================== */
 
-var PLACES_VERSION = '1.2.0';
+var PLACES_VERSION = '1.3.0';
 // L'ordre dans lequel les chaises d'un cercle se remplissent (place 1 à 12 dans le cercle) :
 // chaque personne nouvelle s'assoit le plus loin possible de celles qui sont déjà là.
+// Cet ordre est celui d'une étoile non tournée ; decalageCercle dit de combien elle tourne.
 var PLACES_ORDRE_ETOILE = [1, 7, 4, 10, 2, 8, 5, 11, 3, 9, 6, 12];
 var PLACES_CERCLES_MAX = 8;            // la base n'accepte pas plus de 8 cercles
+var PLACES_PAS_CERCLE = 5;             // d'un cercle au suivant, l'étoile tourne de 5 chaises de plus
+
+// De combien de chaises l'étoile du cercle g tourne dans la partie `code`. Deux cercles d'une
+// même partie ne tournent jamais pareil (5 et 12 n'ont aucun diviseur commun, et 8 cercles au plus).
+function decalageCercle(code, g, joueursParGroupe) {
+  var h = 0, i;
+  if (typeof code !== 'string' || !code || !(g >= 1) || g % 1 !== 0 || !(joueursParGroupe >= 1) || joueursParGroupe % 1 !== 0) {
+    throw new Error('decalageCercle : paramètres manquants');
+  }
+  for (i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) % 4294967296;
+  return (h + (g - 1) * PLACES_PAS_CERCLE) % joueursParGroupe;
+}
 
 // e : { chaises: { numéro: uid } des chaises tenues par une personne (null : aucune ;
-//       la base peut aussi le rendre sous forme de tableau), nbGroupes, joueursParGroupe }.
+//       la base peut aussi le rendre sous forme de tableau), nbGroupes, joueursParGroupe,
+//       code : le code de la partie }.
 function choisirChaise(e) {
-  var prises, g, c, i, n, libre, choix = null, nChoix = 0;
+  var prises, g, c, i, n, libre, dec, choix = null, nChoix = 0;
   if (!e || !(e.nbGroupes >= 1) || e.nbGroupes % 1 !== 0 || !(e.joueursParGroupe >= 1) || e.joueursParGroupe % 1 !== 0) {
     throw new Error('choisirChaise : paramètres manquants');
   }
@@ -1196,8 +1263,9 @@ function choisirChaise(e) {
   prises = e.chaises || {};
   for (g = 1; g <= e.nbGroupes; g++) {
     n = 0; libre = null;
+    dec = decalageCercle(e.code, g, e.joueursParGroupe);
     for (i = 0; i < PLACES_ORDRE_ETOILE.length; i++) {
-      c = (g - 1) * e.joueursParGroupe + PLACES_ORDRE_ETOILE[i];
+      c = (g - 1) * e.joueursParGroupe + (PLACES_ORDRE_ETOILE[i] - 1 + dec) % e.joueursParGroupe + 1;
       if (prises[c]) n++;
       else if (libre === null) libre = c;
     }
@@ -1559,8 +1627,39 @@ function bilanScene(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.31.0         BUILD : V3(39) TEST
+   MODULE : jeu (index.html)          VERSION : 1.35.0         BUILD : V3(43) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places, qr et scene, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.34.0 -> 1.35.0 (Didier, 25 déc. 15:51 : garder 3 bons dans le pot pour les
+             primes) : réglage reservePrimes ; le client voit AVANT d'envoyer ce que le pot peut
+             vraiment payer (l'aperçu suit le pot et le projet) ; quand le projet reçoit moins que
+             sa part, ou rien, l'aperçu et le ticket disent pourquoi.
+     DÉCIDE : le motif s'écrit seulement quand la part est réduite.
+     AUTRE OPTION : l'expliquer à chaque achat (une phrase de plus à lire à chaque fois).
+     CE QUE ÇA COÛTE : si un autre achat passe entre l'aperçu et l'accord, le ticket peut
+       donner un autre montant ; c'est le ticket qui compte.
+   MODIFIE : jeu 1.33.0 -> 1.34.0 (Didier, 25 déc. 15:06 : le premier ne doit pas toujours
+             avoir la même chaise) : donne le code de la partie au module places (1.3.0), aux deux
+             endroits où une chaise est prise (asseoirRegie, prendrePlace).
+     DÉCIDE : rien de plus ; la règle est dans le module places.
+   MODIFIE : jeu 1.32.0 -> 1.33.0 (Didier, 25 déc. 14:05-14:58, essai sur son téléphone) :
+             · écran du commerçant : une seule phrase, « Votre client, Ana, veut vous acheter… »,
+               sans la chaise du client ;
+             · « Pas d'Espoyr pour cette vente : tout en euros » refuse tous les bons, donnés comme
+               rendus ; une limite à 0 veut dire la même chose ;
+             · le client ne donne des bons que pour compléter ses euros ; sinon l'écran dit combien ;
+             · coefProjet 20 -> 40 (simulé : le projet atteint son objectif sans les allers-retours).
+     DÉCIDE : dans la base, ce refus garde sa valeur « monnaie » : les règles ne changent pas.
+     AUTRE OPTION : une valeur neuve, « bons », et des règles à republier.
+     CE QUE ÇA COÛTE : le mot de la base ne dit plus tout ce qu'il veut dire (voir refusDe).
+   MODIFIE : jeu 1.31.0 -> 1.32.0 (Didier, 25 déc. 13:37-13:38) : « bons Espoyr » partout
+             · les phrases disent « bons » + le nom choisi par la régie (nomDesBons, {bons} dans
+               les textes), puis « bons » ; les montants restent courts (« 5,00 Espoyr ») ;
+             · les textes où « Yes » était écrit en dur suivent aussi ce nom ;
+             · « Espoyr » est proposé d'avance à la création, à la place de « Yes » ;
+             · scène finale : le Gaulois roux (IMAGE_GAULOIS) remplace la jeune femme (13:41).
+     DÉCIDE : un texte commun à des cercles aux noms différents dit « bons », sans nom (bonsCommuns).
+     AUTRE OPTION : y mettre le nom d'un des cercles, ou la liste de tous les noms.
+     CE QUE ÇA COÛTE : dans une salle à plusieurs noms, le bilan ne nomme aucun bon.
    MODIFIE : jeu 1.30.0 -> 1.31.0 (Didier, 25 déc. 12:42-13:18, sur maquette) :
              · à la création, un choix : avec un grand écran (comme avant), ou avec les téléphones
                seulement : l'appareil de la régie tient alors aussi une chaise ;
@@ -1979,10 +2078,10 @@ function bilanScene(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(39) TEST';
+var BUILD = 'V3(43) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
-var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
+var NOM_GENERIQUE = 'Espoyr';                    // nom proposé d'avance à la régie, qui peut le changer
 var NOMS_PROPOSES = ['Espoyr', 'Blé', 'Galine'];  // la régie peut en ajouter ou taper un autre nom
 var REGLAGES = {
   joueursParGroupe: 12,      // les robots complètent jusqu'à 12
@@ -1994,7 +2093,8 @@ var REGLAGES = {
   versementCercleParTour: 24,// à chaque tour, chaque membre fait naître dans le pot 24 ÷ (personnes du cercle) bons (20 déc. 16:50)
   partGardeeMagasin: 1 / 3,  // un magasin garde toujours un tiers de ce qu'il a, euros et Yes (18 déc.)
   primeRendu: 0.10,          // prime au client sur la monnaie rendue en Yes
-  coefProjet: 20,            // le projet reçoit 20 × la prime, pris dans le pot
+  coefProjet: 40,            // part du projet : 40 × la prime, prise dans le pot s'il a assez
+  reservePrimes: 3,          // bons que le pot garde pour les primes : le projet ne reçoit que ce qui est au-dessus (25 déc.)
   objectifProjet: 160,       // bons ; atteint si la moitié du cercle est membre, de 6 à 12 personnes (simulé, 22 déc.)
   plafondRenduYes: 10,       // monnaie rendue en Yes : 10 au plus par achat
   plafondClientYes: 1.00,    // un client peut payer jusqu'à 100 % en Yes (la TVA se paie en euros)
@@ -2064,6 +2164,28 @@ function nomBon(groupe) {
   return NOM_GENERIQUE;
 }
 
+// « bons Espoyr » : le nom des bons dans une phrase. Un nom qui dit déjà « bon » reste tel quel.
+function nomDesBons(nom) {
+  return /^bons?(\s|$)/i.test(nom) ? nom : 'bons ' + nom;
+}
+
+// Le nom des bons pour un texte lu par plusieurs cercles (liste de numéros) : « bons Espoyr »
+// s'ils ont tous le même nom, sinon « bons » tout court. Un cercle ne parle pas pour un autre.
+function bonsCommuns(p, cercles) {
+  var i, nom = null, n;
+  for (i = 0; i < cercles.length; i++) {
+    n = nomBon(p.groupes && p.groupes[cercles[i]]);
+    if (nom !== null && n !== nom) return 'bons';
+    nom = n;
+  }
+  return nom === null ? 'bons' : nomDesBons(nom);
+}
+function bonsDeLaSalle(p) {
+  var l = [], g;
+  for (g = 1; g <= p.nbGroupes; g++) l.push(g);
+  return bonsCommuns(p, l);
+}
+
 // TVA comprise dans un prix TTC.
 function tvaDansPrix(prixTTC, taux) {
   return arrondir2(prixTTC * taux / (1 + taux));
@@ -2117,7 +2239,7 @@ var CLES = {
   accueil_reponse: 'Mais les Romains, avec leurs euros, nous répondent : « Travaillez plus longtemps, il n\'y a plus d\'argent ! »',
   accueil_agir: 'Alors, au lieu de râler, nous avons décidé d\'agir, dans le respect de la loi.',
   accueil_creer: 'Nous créons notre propre valeur d\'échange :',
-  accueil_creer_bons: 'les bons.',
+  accueil_creer_bons: 'les {bons}.',
   accueil_creer_suite: 'Chaque Gaulois en fait naître la même quantité, sans dette ni intérêts, et tous vont dans un pot commun.',
   accueil_financer: 'Ce que les Romains ne veulent pas financer, nous le finançons avec nos bons.',
   accueil_ouvert: 'Ce service est ouvert à tous les Gaulois… et tout le monde peut le devenir !',
@@ -2146,8 +2268,8 @@ var CLES = {
   creation_attendus: 'Nombre de personnes attendues (de 1 à 96)',
   creation_cercles: '{n} cercle(s) de 12 chaises, soit {chaises} chaises. Les chaises qu\'aucune personne n\'occupe seront tenues par des robots.',
   err_attendus: 'Écrivez un nombre de personnes, de 1 à 96.',
-  creation_nom: 'Nom du bon du cercle {g}',
-  creation_aide_nom: 'Proposés : {liste}. Vous pouvez taper un autre nom (20 caractères au plus).',
+  creation_nom: 'Nom des bons du cercle {g}',
+  creation_aide_nom: 'Proposés : {liste}. Vous pouvez taper un autre nom (20 caractères au plus). Écrivez le nom seul : le jeu ajoute « bons » devant.',
   creation_creer: 'Créer la partie',
   creation_catalogue_titre: 'Les 12 magasins d\'un cercle',
   creation_catalogue_ok: '{n} magasins examinés, aucun problème.',
@@ -2173,8 +2295,8 @@ var CLES = {
   regie_etat_route: 'en route vers le vendeur',
   regie_etat_prix: 'prix dit, l\'acheteur prépare sa proposition',
   regie_etat_proposition: 'proposition envoyée, le vendeur regarde',
-  regie_etat_plafond: 'le vendeur a fixé un plafond de Yes, l\'acheteur corrige',
-  regie_etat_monnaie: 'le vendeur rend la monnaie en euros, l\'acheteur corrige',
+  regie_etat_plafond: 'le vendeur a fixé un plafond de bons, l\'acheteur corrige',
+  regie_etat_tout_en_euros: 'le vendeur veut tout en euros, l\'acheteur corrige',
   regie_etat_vente_refusee: 'pas d\'achat ce tour : le vendeur a refusé cette vente',
   regie_etat_paiement: 'paiement reçu, j\'écris',
   regie_etat_refuse: 'paiement refusé, l\'acheteur corrige',
@@ -2187,8 +2309,8 @@ var CLES = {
   regie_reassort_fait: '📦 {client} (chaise {c}) a racheté chez {fournisseur} (chaise {f}) : {montant} ({euros} + {yes})',
   regie_reassort_attente: '⏳ {client} (chaise {c}) doit racheter chez {fournisseur} (chaise {f}) : {montant}, dont {euros} en euros, mais il ne peut en dépenser que {dispo}. Il attend.',
   regie_reassorts_bilan: '{faits} réassort(s) écrit(s) depuis le début, {attente} en attente ({n} magasins examinés).',
-  acheteur_yes_dorment: '💧 Les Yes servent à circuler, pas à être mis de côté : vous en gardez {yes} depuis {tours} tours sans en dépenser. Ce tour-ci, votre téléphone vous envoie chez {magasin} (chaise {chaise}), un des commerces de votre cercle qui en ont le moins. Pensez à le payer en Yes : c\'est en circulant qu\'ils font vivre les commerces.',
-  regie_dorment_titre: 'Les Yes qui dorment : gardés {n} tours ou plus sans être dépensés',
+  acheteur_yes_dorment: '💧 Les {bons} servent à circuler, pas à être mis de côté : vous en gardez {yes} depuis {tours} tours sans en dépenser. Ce tour-ci, votre téléphone vous envoie chez {magasin} (chaise {chaise}), un des commerces de votre cercle qui en ont le moins. Pensez à le payer en bons : c\'est en circulant qu\'ils font vivre les commerces.',
+  regie_dorment_titre: 'Les bons qui dorment : gardés {n} tours ou plus sans être dépensés',
   regie_dorment_ligne: '💧 {qui} (chaise {chaise}) garde {yes} depuis {tours} tours',
   regie_dorment_envoye: ' : envoyé ce tour-ci chez {magasin} (chaise {vendeur})',
   regie_dorment_bilan: '{k} compte(s) en alerte sur {n} examinés.',
@@ -2197,8 +2319,8 @@ var CLES = {
   regie_compte_achats: '{faits} achat(s) faits sur {attendus}. Les robots paient tout seuls dès que leur prix est dit.',
   regie_etat_robot_sans_argent: 'pas d\'achat ce tour : ce robot n\'a plus assez d\'euros pour ce prix',
   regie_etat_robot_refuse: 'le robot n\'a pas assez pour ce prix : le vendeur peut le baisser',
-  commun_robot_max: 'Robot (paie le plus de Yes possible)',
-  commun_robot_moyen: 'Robot (paie à moitié en Yes)',
+  commun_robot_max: 'Robot (paie le plus de bons possible)',
+  commun_robot_moyen: 'Robot (paie à moitié en bons)',
   commun_robot_aucun: 'Robot (ne paie qu\'en euros)',
   bandeau_regie: '🎬 Régie',
   bandeau_joueur: '🙋 Je joue',
@@ -2259,14 +2381,14 @@ var CLES = {
   commun_votre_magasin: 'Votre magasin :',
   transfert_ouvrir: 'Prendre de mon magasin pour mon compte',
   transfert_euros: 'Euros à prendre',
-  transfert_yes: '{bon} à prendre',
+  transfert_yes: '{Bons} à prendre',
   transfert_avertir: 'Cet argent sera intégré dans vos revenus personnels.',
   transfert_confirmer: 'Transférer vers mon compte',
   transfert_en_cours: 'La régie enregistre votre transfert…',
   transfert_lent: 'La régie n\'a pas encore enregistré votre transfert. Vérifiez avec elle que son écran est ouvert : il partira dès qu\'il le sera. Vous n\'avez rien à refaire.',
   transfert_fait: 'Transfert fait : {euros} et {yes} sont passés de votre magasin à votre compte.',
   transfert_ferme: 'Le transfert sera possible quand votre achat ou votre vente en cours sera fini.',
-  refus_transfert_vide: 'Écrivez ce que vous prenez : des euros, des {bon}, ou les deux.',
+  refus_transfert_vide: 'Écrivez ce que vous prenez : des euros, des {bons}, ou les deux.',
   transfert_max: 'Vous pouvez prendre au plus {euros} et {yes} : votre magasin garde toujours un tiers de ce qu\'il a, pour rendre la monnaie.',
   refus_transfert_garde_euros: 'Votre magasin doit garder un tiers de ce qu\'il a : vous pouvez prendre au plus {montant}. Prenez moins et recommencez.',
   refus_transfert_garde_yes: 'Votre magasin doit garder un tiers de ce qu\'il a : vous pouvez prendre au plus {max}. Prenez moins et recommencez.',
@@ -2287,13 +2409,13 @@ var CLES = {
   acheteur_prix_robot: 'Ce magasin est tenu par un robot : son prix va s\'afficher ici.',
   acheteur_enregistre: '{magasin} (chaise {chaise}) a accepté votre proposition. La régie enregistre votre paiement…',
   vendeur_titre: '🏪 Ce tour-ci, vous êtes COMMERÇANT : restez à votre chaise, un client vient chez vous',
-  vendeur_client: 'Votre client : {qui}, chaise {chaise}',
-  vendeur_robot: 'un robot (un joueur automatique)',
-  vendeur_veut: 'Votre client veut acheter {qte} × {article}. Quel prix lui demandez-vous ?',
+  vendeur_client: 'Votre client, {qui}, veut vous acheter {qte} × {article}.',
+  vendeur_client_prix: 'Votre client, {qui}, veut vous acheter {qte} × {article} au prix de {prix}.',
+  vendeur_robot: 'un robot',
+  vendeur_quel_prix: 'Quel prix lui demandez-vous ?',
   vendeur_annoncer: 'Annoncer ce prix',
   vendeur_prix_demande: 'Vous demandez {prix}. Votre client prépare son paiement.',
-  vendeur_achete_au_prix: 'Votre client achète {qte} × {article} au prix de {prix}.',
-  vendeur_donne_euros: 'Il vous donne {euros} (rien en {bon}).',
+  vendeur_donne_euros: 'Il vous donne {euros} (rien en {bons}).',
   vendeur_donne_tout: 'Il vous donne {euros} et {yes}.',
   vendeur_monnaie_euros: 'Vous lui rendez {euros} de monnaie, en euros.',
   vendeur_monnaie_yes: 'Vous lui rendez {yes} de monnaie, pris dans votre caisse.',
@@ -2303,13 +2425,13 @@ var CLES = {
   vendeur_pas_d_accord: 'Je ne suis pas d\'accord',
   vendeur_plafond: 'Je n\'accepte pas plus de',
   vendeur_renvoyer: 'Renvoyer avec cette limite',
-  vendeur_monnaie_en_euros: 'Je rends la monnaie en euros, pas en {bon}',
+  vendeur_tout_en_euros: 'Pas {deBon} pour cette vente : tout en euros',
   vendeur_limite_inutile: 'Ce client vous donne déjà {yes}. Écrivez une limite plus petite, ou choisissez une autre réponse.',
   vendeur_refuser: 'Je refuse cette vente',
   vendeur_refuser_aide: 'La vente n\'a pas lieu : personne ne paie rien, et ce tour est fini pour vous deux.',
   vendeur_a_refuse: 'Vous avez refusé cette vente. Personne n\'a rien payé.',
   vendeur_a_refuse_suite: 'Attendez le tour suivant : c\'est vous qui ferez vos courses.',
-  vendeur_attend_monnaie: 'Vous rendez la monnaie en euros, pas en {bon}. {prenom} corrige sa proposition.',
+  vendeur_attend_euros: 'Vous ne prenez pas de {bons} pour cette vente. {prenom} corrige sa proposition.',
   vendeur_attend_correction: 'Vous acceptez au plus {max}. {prenom} corrige sa proposition.',
   vendeur_accepte: 'Vous avez accepté. La régie enregistre la vente…',
   vendeur_tape_prix: 'Le prix (TVA comprise), en euros',
@@ -2318,13 +2440,16 @@ var CLES = {
   vendeur_robot_ne_peut_pas: 'Ce client n\'a pas assez pour payer ce prix. Vous pouvez le baisser.',
   payer_demande: '{magasin} (chaise {chaise}) vous demande {prix}',
   payer_quoi: '{qte} × {article}, dont TVA {tva} (la TVA se paie en euros).',
-  payer_yes: 'Combien {de_bon} donnez-vous ? (jusqu\'à {max})',
-  payer_sans_bons: 'Vous n\'avez pas encore {de_bon}. Pour en obtenir, donnez un peu plus d\'euros que le prix et prenez votre monnaie en {bon} : vous recevrez en plus une prime, et vous financerez le projet de votre cercle.',
+  payer_yes: 'Combien de {bons} donnez-vous ? (jusqu\'à {max})',
+  payer_sans_bons: 'Vous n\'avez pas encore de {bons}. Pour en obtenir, donnez un peu plus d\'euros que le prix et prenez votre monnaie en bons : vous recevrez en plus une prime, et vous financerez le projet de votre cercle.',
   payer_euros: 'Combien d\'euros donnez-vous ?',
-  payer_euros_aide: 'Le reste du prix, ou plus : on vous rendra la monnaie.',
+  payer_euros_aide: 'Le prix, ou plus : on vous rendra la monnaie.',
+  payer_euros_aide_bons: 'Tout en euros : le prix, ou plus, et on vous rend la monnaie. Avec des bons : juste ce qu\'il faut pour compléter vos euros.',
+  payer_bons_inutiles: 'Vos {euros} suffisent : mettez 0 en bons. Les bons ne servent qu\'à compléter les euros.',
+  payer_bons_de_trop: 'Avec {euros}, il ne manque que {max}. Donnez {max}, pas plus : les bons ne servent qu\'à compléter les euros.',
   payer_monnaie: 'Voulez-vous de la monnaie ?',
   payer_plafond: '{magasin} accepte au plus {max}. Complétez en euros et renvoyez.',
-  payer_monnaie_en_euros: '{magasin} rend la monnaie en euros, pas en {bon}. Corrigez et renvoyez.',
+  payer_tout_en_euros: '{magasin} ne prend pas de {bons} pour cette vente. Payez tout en euros et renvoyez.',
   payer_compte_juste: 'Compte juste : pas de monnaie à rendre.',
   acheteur_vente_refusee: '{magasin} (chaise {chaise}) a refusé cette vente. Vous n\'avez rien payé.',
   acheteur_vente_refusee_suite: 'Retournez à votre chaise {chaise} : au prochain tour, c\'est vous qui tenez votre commerce, {magasin}.',
@@ -2335,10 +2460,13 @@ var CLES = {
   payer_en_yes_prime: '+ {prime} de prime pour vous, payés par le pot commun',
   payer_en_yes_projet_complet: 'Le projet de votre cercle, « {nom} », a déjà ses {objectif} : sa part reste dans le pot commun.',
   payer_en_yes_projet: '+ {projet} pour le projet de votre cercle, « {nom} » (déjà {a} sur {objectif}), payés par le pot commun',
-  payer_solde_insuffisant: 'Votre solde en {bon} est insuffisant : vous en avez {solde}. Donnez moins {de_bon} et complétez en euros.',
-  payer_trop_de_yes: 'Vous pouvez donner au plus {max} ici. Les {bon} ne se rendent jamais en euros, et la TVA se paie en euros. Diminuez vos {bon} et complétez en euros.',
-  payer_pas_de_monnaie: 'Compte juste : pas de monnaie à rendre. Donnez un peu plus d\'euros pour recevoir votre monnaie en {bon}, avec une prime et une part pour le projet de votre cercle.',
-  payer_euros_manquent: 'Avec {yes}, il vous faut donner au moins {du} en euros (la TVA se paie toujours en euros). Tapez les euros que vous donnez.',
+  payer_en_yes_projet_moins: 'C\'est moins que sa part, {part} : le pot commun garde {reserve} pour payer les primes.',
+  payer_en_yes_projet_rien: 'Rien pour le projet de votre cercle, « {nom} », cette fois-ci : le pot commun garde {reserve} pour payer les primes.',
+  payer_en_yes_pot_vide: 'Le pot commun n\'a plus assez : pas de prime pour vous, ni rien pour le projet de votre cercle.',
+  payer_solde_insuffisant: 'Votre solde en {bons} est insuffisant : vous en avez {solde}. Donnez moins de bons et complétez en euros.',
+  payer_trop_de_yes: 'Vous pouvez donner au plus {max} ici. Les bons ne se rendent jamais en euros, et la TVA se paie en euros. Diminuez vos bons et complétez en euros.',
+  payer_pas_de_monnaie: 'Compte juste : pas de monnaie à rendre. Donnez un peu plus d\'euros pour recevoir votre monnaie en bons, avec une prime et une part pour le projet de votre cercle.',
+  payer_euros_manquent: 'Avec {yes}, il vous faut donner {du} en euros (la TVA se paie toujours en euros). Tapez les euros que vous donnez.',
   acheteur_regie_lente: 'La régie n\'a pas encore enregistré votre paiement. Vérifiez avec elle que son écran est ouvert : votre paiement partira dès qu\'il le sera. Vous n\'avez rien à refaire.',
   creation_projets: 'Projets à soutenir',
   creation_projets_aide: 'De 1 à 5 projets. Chaque cercle en soutient UN SEUL pendant toute la partie : celui que ses joueurs choisissent par un vote ou, sans vote, le projet 1, pour tous les cercles.',
@@ -2381,36 +2509,38 @@ var CLES = {
   joueur_aller_voter: 'Voter',
   err_idee_pas_envoyee: 'Votre idée n\'est pas encore envoyée. Touchez « Proposer cette idée » pour l\'envoyer, ou effacez-la, puis touchez « Suivant ».',
   err_projet_joueur_vide: 'Écrivez votre idée (de 1 à 40 caractères).',
-  payer_en_yes: 'En Yes : {yes}',
+  payer_en_yes: 'En bons : {yes}',
   payer_en_yes_reste: 'et {euros} en euros (on rend {plafond} {bon} au plus par achat)',
   payer_magasin_court: '{magasin} (chaise {chaise}) ne peut vous rendre que {yes} : le reste, {euros}, vous est rendu en euros.',
-  payer_magasin_sans_yes: '{magasin} (chaise {chaise}) n\'a plus de {bon} : votre monnaie sera rendue en euros, sans prime.',
-  payer_magasin_sans_yes_payer: 'Si vous payez une partie en {bon}, il pourra vous les rendre.',
+  payer_magasin_sans_yes: '{magasin} (chaise {chaise}) n\'a plus de bons : votre monnaie sera rendue en euros, sans prime.',
   payer_envoyer: 'Envoyer au commerçant',
-  refus_plafond: 'Le commerçant accepte au plus {max}. Diminuez vos {bon}, complétez en euros et renvoyez.',
-  refus_monnaie_en_euros: 'Ce commerçant rend la monnaie en euros. Corrigez et renvoyez.',
-  refus_trop_de_yes: 'Trop de Yes : vous pouvez en donner au plus {max}. Les Yes ne se rendent jamais en euros, et la TVA se paie en euros. Corrigez et repayez.',
-  refus_pas_assez_de_yes: 'Vous n\'avez que {max}. Donnez moins de Yes et repayez.',
-  refus_euros_trop_peu: 'Il manque des euros : il faut au moins {montant} avec ces Yes. Corrigez et repayez.',
-  refus_pas_assez_euros: 'Vous n\'avez que {montant}. Donnez plus de Yes ou demandez un autre prix.',
+  refus_plafond: 'Le commerçant accepte au plus {max}. Diminuez vos {bons}, complétez en euros et renvoyez.',
+  refus_bons_de_trop: 'Les bons ne servent qu\'à compléter vos euros : avec ces euros, donnez au plus {max}.',
+  refus_tout_en_euros: 'Ce commerçant ne prend pas de bons pour cette vente. Payez tout en euros et renvoyez.',
+  refus_trop_de_yes: 'Trop de {bons} : vous pouvez en donner au plus {max}. Les bons ne se rendent jamais en euros, et la TVA se paie en euros. Corrigez et repayez.',
+  refus_pas_assez_de_yes: 'Vous n\'avez que {max}. Donnez moins de {bons} et repayez.',
+  refus_euros_trop_peu: 'Il manque des euros : il faut au moins {montant} avec ces {bons}. Corrigez et repayez.',
+  refus_pas_assez_euros: 'Vous n\'avez que {montant}. Donnez plus de {bons} ou demandez un autre prix.',
   refus_prix_change: 'Le vendeur a changé le prix pendant que vous payiez. Regardez le nouveau prix et repayez.',
   refus_solde: 'Un des comptes n\'a pas assez pour ce paiement. Changez le montant et repayez.',
   refus_autre: 'La régie a refusé ce paiement. Vérifiez les montants et repayez ; si cela recommence, prévenez la régie.',
   ticket_achat_fait: 'Achat fait',
   ticket_accepte: '✔ {magasin} (chaise {chaise}) a accepté votre proposition.',
   ticket_accepte_robot: '✔ {magasin} (chaise {chaise}) a accepté votre proposition. C\'est un robot : il accepte toujours.',
-  ticket_yes_court: 'Vous vouliez votre monnaie en {bon}, mais {magasin} (chaise {chaise}) ne pouvait vous en rendre que {yes} : le reste, {euros}, vous est rendu en euros.',
-  ticket_yes_aucun: 'Vous vouliez votre monnaie en {bon}, mais {magasin} (chaise {chaise}) n\'en avait plus : elle vous est rendue en euros, sans prime.',
+  ticket_yes_court: 'Vous vouliez votre monnaie en bons, mais {magasin} (chaise {chaise}) ne pouvait vous en rendre que {yes} : le reste, {euros}, vous est rendu en euros.',
+  ticket_yes_aucun: 'Vous vouliez votre monnaie en bons, mais {magasin} (chaise {chaise}) n\'en avait plus : elle vous est rendue en euros, sans prime.',
   ticket_yes_plafond: 'On rend {plafond} {bon} au plus par achat : le reste, {euros}, vous est rendu en euros.',
   ticket_dont_tva: 'dont TVA {taux} %',
   ticket_paye_euros: 'Payé en euros',
-  ticket_paye_yes: 'Payé en {bon}',
+  ticket_paye_yes: 'Payé en {bons}',
   ticket_rendu_euros: 'Monnaie en euros',
-  ticket_rendu_yes: 'Monnaie en {bon}',
+  ticket_rendu_yes: 'Monnaie en bons',
   ticket_prime_ligne: 'Prime',
-  ticket_prime: 'Vous recevez {prime} de prime, parce que vous avez pris votre monnaie en Yes.',
+  ticket_prime: 'Vous recevez {prime} de prime, parce que vous avez pris votre monnaie en bons.',
   ticket_projet_complet: 'Le projet « {nom} » a déjà ses {objectif} : sa part reste dans le pot commun.',
   ticket_projet: '🎉 Le projet « {nom} » vous dit merci 💚 : il reçoit {projet} et en est à {jauge} sur {objectif}.',
+  ticket_projet_moins: 'C\'est moins que sa part, {part} : le pot commun garde {reserve} pour payer les primes.',
+  ticket_projet_rien: 'Le projet « {nom} » ne reçoit rien cette fois-ci : le pot commun garde {reserve} pour payer les primes. Il en reste à {jauge} sur {objectif}.',
   ticket_objectif: '🏆 Bravo ! Le projet « {nom} » a atteint ses {objectif} grâce à vous tous.',
   ticket_euros_rien: 'Vous avez pris votre monnaie en euros : ni prime pour vous, ni rien pour votre projet.',
   ticket_pot_vide: 'Le pot commun n\'avait plus assez : pas de prime ni de part du projet cette fois-ci.',
@@ -2419,36 +2549,38 @@ var CLES = {
   ticket_vente_detail: '{prenom} vous a acheté {qte} × {article}.',
   ticket_recu_euros: 'Votre magasin reçoit en euros',
   ticket_magasin_rend_euros: 'Votre magasin rend en euros (monnaie)',
-  ticket_magasin_rend_yes: 'Votre magasin rend en {bon} (monnaie)',
-  ticket_recu_yes: 'Votre magasin reçoit en {bon}',
+  ticket_magasin_rend_yes: 'Votre magasin rend en bons (monnaie)',
+  ticket_recu_yes: 'Votre magasin reçoit en {bons}',
   ticket_tva_a_reverser: 'TVA à reverser à l\'État',
   ticket_prochain_tour: '👏 Bravo, votre vente est conclue ! Restez à votre chaise en attendant le prochain tour. Ce sera alors à vous de faire vos courses : dès que la régie lancera le tour, votre téléphone vous dira à quelle chaise aller et quoi y acheter.',
   err_montant: 'Écrivez un montant en euros, par exemple 52,14.',
   err_partie_finie: 'La partie {code} est finie : on ne peut plus la rejoindre. Demandez à la régie.',
-  scene_image: 'Une personne souriante, en pull orange, qui parle à la salle',
+  scene_image: 'Un Gaulois roux, souriant, le poing levé, qui parle à la salle',
   scene_due: '🏆 Le projet est financé ! La scène finale commence toute seule quand les achats du tour sont finis. Vous pouvez aussi la lancer tout de suite.',
   scene_commencer: 'Commencer la scène finale',
-  scene_annonce_titre: 'Le projet {nom} est financé… et le travail est fait !',
-  scene_annonce_titres: 'Les projets {noms} sont financés… et le travail est fait !',
+  scene_annonce_fait: 'J\'ai fait le travail !',
+  scene_annonce_titre: 'Le projet {nom} est financé.',
+  scene_annonce_titres: 'Les projets {noms} sont financés.',
   scene_annonce_constat: 'Nous l\'avons constaté ensemble : il est bien réalisé.',
-  scene_annonce_place: 'Maintenant, changez de place : vous êtes la personne qui a fait ce travail.',
+  scene_annonce_constats: 'Nous l\'avons constaté ensemble : ils sont bien réalisés.',
+  scene_annonce_place: 'Maintenant, prenez ma place : vous êtes la personne qui a fait ce travail.',
   scene_annonce_recoit: 'Pour ce travail, vous recevez',
   scene_annonce_valeur: 'Pour ce travail, vous recevez la valeur entière du projet de votre cercle.',
-  scene_annonce_compte: 'Regardez votre compte : vos bons sont arrivés.',
+  scene_annonce_compte: 'Regardez votre compte : vos {bons} sont arrivés.',
   scene_annonce_moitie: 'La moitié d\'entre vous devient travailleur, l\'autre moitié reste commerçante : votre téléphone vous dit votre rôle.',
   scene_continuer: 'Continuer',
-  scene_question_titre: 'Que valent ces bons ?',
+  scene_question_titre: 'Que valent ces {bons} ?',
   scene_question_tous: 'Cela dépend de nous tous.',
   scene_question_allez: 'Travailleurs, allez chez votre commerçant : acceptera-t-il d\'être payé avec vos bons ?',
   scene_question_reponses: 'Réponses reçues : {n} sur {total}',
   scene_question_suite: 'Le bilan s\'affiche quand tout le monde a répondu.',
   scene_voir_bilan: 'Voir le bilan sans attendre',
-  scene_bilan_commercants: '{oui} commerçants sur {n} ont accepté d\'être payés en bons.',
-  scene_bilan_commercant: '1 commerçant sur {n} a accepté d\'être payé en bons.',
-  scene_bilan_aucun: 'Aucun commerçant n\'a accepté d\'être payé en bons.',
-  scene_bilan_demandes: 'Les bons ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
-  scene_bilan_demande: 'Les bons ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
-  scene_bilan_aucun_partiel: 'Parmi ceux qui ont répondu, aucun commerçant n\'a accepté d\'être payé en bons.',
+  scene_bilan_commercants: '{oui} commerçants sur {n} ont accepté d\'être payés en {bons}.',
+  scene_bilan_commercant: '1 commerçant sur {n} a accepté d\'être payé en {bons}.',
+  scene_bilan_aucun: 'Aucun commerçant n\'a accepté d\'être payé en {bons}.',
+  scene_bilan_demandes: 'Les {bons} ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
+  scene_bilan_demande: 'Les {bons} ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
+  scene_bilan_aucun_partiel: 'Parmi ceux qui ont répondu, aucun commerçant n\'a accepté d\'être payé en {bons}.',
   scene_bilan_attendu: 'Le commerçant n\'a pas encore répondu.',
   scene_bilan_attendus: 'Les commerçants n\'ont pas encore répondu.',
   scene_sens_tous: 'Le travail est fait, et le travailleur a pu acheter avec ses bons.',
@@ -2460,7 +2592,7 @@ var CLES = {
   scene_bilan_sans_reponse: 'Sans réponse : {n}.',
   scene_bilan_impossible: 'Achats acceptés mais non payés, faute d\'euros pour la TVA : {n}.',
   scene_debat: 'Parlons-en ensemble',
-  scene_debat_question: 'Si personne n\'accepte nos bons, qui fera le travail que les Romains refusent de payer ?',
+  scene_debat_question: 'Si personne n\'accepte nos {bons}, qui fera le travail que les Romains refusent de payer ?',
   scene_debat_suite: 'Ou préférons-nous rester sous leur domination… et continuer à râler ?',
   scene_non_titre: 'Le travail n\'a pas pu être payé.',
   scene_non_pourquoi: 'Pourquoi ?',
@@ -2474,7 +2606,7 @@ var CLES = {
   scene_robot: 'Le robot du magasin « {magasin} »',
   scene_travailleur_titre: 'Vous êtes TRAVAILLEUR',
   scene_travailleur_fait: 'Vous avez fait le travail du projet « {nom} ». Pour ce travail, vous recevez :',
-  scene_travailleur_arrives: 'Vos bons sont arrivés : avant, vous aviez {avant}.',
+  scene_travailleur_arrives: 'Vos {bons} sont arrivés : avant, vous aviez {avant}.',
   scene_travailleur_va: 'C\'est à vous ! Rendez-vous à la chaise {chaise}, au magasin « {magasin} » : {prenom} vous attend. Vous allez lui acheter 1 × {article}.',
   scene_travailleur_va_robot: 'C\'est à vous ! Rendez-vous à la chaise {chaise}, au magasin « {magasin} », tenu par un robot qui accepte toujours. Vous allez lui acheter 1 × {article}.',
   scene_travailleur_dites: 'Dites-lui :',
@@ -2483,15 +2615,15 @@ var CLES = {
   scene_travailleur_proposer_robot: 'Proposer mes bons au robot',
   scene_travailleur_attend: 'Vos bons sont proposés. Réponse attendue : {prenom}…',
   scene_travailleur_enregistre: '{prenom} a accepté vos bons. La régie enregistre votre achat…',
-  scene_travailleur_oui: '{prenom} a accepté vos bons !',
+  scene_travailleur_oui: '{prenom} a accepté vos {bons} !',
   scene_travailleur_oui_sens: 'Votre travail pour le cercle vous a permis d\'acheter 1 × {article}.',
-  scene_travailleur_non: '{prenom} n\'a pas accepté vos bons.',
+  scene_travailleur_non: '{prenom} n\'a pas accepté vos {bons}.',
   scene_travailleur_non_sens: 'Vous avez fait le travail et vous gardez vos bons, mais vous ne pouvez pas les dépenser dans ce magasin.',
   scene_travailleur_non_question: 'Qu\'est-ce que cela vous fait ? Gardez votre réponse pour la discussion.',
-  scene_travailleur_impossible: '{prenom} a accepté vos bons, mais il vous manque des euros : la TVA, {tva}, se paie en euros. L\'achat ne se fait pas.',
+  scene_travailleur_impossible: '{prenom} a accepté vos {bons}, mais il vous manque des euros : la TVA, {tva}, se paie en euros. L\'achat ne se fait pas.',
   scene_travailleur_retour_telephones: 'Retournez à votre chaise {chaise} et gardez ce téléphone : le bilan y arrive.',
   scene_travailleur_retour: 'Retournez à votre chaise {chaise} et regardez le grand écran : le bilan arrive.',
-  scene_travailleur_fin: 'La scène s\'est terminée avant la réponse. Vous gardez vos bons.',
+  scene_travailleur_fin: 'La scène s\'est terminée avant la réponse. Vous gardez vos {bons}.',
   scene_paye_bons: 'Payé en bons',
   scene_paye_tva: 'TVA payée en euros',
   scene_recu_bons: 'Reçu en bons',
@@ -2500,7 +2632,7 @@ var CLES = {
   scene_commercant_titre: 'Vous restez COMMERÇANT : gardez votre chaise, {prenom} vient chez vous',
   scene_commercant_titre_deux: 'Vous restez COMMERÇANT : gardez votre chaise, {prenom} viennent chez vous',
   scene_commercant_titre_fin: 'Vous êtes COMMERÇANT',
-  scene_commercant_travail: '{prenom} a fait le travail du projet « {nom} » et a reçu des bons pour ce travail.',
+  scene_commercant_travail: '{prenom} a fait le travail du projet « {nom} » et a reçu des {bons} pour ce travail.',
   scene_commercant_attend: '{prenom} arrive et va vous proposer ses bons : votre écran changera tout seul.',
   scene_commercant_veut: '{prenom} veut acheter 1 × {article}, à {prix}.',
   scene_commercant_bons: 'Payé en bons, hors TVA',
@@ -2512,12 +2644,12 @@ var CLES = {
   scene_commercant_refuse: 'Non, je ne les accepte pas',
   scene_commercant_libre: 'Vous êtes libre : les deux réponses sont possibles.',
   scene_commercant_enregistre: 'Vous avez accepté. La régie enregistre la vente…',
-  scene_commercant_oui: 'Vous avez accepté les bons {de_prenom}.',
+  scene_commercant_oui: 'Vous avez accepté les {bons} {de_prenom}.',
   scene_commercant_oui_sens: 'Son travail est reconnu, et ces bons continuent leur chemin avec vous.',
-  scene_commercant_non: 'Vous n\'avez pas accepté les bons {de_prenom}.',
+  scene_commercant_non: 'Vous n\'avez pas accepté les {bons} {de_prenom}.',
   scene_commercant_non_sens: 'C\'est votre droit. La vente ne se fait pas, et votre client garde ses bons.',
   scene_commercant_non_question: 'Qu\'est-ce qui vous aurait fait dire oui ? Gardez votre réponse pour la discussion.',
-  scene_commercant_impossible: 'Vous avez accepté les bons {de_prenom}, mais il manque à votre client des euros pour la TVA ({tva}). La vente ne se fait pas.',
+  scene_commercant_impossible: 'Vous avez accepté les {bons} {de_prenom}, mais il manque à votre client des euros pour la TVA ({tva}). La vente ne se fait pas.',
   scene_commercant_fin: 'La scène s\'est terminée avant votre réponse à {prenom}.',
   scene_commercant_retour_telephones: 'Restez à votre chaise et gardez ce téléphone : le bilan y arrive.',
   scene_commercant_retour: 'Restez à votre chaise et regardez le grand écran : le bilan arrive.',
@@ -2528,8 +2660,8 @@ var CLES = {
   joueur_prenom: 'Votre prénom (20 caractères au plus)',
   joueur_entrer: 'Entrer dans la partie',
   joueur_bienvenue: 'Bonjour {prenom}.',
-  joueur_place: 'Nous vous avons réservé la chaise {chaise}. Votre activité : {activite}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, le bon s\'appelle {bon}.',
-  joueur_place_cercles: 'Nous vous avons réservé la chaise {chaise}, dans le cercle {g}. Votre activité : {activite}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, le bon s\'appelle {bon}.',
+  joueur_place: 'Nous vous avons réservé la chaise {chaise}. Votre activité : {activite}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, nous utilisons les {bons}.',
+  joueur_place_cercles: 'Nous vous avons réservé la chaise {chaise}, dans le cercle {g}. Votre activité : {activite}. Vous allez jouer deux rôles, l\'un après l\'autre : tantôt vous tenez votre commerce, tantôt vous faites vos courses dans les autres commerces. Nous vous invitons à regagner votre chaise en attendant tout le monde. Ici, nous utilisons les {bons}.',
   joueur_retard: 'Vous arrivez en cours de partie : vous prenez la place du robot de la chaise {chaise} ({magasin}, cercle {g}). Son compte et son magasin sont maintenant les vôtres, tels qu\'il les a laissés. Allez vous asseoir à la chaise {chaise}.',
   acheteur_par_robot: 'Cet achat a été fait par le robot qui tenait votre chaise, avant votre arrivée.',
   vendeur_par_robot: 'Cette vente a été faite par le robot qui tenait votre chaise, avant votre arrivée.',
@@ -2550,14 +2682,13 @@ var CLES = {
   err_partie_inconnue: 'La partie {code} n\'existe pas. Vérifiez le code avec la régie.',
   err_partie_ancienne: 'La partie {code} a été créée avec une version précédente du jeu : elle ne peut pas continuer avec celle-ci. Il faut une nouvelle partie, que la régie crée.',
   err_prenom_vide: 'Écrivez votre prénom (de 1 à 20 caractères).',
-  err_nom_bon: 'Le nom du bon du cercle {g} doit faire de 1 à 20 caractères.',
+  err_nom_bon: 'Le nom des bons du cercle {g} doit faire de 1 à 20 caractères.',
   err_refuse: 'La base a refusé cette action. Rechargez la page ; si cela recommence, montrez ce message à la régie.',
   err_pas_regie: 'Ce téléphone n\'est pas celui qui a créé la partie {code} : seule la régie peut la gérer.',
   err_code_format: 'Le code fait 5 caractères (lettres et chiffres), par exemple K7MPA.',
   err_catalogue: 'Le catalogue a un problème : le jeu ne peut pas démarrer.',
   commun_retour: 'Retour à l\'accueil',
   commun_groupe: 'Cercle {g}',
-  commun_bon: 'bon :',
   joueur_acceleration: '⏩ La régie accélère le jeu : vos achats se font tout seuls jusqu\'au tour {cible}.',
   creation_lieu: 'Les cercles représentent',
   creation_lieu_pays: 'des pays',
@@ -2565,7 +2696,7 @@ var CLES = {
   creation_lieu_aide: 'Deux fois dans la partie, des personnes iront faire leurs courses dans un autre cercle, comme en vacances dans un autre pays ou une autre région.',
   joueur_membre_titre: 'Ici, on ne naît pas Gaulois : on le devient !',
   joueur_membre_agir: 'Devenir Gaulois, c\'est décider d\'agir.',
-  joueur_membre_pot: 'À chaque tour, des bons sont créés en votre nom et versés dans le pot commun.',
+  joueur_membre_pot: 'À chaque tour, des {bons} sont créés en votre nom et versés dans le pot commun.',
   joueur_membre_gratuit: 'C\'est gratuit : rien n\'est pris sur votre compte.',
   joueur_membre_projet_vote: 'Avec ce pot, nous finançons le projet que nous avons choisi ensemble : « {nom} », sans demander un euro d\'impôt de plus.',
   joueur_membre_projet_impose: 'Avec ce pot, nous finançons le projet de notre cercle : « {nom} », sans demander un euro d\'impôt de plus.',
@@ -2574,18 +2705,18 @@ var CLES = {
   joueur_membre_fait: '✔ Vous faites partie des Gaulois : à chaque tour, {part} {bon} sont versés en votre nom dans le pot commun de votre cercle ({cercle} partagés entre les {personnes} personnes du cercle). Rien n\'est pris sur votre compte.',
   joueur_membre_pourquoi: 'Pourquoi devenir Gaulois ?',
   joueur_membre_en_cours: 'Je vous inscris parmi les Gaulois…',
-  acheteur_vacances_pays: '✈️ Vous partez en vacances ! Ce tour-ci, vous faites vos courses dans le cercle {g}, comme dans un autre pays : allez à la chaise {chaise} : {magasin}. Vous payez avec vos {bon}, à 1 pour 1.',
-  acheteur_vacances_region: '✈️ Vous partez en vacances ! Ce tour-ci, vous faites vos courses dans le cercle {g}, comme dans une autre région : allez à la chaise {chaise} : {magasin}. Vous payez avec vos {bon}, à 1 pour 1.',
-  vendeur_visiteur: '✈️ Ce client vient du cercle {g}, en vacances : il paie avec ses {bon}, qui valent les vôtres, à 1 pour 1.',
+  acheteur_vacances_pays: '✈️ Vous partez en vacances ! Ce tour-ci, vous faites vos courses dans le cercle {g}, comme dans un autre pays : allez à la chaise {chaise} : {magasin}. Vous payez avec vos {bons}, à 1 pour 1.',
+  acheteur_vacances_region: '✈️ Vous partez en vacances ! Ce tour-ci, vous faites vos courses dans le cercle {g}, comme dans une autre région : allez à la chaise {chaise} : {magasin}. Vous payez avec vos {bons}, à 1 pour 1.',
+  vendeur_visiteur: '✈️ Ce client vient du cercle {g}, en vacances : il paie avec ses {bons}, qui valent les vôtres, à 1 pour 1.',
   salle_regie_membres: '{n} Gaulois sur {inscrits} personne(s) inscrite(s) dans ce cercle.',
   commun_membre: 'Gaulois',
   regie_membres: '{n} Gaulois : à chaque tour, {part} {bon} naissent dans le pot pour chacun ({cercle} ÷ {personnes} personnes).',
   regie_balance_titre: 'Balance entre cercles : ce qui passe d\'un cercle à l\'autre (courses en vacances, réassorts des grossistes)',
-  regie_balance_ligne: 'Cercle {g} ({bon}) : a envoyé {envEuros} et {envBons}, a reçu {recEuros} et {recBons}, solde {solEuros} et {solBons}.',
+  regie_balance_ligne: 'Cercle {g} ({bons}) : a envoyé {envEuros} et {envBons}, a reçu {recEuros} et {recBons}, solde {solEuros} et {solBons}.',
   regie_balance_bilan: '{n} écritures examinées. Une somme qui quitte un cercle n\'est pas perdue : elle est dans un autre.',
   regie_voyages_tours: 'Courses en vacances dans le cercle voisin : aux tours {liste}.',
   regie_voyage_ligne: '✈️ {qui} (chaise {chaise}, cercle {de}) fait ses courses dans le cercle {vers}, chez {magasin} (chaise {vendeur}).',
-  regie_voyage_impossible: '⚠ Ce tour-ci devait envoyer des personnes en vacances, mais chaque magasin possible avait déjà reçu un client dont les Yes dorment : personne ne part.',
+  regie_voyage_impossible: '⚠ Ce tour-ci devait envoyer des personnes en vacances, mais chaque magasin possible avait déjà reçu un client dont les bons dorment : personne ne part.',
   regie_qr_bouton: '📱 QR code',
   regie_qr_agrandir: 'Pour entrer dans la partie. Touchez pour agrandir.',
   regie_presentation: 'Mode présentation',
@@ -2611,14 +2742,17 @@ var CLES = {
 };
 
 // Traduit une clé déclarée. Une clé absente est une faute de programmation : on le montre.
+// {bons} : « bons Espoyr », tiré de `bon` quand `bons` n'est pas donné ; {Bons} : avec la majuscule.
 function t(cle, params) {
   var texte = CLES[cle];
-  var nom;
+  var nom, bons;
   if (typeof texte !== 'string') return '[texte manquant : ' + cle + ']';
   if (params) {
     for (nom in params) {
       if (Object.prototype.hasOwnProperty.call(params, nom)) texte = texte.split('{' + nom + '}').join(String(params[nom]));
     }
+    bons = params.bon ? nomDesBons(params.bon) : params.bons;
+    if (bons) texte = texte.split('{bons}').join(bons).split('{Bons}').join(bons.charAt(0).toUpperCase() + bons.slice(1));
   }
   return texte;
 }
@@ -2724,9 +2858,10 @@ function enteteVillage() {
     '<h2 class="accueil-titre">' + echapper(t('accueil_bienvenue')) + '</h2>';
 }
 
+// bons : le nom des bons s'il est connu (la personne vient par le lien d'une partie), sinon « bons ».
 // La première page, sans ses boutons : le village, le texte de Didier (25 déc.), les trois fonctions.
-function textePremierePage() {
-  function gras(cle) { return '<b>' + echapper(t(cle)) + '</b>'; }
+function textePremierePage(bons) {
+  function gras(cle) { return '<b>' + echapper(t(cle, { bons: bons })) + '</b>'; }
   return enteteVillage() + '<p>' + echapper(t('accueil_souhait')) + '</p><p>' + echapper(t('accueil_reponse')) + '</p>' +
     '<p>' + gras('accueil_agir') + '</p>' +
     '<p>' + echapper(t('accueil_creer')) + ' ' + gras('accueil_creer_bons') + ' ' + echapper(t('accueil_creer_suite')) + '</p>' +
@@ -2736,8 +2871,8 @@ function textePremierePage() {
 
 // Ce que voit la personne venue par le lien ou le QR : la même page, puis « Je joue » vers son
 // prénom. Pas de bouton de régie : elle vient jouer.
-function afficherPageVillage(code) {
-  montrer(textePremierePage() + '<p><button id="jeJoue" onclick="afficherEntree(\'' + code + '\')">' + echapper(t('accueil_joueur')) + '</button></p>');
+function afficherPageVillage(code, p) {
+  montrer(textePremierePage(bonsDeLaSalle(p)) + '<p><button id="jeJoue" onclick="afficherEntree(\'' + code + '\')">' + echapper(t('accueil_joueur')) + '</button></p>');
 }
 
 // Le texte entier du village, à lire pendant l'attente (salle du joueur).
@@ -2769,7 +2904,7 @@ function afficherAccueil() {
     montrer(html + '</ul>');
     return;
   }
-  html += textePremierePage();
+  html += textePremierePage('bons');       // la partie n'est pas encore choisie
   html += '<p><button id="jeJoue" onclick="afficherEntree(\'\')">' + echapper(t('accueil_joueur')) + '</button></p>';
   html += '<p><button id="jeSuisRegie" class="second" onclick="afficherCreation()">' + echapper(t('accueil_regie')) + '</button></p>';
   montrer(html);
@@ -2809,7 +2944,7 @@ function afficherCreation() {
   html += '<datalist id="nomsProposes">';
   for (i = 0; i < NOMS_PROPOSES.length; i++) html += '<option value="' + echapper(NOMS_PROPOSES[i]) + '">';
   html += '</datalist><div id="nomsGroupes"></div>';
-  html += '<p class="note">' + echapper(t('creation_aide_nom', { liste: NOM_GENERIQUE + ', ' + NOMS_PROPOSES.join(', ') })) + '</p>';
+  html += '<p class="note">' + echapper(t('creation_aide_nom', { liste: NOMS_PROPOSES.join(', ') })) + '</p>';
   html += '<h2>' + echapper(t('creation_projets')) + '</h2><p class="note">' + echapper(t('creation_projets_aide')) + '</p>';
   for (i = 1; i <= VOTE_PROJETS_REGIE_MAX; i++) html += '<input id="projet' + i + '" maxlength="40" placeholder="' + echapper(t('creation_projet_n', { n: i })) + '"><br>';
   html += '<p><b>' + echapper(t('creation_lieu')) + '</b></p>';
@@ -2909,7 +3044,7 @@ function essayerCreer(n, attendus, lieu, groupes, projets, vote, prenom, essai) 
 // La régie qui joue prend sa chaise, comme tout le monde (module places), dans la partie qu'elle
 // vient de créer. Si la base refuse, la partie existe quand même : l'écran le dit, avec l'issue.
 function asseoirRegie(code, nbGroupes, prenom) {
-  var place = choisirChaise({ chaises: null, nbGroupes: nbGroupes, joueursParGroupe: REGLAGES.joueursParGroupe }), maj = {};
+  var place = choisirChaise({ code: code, chaises: null, nbGroupes: nbGroupes, joueursParGroupe: REGLAGES.joueursParGroupe }), maj = {};
   maj['chaises/' + place.chaise] = monUid;
   maj['joueurs/' + monUid] = { chaise: place.chaise, prenom: prenom };
   base.ref('parties/' + code).update(maj).then(function () {
@@ -3012,7 +3147,7 @@ function joueurAttendu(p, chaise) {
   res = p.resultats && p.resultats[tour] && p.resultats[tour][c];
   plafond = plafondDe(p, tour, c);
   enCours = !!(dem && dem.prix === prix && !(res && res.envoi === dem.envoi));
-  aCorriger = enCours && ((plafond !== null && dem.yes > plafond) || monnaieARefaire(p, tour, c, dem));
+  aCorriger = enCours && ((plafond !== null && dem.yes > plafond) || bonsARetirer(p, tour, c, dem));
   if (r.role === 'acheteur') return typeof prix === 'number' && (!enCours || aCorriger);
   return typeof prix !== 'number' || (enCours && !aCorriger && !propositionAcceptee(p, tour, c, dem));
 }
@@ -3140,7 +3275,7 @@ function afficherSalleRegie(code, p) {
   if (dessinQr) html += '<p><button id="boutonQr" onclick="ouvrirQr()">' + echapper(t('salle_regie_qr_bouton')) + '</button></p>';
   html += '<p class="ok">' + echapper(t('salle_regie_compte', { n: inscrits, attendus: p.attendus, total: total })) + '</p>';
   for (g = 1; g <= p.nbGroupes; g++) {
-    html += '<div class="carte"><b>' + echapper(t('commun_groupe', { g: g })) + '</b> · ' + echapper(t('commun_bon')) + ' <b class="yes">' + echapper(nomBon(p.groupes && p.groupes[g])) + '</b><table>';
+    html += '<div class="carte"><b>' + echapper(t('commun_groupe', { g: g })) + '</b> · ' + '<b class="yes">' + echapper(nomDesBons(nomBon(p.groupes && p.groupes[g]))) + '</b><table>';
     for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) {
       uid = chaises[c];
       j = uid ? joueurs[uid] : null;
@@ -3307,7 +3442,7 @@ function ouvrirJoueur(code) {
       if (p.regie === monUid && chaiseDeCetAppareil(p) !== null) { window.location.replace(window.location.pathname + '?regie=' + code); return; }
       if (p.joueurs && p.joueurs[monUid]) { suivreSalleJoueur(code, monUid); return; }
       if (p.regie === monUid) { refus(t('err_regie_joue', { code: code })); return; }
-      afficherPageVillage(code);
+      afficherPageVillage(code, p);
     }).catch(function () { refus(t('err_refuse')); });
   });
 }
@@ -3330,7 +3465,7 @@ function prendrePlace(code, prenom, essai) {
     if (p.regie === monUid) { refus(t('err_regie_joue', { code: code })); return; }
     if (p.etat === 'scene') { refus(t('err_partie_scene', { code: code })); return; }
     if (p.etat !== 'attente' && p.etat !== 'en_cours') { refus(t('err_partie_finie', { code: code })); return; }
-    place = choisirChaise({ chaises: p.chaises || null, nbGroupes: p.nbGroupes, joueursParGroupe: REGLAGES.joueursParGroupe });
+    place = choisirChaise({ code: code, chaises: p.chaises || null, nbGroupes: p.nbGroupes, joueursParGroupe: REGLAGES.joueursParGroupe });
     if (!place) { refus(t('err_partie_complete', { code: code })); return; }
     maj['chaises/' + place.chaise] = monUid;
     maj['joueurs/' + monUid] = { chaise: place.chaise, prenom: prenom };
@@ -3563,7 +3698,7 @@ function nomProjetSalle(p, g) {
 function texteMembre(p, g) {
   return '<h2>' + echapper(t('joueur_membre_titre')) + '</h2>' +
     '<p>' + echapper(t('joueur_membre_agir')) + '</p>' +
-    '<p>' + echapper(t('joueur_membre_pot')) + ' <b>' + echapper(t('joueur_membre_gratuit')) + '</b></p>' +
+    '<p>' + echapper(t('joueur_membre_pot', { bon: nomBon(p.groupes && p.groupes[g]) })) + ' <b>' + echapper(t('joueur_membre_gratuit')) + '</b></p>' +
     '<p>' + echapper(t(p.vote.actif ? 'joueur_membre_projet_vote' : 'joueur_membre_projet_impose', { nom: nomProjetSalle(p, g) })) + '</p>' +
     '<p><b>' + echapper(t('joueur_membre_vite')) + '</b></p>';
 }
@@ -3645,6 +3780,12 @@ function alerteYes(p, c, tour) {
   var m = mouvementsYesPersonne(p, c);
   if (!m.lisible) return null;
   return yesQuiDorment({ mouvements: m.mouvements, depenses: m.depenses, tour: tour, toursSansDepense: REGLAGES.alerteToursSansDepense, seuil: REGLAGES.alerteSeuilYes * 100 });
+}
+
+// Les bons de cette chaise dorment-ils ? Un journal illisible ne se devine pas : non. Lecture seule.
+function bonsDorment(p, c, tour) {
+  var a = alerteYes(p, c, tour);
+  return !!(a && a.alerte);
 }
 
 /* ---------- RÉASSORT : ce qui est fait et ce qui est dû (lecture seule) ----------
@@ -3981,7 +4122,7 @@ function accelerer(code, p) {
     s = soldes(relireJournal(p));
     pay = paiementRobot({ comportement: REGLAGES.comportementAcceleration, prix: prix, tauxTva: magasinDeChaise(co.vendeur).tva,
       soldeEur: s['chaise:' + c + '|EUR'] || 0, soldeYes: s['chaise:' + c + '|YES'] || 0,
-      plafondClientYes: REGLAGES.plafondClientYes, plafondVendeur: plafondDe(p, tour, c), monnaieYesRefusee: refusDe(p, tour, c) === 'monnaie' });
+      plafondClientYes: REGLAGES.plafondClientYes, plafondVendeur: plafondDe(p, tour, c), bonsRefuses: refusDe(p, tour, c) === 'monnaie', bonsDorment: bonsDorment(p, c, tour) });
     if (traiterUnPaiement(code, p, tour, parseInt(c, 10), pay ? { prix: prix, yes: pay.yes, euros: pay.euros, rendu: pay.rendu, envoi: envoi } : { prix: prix, yes: 0, euros: 0, rendu: 'EUR', envoi: envoi })) return;
   }
   if (!toutes || accelerationTourPrevu === tour) return;
@@ -4028,16 +4169,16 @@ function plafondDe(p, tour, chaise) {
   return typeof v === 'number' ? v : null;
 }
 
-// Ce que le commerçant refuse pour cet achat : 'monnaie' (il rend la monnaie en euros, pas en
-// bons), 'vente' (pas de vente ce tour-ci, définitif), ou null. Lecture seule.
+// Ce que le commerçant refuse pour cet achat : 'monnaie' (depuis V3(41) : TOUS les bons, donnés
+// comme rendus ; le mot est resté pour ne pas changer les règles de la base), 'vente' (pas de vente ce tour-ci, définitif), ou null. Lecture seule.
 function refusDe(p, tour, chaise) {
   var v = p.refus && p.refus[tour] && p.refus[tour][chaise];
   return v === 'monnaie' || v === 'vente' ? v : null;
 }
 
-// La proposition d demande-t-elle une monnaie en bons que le commerçant a refusée ?
-function monnaieARefaire(p, tour, chaise, d) {
-  return !!(d && refusDe(p, tour, chaise) === 'monnaie' && d.rendu === 'YES' && d.euros > d.prix - d.yes);
+// La proposition d contient-elle des bons, donnés ou rendus, que le commerçant a refusés ?
+function bonsARetirer(p, tour, chaise, d) {
+  return !!(d && refusDe(p, tour, chaise) === 'monnaie' && (d.yes > 0 || (d.rendu === 'YES' && d.euros > d.prix)));
 }
 
 // Une proposition passe à la régie si le commerçant l'a acceptée. Un commerçant robot
@@ -4064,7 +4205,7 @@ function ecrireRegie(code, maj, cle) {
 
 // Le robot calcule sa proposition (paiementRobot) et l'écrit comme le ferait un humain ;
 // elle passe ensuite par l'accord du commerçant. Son numéro d'envoi dit le prix, le plafond et
-// « m » si la monnaie se rend en euros : si le vendeur change l'un d'eux, le robot propose de
+// « m » si le commerçant refuse les bons : si le vendeur change l'un d'eux, le robot propose de
 // nouveau. Une vente refusée ne se propose plus.
 function traiterAchatRobot(code, p, tour, chaise) {
   var course = p.courses[tour][chaise];
@@ -4081,7 +4222,7 @@ function traiterAchatRobot(code, p, tour, chaise) {
   s = soldes(relireJournal(p));
   pay = paiementRobot({ comportement: comportementRobot(chaise), prix: prix, tauxTva: magasinDeChaise(course.vendeur).tva,
     soldeEur: s['chaise:' + chaise + '|EUR'] || 0, soldeYes: s['chaise:' + chaise + '|YES'] || 0,
-    plafondClientYes: REGLAGES.plafondClientYes, plafondVendeur: plafond, monnaieYesRefusee: refusDe(p, tour, chaise) === 'monnaie' });
+    plafondClientYes: REGLAGES.plafondClientYes, plafondVendeur: plafond, bonsRefuses: refusDe(p, tour, chaise) === 'monnaie', bonsDorment: bonsDorment(p, chaise, tour) });
   if (!pay) {
     // Il ne peut pas payer ce prix : pas de proposition, le calcul refuse avec la raison exacte.
     return traiterUnPaiement(code, p, tour, chaise, { prix: prix, yes: 0, euros: 0, rendu: 'EUR', envoi: envoi });
@@ -4113,7 +4254,7 @@ function traiterUnPaiement(code, p, tour, chaise, d) {
       soldeAcheteurEur: s['chaise:' + chaise + '|EUR'] || 0, soldeAcheteurYes: s['chaise:' + chaise + '|YES'] || 0,
       soldeVendeurYes: s['magasin:' + course.vendeur + '|YES'] || 0, soldePot: s['pot:' + g + '|YES'] || 0, resteProjet: resteAuProjet(s, g),
       acheteur: 'chaise:' + chaise, vendeur: 'magasin:' + course.vendeur, pot: 'pot:' + g, projet: 'projet:' + g,
-      plafondVendeur: plafondDe(p, tour, chaise), monnaieYesRefusee: refusDe(p, tour, chaise) === 'monnaie', reglages: REGLAGES
+      plafondVendeur: plafondDe(p, tour, chaise), bonsRefuses: refusDe(p, tour, chaise) === 'monnaie', reglages: REGLAGES
     });
     if (!calc.ok) {
       verdict = { statut: 'refuse', envoi: d.envoi, code: calc.code, detail: typeof calc.detail === 'number' ? calc.detail : 0 };
@@ -4176,7 +4317,7 @@ function etatCourse(p, tour, c) {
   if (res && res.statut === 'refuse' && (!dem || res.envoi === dem.envoi) && !prenomDeChaise(p, c)) return co && prenomDeChaise(p, co.vendeur) ? 'regie_etat_robot_refuse' : 'regie_etat_robot_sans_argent';
   if (res && res.statut === 'refuse' && dem && res.envoi === dem.envoi) return 'regie_etat_refuse';
   if (dem && plafond !== null && dem.yes > plafond) return 'regie_etat_plafond';
-  if (monnaieARefaire(p, tour, c, dem)) return 'regie_etat_monnaie';
+  if (bonsARetirer(p, tour, c, dem)) return 'regie_etat_tout_en_euros';
   if (dem && propositionAcceptee(p, tour, c, dem)) return 'regie_etat_paiement';
   if (dem) return 'regie_etat_proposition';
   if (p.prix && p.prix[tour] && typeof p.prix[tour][c] === 'number') return 'regie_etat_prix';
@@ -4949,7 +5090,6 @@ function majPresentation(p) {
    répondu (ou quand la régie le décide), l'état devient « finie » et la régie montre le bilan,
    sans nommer personne. Base : scene/roles (régie, une fois), scene/demandes (le travailleur),
    scene/reponses (le commerçant ; la régie seulement pour un robot), scene/resultats (régie). */
-var IMAGE_TRAVAIL = 'data:image/jpeg;base64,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';
 var sceneMinuterie = null, bilanMinuterie = null;     // les deux bascules automatiques (régie)
 var sceneQuestion = false;                            // la régie a touché « Continuer » après l'annonce
 var dernierEcranScene = '';
@@ -5033,7 +5173,7 @@ function traiterScene(code, p) {
       soldeAcheteurEur: s['chaise:' + w + '|EUR'] || 0, soldeAcheteurYes: s['chaise:' + w + '|YES'] || 0,
       soldeVendeurYes: s['magasin:' + r.commercant + '|YES'] || 0, soldePot: s['pot:' + groupeDeChaise(w) + '|YES'] || 0, resteProjet: resteAuProjet(s, groupeDeChaise(w)),
       acheteur: 'chaise:' + w, vendeur: 'magasin:' + r.commercant, pot: 'pot:' + groupeDeChaise(w), projet: 'projet:' + groupeDeChaise(w),
-      plafondVendeur: null, monnaieYesRefusee: false, reglages: REGLAGES });
+      plafondVendeur: null, bonsRefuses: false, reglages: REGLAGES });
     ok = calc.ok;
     if (ok) {
       ecr = { id: cle, motif: 'achat_travail', lignes: calc.lignes };
@@ -5070,11 +5210,11 @@ function bonsCourts(centimes, bon) { return enYes(centimes, bon).replace(',00 ',
 
 // La phrase du compte des réponses. Une réponse par commerçant : on compte les commerçants ;
 // si l'un d'eux a reçu deux clients, on compte les demandes.
-function phraseBilan(b) {
+function phraseBilan(b, bons) {
   if (b.repondus === 0) return t(b.commercants > 1 ? 'scene_bilan_attendus' : 'scene_bilan_attendu');
-  if (b.acceptes === 0) return t(b.sansReponse > 0 ? 'scene_bilan_aucun_partiel' : 'scene_bilan_aucun');
-  if (b.commercants !== b.demandes) return t(b.acceptes > 1 ? 'scene_bilan_demandes' : 'scene_bilan_demande', { oui: b.acceptes, n: b.repondus });
-  return t(b.acceptes > 1 ? 'scene_bilan_commercants' : 'scene_bilan_commercant', { oui: b.acceptes, n: b.repondus });
+  if (b.acceptes === 0) return t(b.sansReponse > 0 ? 'scene_bilan_aucun_partiel' : 'scene_bilan_aucun', { bons: bons });
+  if (b.commercants !== b.demandes) return t(b.acceptes > 1 ? 'scene_bilan_demandes' : 'scene_bilan_demande', { oui: b.acceptes, n: b.repondus, bons: bons });
+  return t(b.acceptes > 1 ? 'scene_bilan_commercants' : 'scene_bilan_commercant', { oui: b.acceptes, n: b.repondus, bons: bons });
 }
 
 // Ce que le résultat veut dire pour le travailleur. Rien à dire tant qu'aucun achat n'est fait ni refusé.
@@ -5085,6 +5225,14 @@ function sensBilan(b) {
   else if (b.non === 0) { texte = t('scene_sens_tous'); fin = t('scene_sens_tous_fin'); }
   else { texte = t('scene_sens_certains'); fin = t('scene_sens_certains_fin'); }
   return '<p class="sf-texte">' + echapper(texte) + ' <b>' + echapper(fin) + '</b></p>';
+}
+
+// Les bons de la scène, pour le grand écran et le bilan, que toute la salle lit : le nom des
+// cercles qui jouent la scène s'ils ont tous le même, sinon « bons ».
+function bonsDeLaScene(p) {
+  var roles = (p.scene && p.scene.roles) || {}, l = [], w;
+  for (w in roles) if (Object.prototype.hasOwnProperty.call(roles, w) && roles[w]) l.push(groupeDeChaise(parseInt(w, 10)));
+  return bonsCommuns(p, l);
 }
 
 function nomDuProjet(p, g) { var pr = projetDuGroupe(p, g); return pr ? pr.nom : ''; }
@@ -5114,7 +5262,7 @@ function sceneAnnonce(p) { return p.etat === 'scene' && !sceneQuestion && !(p.sc
 // Le grand écran : l'annonce, puis la question, puis (partie finie) le bilan.
 function blocScene(p) {
   var roles = (p.scene && p.scene.roles) || {}, b = bilanDe(p), non = cerclesNonFinances(p), noms = [], vus = {}, w, g, montant = 0, bon = '', h = '', i, nom, cercles = 0;   // deux cercles peuvent avoir le même projet : on le nomme une fois
-  var image = '<img class="sf-image" src="' + IMAGE_TRAVAIL + '" alt="' + echapper(t('scene_image')) + '">';
+  var image = '<img class="sf-image" src="' + IMAGE_GAULOIS + '" alt="' + echapper(t('scene_image')) + '">';
   for (w in roles) {
     if (!Object.prototype.hasOwnProperty.call(roles, w) || !roles[w]) continue;
     g = groupeDeChaise(parseInt(w, 10));
@@ -5125,20 +5273,20 @@ function blocScene(p) {
       '<p class="sf-note">' + echapper(t('scene_non_suite')) + '</p></div>';
   }
   if (p.etat === 'finie') {
-    h = '<div class="sf sf-bilan">' + (b.repondus > 0 ? '<p class="sf-compte">' + b.acceptes + ' / ' + b.repondus + '</p>' : '') + '<div><h1>' + echapper(phraseBilan(b)) + '</h1>' + sensBilan(b);
+    h = '<div class="sf sf-bilan">' + (b.repondus > 0 ? '<p class="sf-compte">' + b.acceptes + ' / ' + b.repondus + '</p>' : '') + '<div><h1>' + echapper(phraseBilan(b, bonsDeLaScene(p))) + '</h1>' + sensBilan(b);
     if (b.sansReponse > 0 && b.repondus > 0) h += '<p class="sf-note">' + echapper(t('scene_bilan_sans_reponse', { n: b.sansReponse })) + '</p>';
     if (b.impossible > 0) h += '<p class="sf-note">' + echapper(t('scene_bilan_impossible', { n: b.impossible })) + '</p>';
-    return h + jaugesNonFinancees(p, non) + '</div></div><div class="sf-debat"><p>' + echapper(t('scene_debat')) + '</p><h2>' + echapper(t('scene_debat_question')) + '</h2><p class="sf-debat-suite">' + echapper(t('scene_debat_suite')) + '</p></div>';
+    return h + jaugesNonFinancees(p, non) + '</div></div><div class="sf-debat"><p>' + echapper(t('scene_debat')) + '</p><h2>' + echapper(t('scene_debat_question', { bons: bonsDeLaScene(p) })) + '</h2><p class="sf-debat-suite">' + echapper(t('scene_debat_suite')) + '</p></div>';
   }
   if (sceneAnnonce(p)) {
-    h = '<div class="sf">' + image + '<div class="sf-droite"><div class="sf-bulle"><h1>' + echapper(noms.length > 1 ? t('scene_annonce_titres', { noms: noms.join(', ') }) : t('scene_annonce_titre', { nom: noms.join('') })) + '</h1>' +
-      '<p>' + echapper(t('scene_annonce_constat')) + '</p><p><b>' + echapper(t('scene_annonce_place')) + '</b></p><p>' +
+    h = '<div class="sf">' + image + '<div class="sf-droite"><div class="sf-bulle"><h1>' + echapper(t('scene_annonce_fait')) + '</h1><p>' + echapper(noms.length > 1 ? t('scene_annonce_titres', { noms: noms.join(', ') }) : t('scene_annonce_titre', { nom: noms.join('') })) +
+      ' ' + echapper(t(noms.length > 1 ? 'scene_annonce_constats' : 'scene_annonce_constat')) + '</p><p><b>' + echapper(t('scene_annonce_place')) + '</b></p><p>' +
       (cercles > 1 ? echapper(t('scene_annonce_valeur')) : echapper(t('scene_annonce_recoit')) + ' <b class="yes">' + echapper(bonsCourts(montant, bon)) + '</b>.') +
-      '<br><b class="sf-rouge">' + echapper(t('scene_annonce_compte')) + '</b></p><svg class="sf-pointe" viewBox="0 0 90 60" aria-hidden="true"><path d="M52 0 Q48 34 4 54 Q66 48 86 0" fill="#ffffff" stroke="#16202a" stroke-width="6" stroke-linejoin="round"/></svg></div>' +
+      '<br><b class="sf-rouge">' + echapper(t('scene_annonce_compte', { bons: bonsDeLaScene(p) })) + '</b></p><svg class="sf-pointe" viewBox="0 0 66 50" aria-hidden="true"><path d="M66 3 Q38 22 5 18 Q34 38 66 40" fill="#ffffff" stroke="#16202a" stroke-width="6" stroke-linejoin="round"/></svg></div>' +
       '<p class="sf-note">' + echapper(t('scene_annonce_moitie')) + '</p>';
     return h + '</div></div>';
   }
-  h = '<div class="sf">' + image + '<div class="sf-droite"><h1>' + echapper(t('scene_question_titre')) + '<br>' + echapper(t('scene_question_tous')) + '</h1><p class="sf-texte">' + echapper(t('scene_question_allez')) + '</p>' +
+  h = '<div class="sf">' + image + '<div class="sf-droite"><h1>' + echapper(t('scene_question_titre', { bons: bonsDeLaScene(p) })) + '<br>' + echapper(t('scene_question_tous')) + '</h1><p class="sf-texte">' + echapper(t('scene_question_allez')) + '</p>' +
     '<p class="sf-texte"><b id="sceneReponses">' + echapper(t('scene_question_reponses', { n: b.demandes - b.sansReponse, total: b.demandes })) + '</b></p><div class="sf-cases">';
   for (i = 0; i < b.demandes; i++) h += '<span class="' + (i < b.demandes - b.sansReponse ? 'plein' : '') + '"></span>';
   return h + '</div><p class="sf-note">' + echapper(t('scene_question_suite')) + '</p></div></div>';
@@ -5200,18 +5348,18 @@ function sceneTravailleur(code, p, w, s, bon) {
   var retour = fin ? '' : '<p>' + echapper(t(sansGrandEcran(p) ? 'scene_travailleur_retour_telephones' : 'scene_travailleur_retour', { chaise: w })) + '</p>';
   h = '<p class="role client">' + echapper(t('scene_travailleur_titre')) + '</p>';
   if (resu === 'fait') {
-    return { html: h + '<h2 class="ok">' + echapper(t('scene_travailleur_oui', { prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_oui_sens', { article: art })) + '</p><table>' +
+    return { html: h + '<h2 class="ok">' + echapper(t('scene_travailleur_oui', { bon: bon, prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_oui_sens', { article: art })) + '</p><table>' +
       ligneScene(t('scene_paye_bons'), enYes(r.prix - tva, bon), true) + ligneScene(t('scene_paye_tva'), enEuros(tva)) + '</table>' + compte + '</div>' + retour, attente: null };
   }
   if (rep === 'non') {
-    return { html: h + '<h2>' + echapper(t('scene_travailleur_non', { prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_non_sens')) + '</p>' + compte + '</div><p><b>' + echapper(t('scene_travailleur_non_question')) + '</b></p>' + retour, attente: null };
+    return { html: h + '<h2>' + echapper(t('scene_travailleur_non', { bon: bon, prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_non_sens')) + '</p>' + compte + '</div><p><b>' + echapper(t('scene_travailleur_non_question')) + '</b></p>' + retour, attente: null };
   }
   if (resu === 'impossible') {
-    return { html: h + '<h2>' + echapper(t('scene_travailleur_impossible', { prenom: nom, tva: enEuros(tva) })) + '</h2>' + compte + '</div>' + retour, attente: null };
+    return { html: h + '<h2>' + echapper(t('scene_travailleur_impossible', { bon: bon, prenom: nom, tva: enEuros(tva) })) + '</h2>' + compte + '</div>' + retour, attente: null };
   }
-  if (fin) return { html: h + '<p>' + echapper(t('scene_travailleur_fin')) + '</p>' + compte + '</div>', attente: null };
+  if (fin) return { html: h + '<p>' + echapper(t('scene_travailleur_fin', { bon: bon })) + '</p>' + compte + '</div>', attente: null };
   h += '<p>' + echapper(t('scene_travailleur_fait', { nom: nomDuProjet(p, groupeDeChaise(w)) })) + '</p><p class="scene-montant yes">+ ' + echapper(enYes(r.montant, bon)) + '</p>' + compte +
-    '<br><span class="note">' + echapper(t('scene_travailleur_arrives', { avant: enYes((s['chaise:' + w + '|YES'] || 0) - r.montant, bon) })) + '</span></div>';
+    '<br><span class="note">' + echapper(t('scene_travailleur_arrives', { bon: bon, avant: enYes((s['chaise:' + w + '|YES'] || 0) - r.montant, bon) })) + '</span></div>';
   if (sc.demandes && sc.demandes[w]) {
     return { html: h + '<p class="horloge">' + echapper(t(rep === 'oui' ? 'scene_travailleur_enregistre' : 'scene_travailleur_attend', { prenom: nom })) + '</p><p class="refus" id="lent"></p>',
       attente: rep === 'oui' || !qui ? { delai: DELAI_CONNEXION_MS, cle: 'scene_regie_lente' } : { delai: DELAI_VENDEUR_MS, cle: 'acheteur_vendeur_lent' } };
@@ -5232,17 +5380,17 @@ function sceneCommercant(code, p, moi, clients, s, bon) {
     rep = sc.reponses && sc.reponses[w]; resu = sc.resultats && sc.resultats[w];
     h += '<div class="scene-client" id="sceneClient' + w + '">';
     if (resu === 'fait') {
-      h += '<h2 class="ok">' + echapper(t('scene_commercant_oui', { de_prenom: deBon(qui) })) + '</h2><p>' + echapper(t('scene_commercant_oui_sens')) + '</p><table>' +
+      h += '<h2 class="ok">' + echapper(t('scene_commercant_oui', { bon: bon, de_prenom: dePrenom(qui) })) + '</h2><p>' + echapper(t('scene_commercant_oui_sens')) + '</p><table>' +
         ligneScene(t('scene_recu_bons'), '+ ' + enYes(r.prix - tva, bon), true) + ligneScene(t('scene_recu_tva'), '+ ' + enEuros(tva)) + '</table>';
     } else if (rep === 'non') {
-      h += '<h2>' + echapper(t('scene_commercant_non', { de_prenom: deBon(qui) })) + '</h2><p>' + echapper(t('scene_commercant_non_sens')) + '</p><p><b>' + echapper(t('scene_commercant_non_question')) + '</b></p>';
+      h += '<h2>' + echapper(t('scene_commercant_non', { bon: bon, de_prenom: dePrenom(qui) })) + '</h2><p>' + echapper(t('scene_commercant_non_sens')) + '</p><p><b>' + echapper(t('scene_commercant_non_question')) + '</b></p>';
     } else if (resu === 'impossible') {
-      h += '<h2>' + echapper(t('scene_commercant_impossible', { de_prenom: deBon(qui), tva: enEuros(tva) })) + '</h2>';
+      h += '<h2>' + echapper(t('scene_commercant_impossible', { bon: bon, de_prenom: dePrenom(qui), tva: enEuros(tva) })) + '</h2>';
     } else if (fin) {
       h += '<p>' + echapper(t('scene_commercant_fin', { prenom: qui })) + '</p>';
     } else {
       reste++;
-      h += '<p>' + echapper(t('scene_commercant_travail', { prenom: qui, nom: nomDuProjet(p, groupeDeChaise(w)) })) + '</p>';
+      h += '<p>' + echapper(t('scene_commercant_travail', { bon: bon, prenom: qui, nom: nomDuProjet(p, groupeDeChaise(w)) })) + '</p>';
       if (rep === 'oui') { h += '<p class="horloge">' + echapper(t('scene_commercant_enregistre')) + '</p>'; attend = true; }
       else if (sc.demandes && sc.demandes[w]) {
         h += '<div class="carte"><b>' + echapper(t('scene_commercant_veut', { prenom: qui, article: m.articles[r.article].nom, prix: enEuros(r.prix) })) + '</b><table>' +
@@ -5271,7 +5419,7 @@ function afficherSceneJoueur(code, p, moi) {
     echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + moi.chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + moi.chaise + '|YES'] || 0, bon)) + '</span></div>', attente: null };
   html = '<p class="note">' + echapper(t('scene_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '</p>' + e.html;
   if (p.etat === 'finie') {
-    if (b.demandes > 0) html += '<div class="carte"><b>' + echapper(phraseBilan(b)) + '</b><br>' + echapper(t('scene_debat_question')) + ' ' + echapper(t('scene_debat_suite')) + '</div>';
+    if (b.demandes > 0) html += '<div class="carte"><b>' + echapper(phraseBilan(b, bonsDeLaScene(p))) + '</b><br>' + echapper(t('scene_debat_question', { bons: bonsDeLaScene(p) })) + ' ' + echapper(t('scene_debat_suite')) + '</div>';
     html += '<p class="ok">' + echapper(t('joueur_finie')) + '</p>' + blocEnveloppes(code, p, false, moi.chaise);
   }
   if (html === dernierEcranJoueur) return;             // le mouvement d'un autre ne coupe pas les minuteries
@@ -5408,8 +5556,8 @@ function afficherTourJoueur(code, p, moi) {
   var venteRefusee = !fait && refuse === 'vente';
   var enCours = !!(r.role !== 'rien' && !fait && !venteRefusee && dem && dem.prix === prix && !(res && res.envoi === dem.envoi));
   var auDela = !!(enCours && plafond !== null && dem.yes > plafond);
-  var monnaieRefusee = !!(enCours && !auDela && monnaieARefaire(p, tour, chaiseAchat, dem));
-  var aCorriger = auDela || monnaieRefusee;      // la proposition revient au client
+  var bonsRefuses = !!(enCours && !auDela && bonsARetirer(p, tour, chaiseAchat, dem));
+  var aCorriger = auDela || bonsRefuses;      // la proposition revient au client
   var acceptee = !!(enCours && !aCorriger && propositionAcceptee(p, tour, chaiseAchat, dem));
   var transfertOuvert = p.etat === 'en_cours' && !(enCours && !aCorriger);
   var signature = [p.etat, tour, r.role, prix, plafond, refuse, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
@@ -5417,10 +5565,11 @@ function afficherTourJoueur(code, p, moi) {
     tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour, estMembre(p, moi.chaise), accelere(p) ? p.acceleration : ''].join('|');
   var html = '', m, art, autre, attente = null, dort, gv;
   if (signature === dernierEcranJoueur) {
-    // Le formulaire reste tel quel ; seule la part du projet suit les achats des autres.
-    if (apercu && document.getElementById('choixMonnaie') && apercu.jauge !== (s['projet:' + g + '|YES'] || 0)) {
+    // Le formulaire reste tel quel ; seules la prime et la part du projet suivent les achats des autres.
+    if (apercu && document.getElementById('choixMonnaie') && (apercu.jauge !== (s['projet:' + g + '|YES'] || 0) || apercu.soldePot !== (s['pot:' + g + '|YES'] || 0))) {
       apercu.jauge = s['projet:' + g + '|YES'] || 0;
       apercu.resteProjet = resteAuProjet(s, g);
+      apercu.soldePot = s['pot:' + g + '|YES'] || 0;
       majMonnaie();
     }
     return;
@@ -5455,7 +5604,7 @@ function afficherTourJoueur(code, p, moi) {
       gv = fait ? null : cercleDeVacances(moi.chaise, r.course);
       if (gv !== null) html += '<p class="ok">' + echapper(t(p.lieu === 'region' ? 'acheteur_vacances_region' : 'acheteur_vacances_pays', { g: gv, chaise: r.course.vendeur, magasin: m.nom, bon: bon })) + '</p>';
       dort = fait ? null : alerteYes(p, moi.chaise, tour);
-      if (dort && dort.alerte) html += '<p class="ok">' + echapper(t('acheteur_yes_dorment', { yes: enYes(dort.solde, bon), tours: dort.tours, magasin: m.nom, chaise: r.course.vendeur })) + '</p>';
+      if (dort && dort.alerte) html += '<p class="ok">' + echapper(t('acheteur_yes_dorment', { bon: bon, yes: enYes(dort.solde, bon), tours: dort.tours, magasin: m.nom, chaise: r.course.vendeur })) + '</p>';
       if (fait && res && res.ticket) {
         // Une personne arrivée en cours de partie lit que cet achat est celui du robot qu'elle remplace.
         if (/^robot/.test(res.envoi || '')) html += '<p class="note">' + echapper(t('acheteur_par_robot')) + '</p>';
@@ -5484,7 +5633,8 @@ function afficherTourJoueur(code, p, moi) {
         if (!(p.accords && p.accords[tour] && p.accords[tour][chaiseAchat] === res.envoi)) html += '<p class="note">' + echapper(t('vendeur_par_robot')) + '</p>';
         html += ticketVendeur(res.ticket, autre, art, r.course, bon, tour);
       } else {
-        html += '<p class="role commercant">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t('vendeur_client', { qui: prenomDeChaise(p, r.chaiseAutre) || t('vendeur_robot'), chaise: r.chaiseAutre })) + '</h2>';
+        html += '<p class="role commercant">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t(enCours && !aCorriger && !venteRefusee ? 'vendeur_client_prix' : 'vendeur_client', {
+          qui: prenomDeChaise(p, r.chaiseAutre) || t('vendeur_robot'), qte: r.course.qte, article: art.nom, prix: enCours ? enEuros(dem.prix) : '' })) + '</h2>';
         gv = cercleDeVacances(r.chaiseAutre, r.course) === null ? null : groupeDeChaise(r.chaiseAutre);
         if (gv !== null) html += '<p class="ok">' + echapper(t('vendeur_visiteur', { g: gv, bon: nomBon(p.groupes && p.groupes[gv]) })) + '</p>';
         if (!venteRefusee && res && res.statut === 'refuse' && !prenomDeChaise(p, r.chaiseAutre) && (!dem || res.envoi === dem.envoi)) html += '<p class="refus">' + echapper(t('vendeur_robot_ne_peut_pas')) + '</p>';
@@ -5494,8 +5644,8 @@ function afficherTourJoueur(code, p, moi) {
           html += '<p class="horloge">' + echapper(t('vendeur_accepte')) + '</p>';
         } else if (auDela) {
           html += '<p class="ok">' + echapper(t('vendeur_attend_correction', { max: enYes(plafond, bon), prenom: autre })) + '</p>' + boutonRefuserVente(code, tour, r.chaiseAutre);
-        } else if (monnaieRefusee) {
-          html += '<p class="ok">' + echapper(t('vendeur_attend_monnaie', { bon: bon, prenom: autre })) + '</p>' + boutonRefuserVente(code, tour, r.chaiseAutre);
+        } else if (bonsRefuses) {
+          html += '<p class="ok">' + echapper(t('vendeur_attend_euros', { bon: bon, prenom: autre })) + '</p>' + boutonRefuserVente(code, tour, r.chaiseAutre);
         } else if (enCours) {
           // 3. Le client paie : un seul bouton ; le reste est replié.
           html += blocProposition(code, tour, r.chaiseAutre, dem, r.course, art, bon, s['magasin:' + moi.chaise + '|YES'] || 0);
@@ -5505,7 +5655,7 @@ function afficherTourJoueur(code, p, moi) {
           html += '<details class="carte"' + (res && res.statut === 'refuse' ? ' open' : '') + '><summary>' + echapper(t('vendeur_changer')) + '</summary>' + champPrixVendeur(code, tour, r.chaiseAutre, r.course, prix, 'vendeur_changer') + '</details>' + boutonRefuserVente(code, tour, r.chaiseAutre);
         } else {
           // 1. Le client arrive : la case est déjà remplie avec le prix du catalogue.
-          html += '<p>' + echapper(t('vendeur_veut', { qte: r.course.qte, article: art.nom })) + '</p>';
+          html += '<p>' + echapper(t('vendeur_quel_prix')) + '</p>';
           html += champPrixVendeur(code, tour, r.chaiseAutre, r.course, prixCatalogue(r.course), 'vendeur_annoncer');
         }
       }
@@ -5536,26 +5686,25 @@ function champPrixVendeur(code, tour, chaiseAcheteur, course, valeur, cleBouton)
     '<button onclick="encaisser(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ')">' + echapper(t(cleBouton)) + '</button><p class="refus" id="erreur"></p>';
 }
 
-// Ce que le commerçant voit d'une proposition : le prix, ce que le client donne, la monnaie
+// Ce que le commerçant voit d'une proposition, sous la phrase qui dit le prix : ce que le client donne, la monnaie
 // à rendre et d'où elle sort, et UN bouton. Changer le prix ou limiter les bons est replié.
 // La monnaie en bons se calcule comme dans calculerAchat : au plus plafondRenduYes, et au plus
-// ce que la caisse du magasin aura (ses bons plus ceux que le client donne).
+// ce que la caisse du magasin a.
 // yesMagasin : les bons du magasin du commerçant.
 function blocProposition(code, tour, chaiseAcheteur, dem, course, art, bon, yesMagasin) {
   var monnaie = dem.euros - (dem.prix - dem.yes), texteMonnaie, rendable, h;
-  rendable = Math.min(monnaie, Math.round(REGLAGES.plafondRenduYes * 100), yesMagasin + dem.yes);
+  rendable = Math.min(monnaie, Math.round(REGLAGES.plafondRenduYes * 100), yesMagasin);
   if (monnaie <= 0) texteMonnaie = t('vendeur_monnaie_aucune');
   else if (dem.rendu !== 'YES') texteMonnaie = t('vendeur_monnaie_euros', { euros: enEuros(monnaie) });
   else if (rendable < monnaie) texteMonnaie = t('vendeur_monnaie_yes_court', { yes: enYes(rendable, bon), euros: enEuros(monnaie - rendable) });
   else texteMonnaie = t('vendeur_monnaie_yes', { yes: enYes(monnaie, bon) });
-  h = '<div class="carte" id="propositionVendeur"><p><b>' + echapper(t('vendeur_achete_au_prix', { qte: course.qte, article: art.nom, prix: enEuros(dem.prix) })) + '</b></p>' +
-    '<p>' + echapper(dem.yes > 0 ? t('vendeur_donne_tout', { euros: enEuros(dem.euros), yes: enYes(dem.yes, bon) }) : t('vendeur_donne_euros', { euros: enEuros(dem.euros), bon: bon })) + '</p>' +
+  h = '<div class="carte" id="propositionVendeur"><p>' + echapper(dem.yes > 0 ? t('vendeur_donne_tout', { euros: enEuros(dem.euros), yes: enYes(dem.yes, bon) }) : t('vendeur_donne_euros', { euros: enEuros(dem.euros), bon: bon })) + '</p>' +
     '<p>' + echapper(texteMonnaie) + '</p>';
   h += '<button id="boutonAccepter" onclick="accepter(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ',\'' + echapper(dem.envoi) + '\')">' + echapper(t('vendeur_accepter')) + '</button><p class="refus" id="erreurPlafond"></p>';
   h += '<details id="pasDAccord"><summary>' + echapper(t('vendeur_pas_d_accord')) + '</summary>';
   // Chaque réponse change quelque chose : ce qui ne s'applique pas à cette proposition n'est pas offert.
-  if (dem.rendu === 'YES' && rendable > 0) {
-    h += '<p><button class="second" id="monnaieEnEuros" onclick="refuser(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ',\'monnaie\')">' + echapper(t('vendeur_monnaie_en_euros', { bon: bon })) + '</button></p>';
+  if (dem.yes > 0 || (dem.rendu === 'YES' && rendable > 0)) {
+    h += '<p><button class="second" id="toutEnEuros" onclick="refuser(\'' + code + '\',' + tour + ',' + chaiseAcheteur + ',\'monnaie\')">' + echapper(t('vendeur_tout_en_euros', { deBon: dePrenom(bon) })) + '</button></p>';
   }
   if (dem.yes > 0) {
     h += '<p><label>' + echapper(t('vendeur_plafond')) + ' <input id="plafondVendeur" inputmode="decimal" size="6" value="' + echapper((dem.yes / 100).toFixed(2).replace('.', ',')) + '"> ' + echapper(bon) + '</label><br>' +
@@ -5599,6 +5748,7 @@ function fixerPlafond(code, tour, chaiseAcheteur, yesDonnes) {
   var c = lireMontant(document.getElementById('plafondVendeur').value);
   if (c === null) { document.getElementById('erreurPlafond').innerHTML = echapper(t('err_montant')); return; }
   if (c >= yesDonnes) { document.getElementById('erreurPlafond').innerHTML = echapper(t('vendeur_limite_inutile', { yes: enYes(yesDonnes, bonAffiche) })); return; }
+  if (c === 0) { refuser(code, tour, chaiseAcheteur, 'monnaie'); return; }     // « pas plus de 0 » : aucun bon
   base.ref('parties/' + code + '/plafonds/' + tour + '/' + chaiseAcheteur).set(c).catch(function () {
     document.getElementById('erreurPlafond').innerHTML = echapper(t('err_refuse'));
   });
@@ -5620,7 +5770,8 @@ function transferer(code, chaise) {
 var REFUS_ACHAT = {
   achat_trop_de_yes: 'refus_trop_de_yes',
   achat_au_dela_du_plafond: 'refus_plafond',
-  achat_monnaie_en_euros: 'refus_monnaie_en_euros',
+  achat_tout_en_euros: 'refus_tout_en_euros',
+  achat_bons_de_trop: 'refus_bons_de_trop',
   achat_pas_assez_de_yes: 'refus_pas_assez_de_yes',
   achat_euros_trop_peu: 'refus_euros_trop_peu',
   achat_pas_assez_euros: 'refus_pas_assez_euros',
@@ -5633,12 +5784,12 @@ var REFUS_ACHAT = {
 var apercu = null;
 
 // Le formulaire de proposition : euros d'abord, puis les Yes, chaque case avec son symbole.
-// « d'Espoyr », « de Yes », « de Galine » : l'élision devant une voyelle ou un h (pas devant y).
-function deBon(bon) {
-  return (/^[aeiouhàâéèêëîïôûü]/i.test(bon) ? 'd\'' : 'de ') + bon;
+// « d'Ana », « de Bob », « de Yan » : l'élision devant une voyelle ou un h (pas devant y).
+function dePrenom(prenom) {
+  return (/^[aeiouhàâéèêëîïôûü]/i.test(prenom) ? 'd\'' : 'de ') + prenom;
 }
 
-function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, res, dem, projet, g, plafond, monnaieEnEuros) {
+function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, res, dem, projet, g, plafond, toutEnEuros) {
   var mesYes = sld['chaise:' + chaise + '|YES'] || 0;
   var tva = Math.round(prix * m.tva / (1 + m.tva));
   var maxYes = Math.min(Math.floor((prix - tva) * REGLAGES.plafondClientYes), mesYes);
@@ -5650,27 +5801,27 @@ function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, 
     html += '<p class="refus">' + echapper(t(REFUS_ACHAT[res.code] || 'refus_autre', { max: enYes(res.detail || 0, bon), montant: enEuros(res.detail || 0), bon: bon })) + '</p>';
   }
   if (plafond !== null) html += '<p class="refus">' + echapper(t('payer_plafond', { magasin: m.nom, max: enYes(plafond, bon) })) + '</p>';
-  if (monnaieEnEuros) html += '<p class="refus">' + echapper(t('payer_monnaie_en_euros', { magasin: m.nom, bon: bon })) + '</p>';
+  if (toutEnEuros) html += '<p class="refus">' + echapper(t('payer_tout_en_euros', { magasin: m.nom, bon: bon })) + '</p>';
   html += '<label>' + echapper(t('payer_euros')) + '<br><input id="eurosDonnes" inputmode="decimal" oninput="majMonnaie()"> €</label><br>';
-  if (mesYes > 0) {
-    html += '<label>' + echapper(t('payer_yes', { de_bon: deBon(bon), max: enYes(maxYes, bon) })) + '<br><input id="yesDonnes" inputmode="decimal" value="0" oninput="majMonnaie()"> ' + echapper(bon) + '</label>';
+  if (mesYes > 0 && !toutEnEuros) {
+    html += '<label>' + echapper(t('payer_yes', { bon: bon, max: enYes(maxYes, bon) })) + '<br><input id="yesDonnes" inputmode="decimal" value="0" oninput="majMonnaie()"> ' + echapper(bon) + '</label>';
   } else {
-    // Aucun bon sur le compte : pas de case « jusqu'à 0,00 », mais comment en obtenir.
-    html += '<input type="hidden" id="yesDonnes" value="0">' + (monnaieEnEuros ? '' : '<p class="ok" id="sansBons">' + echapper(t('payer_sans_bons', { bon: bon, de_bon: deBon(bon) })) + '</p>');
+    // Aucun bon sur le compte, ou un commerçant qui n'en veut pas : pas de case « jusqu'à 0,00 », mais comment en obtenir.
+    html += '<input type="hidden" id="yesDonnes" value="0">' + (toutEnEuros ? '' : '<p class="ok" id="sansBons">' + echapper(t('payer_sans_bons', { bon: bon })) + '</p>');
   }
-  html += '<p class="note">' + echapper(t('payer_euros_aide')) + '</p>';
+  html += '<p class="note">' + echapper(t(mesYes > 0 && !toutEnEuros ? 'payer_euros_aide_bons' : 'payer_euros_aide')) + '</p>';
   html += '<h2>' + echapper(t('payer_monnaie')) + '</h2><div id="choixMonnaie"></div>';
   html += '<p class="refus" id="erreur"></p><button id="boutonPayer" onclick="proposer(\'' + code + '\',' + tour + ',' + chaise + ',' + prix + ')">' + echapper(t('payer_envoyer')) + '</button>';
   // L'aperçu se recalcule à chaque chiffre tapé : on voit ce que chaque choix rapporte AVANT d'envoyer.
   apercu = { prix: prix, bon: bon, nomProjet: projet ? projet.nom : '', jauge: sld['projet:' + g + '|YES'] || 0, resteProjet: resteAuProjet(sld, g),
-    vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes, mesYes: mesYes, magasin: m.nom, chaiseMagasin: course.vendeur, monnaieEnEuros: monnaieEnEuros };
+    soldePot: sld['pot:' + g + '|YES'] || 0, vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes, mesYes: mesYes, magasin: m.nom, chaiseMagasin: course.vendeur, toutEnEuros: toutEnEuros };
   return html;
 }
 
 // Montre, pour la monnaie, ce que rapporte chaque choix : en euros, rien de plus ;
 // en Yes, la prime pour l'acheteuse et la part du projet de son groupe. Même calcul que la régie.
 function majMonnaie() {
-  var y, e, monnaie, renduYes, prime, projet, html, radios, i, choisi = 'EUR', capacite, plafondY, reste;
+  var y, e, monnaie, renduYes, part, html, radios, i, choisi = 'EUR', capacite, plafondY, reste;
   if (!apercu) return;
   radios = document.getElementsByName('rendu');
   for (i = 0; i < radios.length; i++) if (radios[i].checked) choisi = radios[i].value;
@@ -5680,7 +5831,7 @@ function majMonnaie() {
   if (y !== null && y > apercu.maxYes) {
     // Si c'est le solde qui manque, on le dit tel quel (essai de Didier, 19 déc.) ; sinon, la limite du prix (TVA en euros).
     document.getElementById('choixMonnaie').innerHTML = '<p class="refus">' + echapper(y > apercu.mesYes ?
-      t('payer_solde_insuffisant', { bon: apercu.bon, solde: enYes(apercu.mesYes, apercu.bon).replace(' ' + apercu.bon, ''), de_bon: deBon(apercu.bon) }) :
+      t('payer_solde_insuffisant', { bon: apercu.bon, solde: enYes(apercu.mesYes, apercu.bon).replace(' ' + apercu.bon, '') }) :
       t('payer_trop_de_yes', { max: enYes(apercu.maxYes, apercu.bon), bon: apercu.bon })) + '</p>';
     document.getElementById('boutonPayer').disabled = true;
     return;
@@ -5698,26 +5849,32 @@ function majMonnaie() {
     document.getElementById('boutonPayer').disabled = true;
     return;
   }
-  if (monnaie === 0) {
-    document.getElementById('choixMonnaie').innerHTML = '<p class="note">' + echapper(apercu.monnaieEnEuros ? t('payer_compte_juste') : t('payer_pas_de_monnaie', { bon: apercu.bon })) + '</p>';
+  if (monnaie > 0 && y > 0) {
+    // Des bons en trop reviendraient en monnaie : on dit combien il en faut, et le bouton attend.
+    document.getElementById('choixMonnaie').innerHTML = '<p class="refus">' + echapper(e >= apercu.prix ?
+      t('payer_bons_inutiles', { euros: enEuros(e) }) :
+      t('payer_bons_de_trop', { euros: enEuros(e), max: enYes(apercu.prix - e, apercu.bon) })) + '</p>';
+    document.getElementById('boutonPayer').disabled = true;
     return;
   }
-  // Le magasin rend en Yes ce qu'il a, plus les Yes qu'on vient de lui donner ; 10 au plus.
-  capacite = apercu.vendeurYes + (y || 0);
+  if (monnaie === 0) {
+    document.getElementById('choixMonnaie').innerHTML = '<p class="note">' + echapper(apercu.toutEnEuros || y > 0 ? t('payer_compte_juste') : t('payer_pas_de_monnaie', { bon: apercu.bon })) + '</p>';
+    return;
+  }
+  // Le magasin rend en Yes ce qu'il a ; 10 au plus.
+  capacite = apercu.vendeurYes;
   plafondY = Math.round(REGLAGES.plafondRenduYes * 100);
   renduYes = Math.min(monnaie, plafondY, capacite);
-  prime = Math.floor(renduYes * REGLAGES.primeRendu + 1e-7);
-  projet = Math.min(Math.round(prime * REGLAGES.coefProjet), apercu.resteProjet);
-  html = '<label class="choix"><input type="radio" name="rendu" value="EUR"' + (choisi === 'EUR' || renduYes === 0 || apercu.monnaieEnEuros ? ' checked' : '') + ' onchange="majMonnaie()"> <b>' +
+  part = partagerPot({ renduYes: renduYes, soldePot: apercu.soldePot, resteProjet: apercu.resteProjet, reglages: REGLAGES });
+  html = '<label class="choix"><input type="radio" name="rendu" value="EUR"' + (choisi === 'EUR' || renduYes === 0 || apercu.toutEnEuros ? ' checked' : '') + ' onchange="majMonnaie()"> <b>' +
     echapper(t('payer_en_euros', { montant: enEuros(monnaie) })) + '</b><br><span class="note">' + echapper(t('payer_en_euros_rien')) + '</span></label>';
-  if (apercu.monnaieEnEuros) {      // le commerçant l'a dit au-dessus : il n'y a pas d'autre choix
+  if (apercu.toutEnEuros) {      // le commerçant l'a dit au-dessus : il n'y a pas d'autre choix
     document.getElementById('choixMonnaie').innerHTML = html;
     return;
   }
   if (renduYes === 0) {
     // Le magasin n'a plus de Yes : pas de choix « 0,00 Yes », on dit pourquoi et ce qu'on peut faire.
-    html += '<p class="note">' + echapper(t('payer_magasin_sans_yes', { magasin: apercu.magasin, chaise: apercu.chaiseMagasin, bon: apercu.bon })) +
-      (apercu.maxYes > 0 ? ' ' + echapper(t('payer_magasin_sans_yes_payer', { bon: apercu.bon })) : '') + '</p>';
+    html += '<p class="note">' + echapper(t('payer_magasin_sans_yes', { magasin: apercu.magasin, chaise: apercu.chaiseMagasin, bon: apercu.bon })) + '</p>';
     document.getElementById('choixMonnaie').innerHTML = html;
     return;
   }
@@ -5729,10 +5886,20 @@ function majMonnaie() {
   }
   html += '<label class="choix"><input type="radio" name="rendu" value="YES"' + (choisi === 'YES' ? ' checked' : '') + ' onchange="majMonnaie()"> <b>' +
     echapper(t('payer_en_yes', { yes: enYes(renduYes, apercu.bon) })) + '</b>' + reste + '<br>' +
-    '<span class="ok">' + echapper(t('payer_en_yes_prime', { prime: enYes(prime, apercu.bon) })) + '</span><br>' +
-    '<span class="ok">' + echapper(apercu.resteProjet === 0 ? t('payer_en_yes_projet_complet', { nom: apercu.nomProjet, objectif: REGLAGES.objectifProjet + ' ' + apercu.bon }) : t('payer_en_yes_projet', { projet: enYes(projet, apercu.bon), nom: apercu.nomProjet,
-      a: enYes(apercu.jauge, apercu.bon), objectif: REGLAGES.objectifProjet + ' ' + apercu.bon })) + '</span></label>';
+    apercuDuPot(part) + '</label>';
   document.getElementById('choixMonnaie').innerHTML = html;
+}
+
+// Ce que le pot paierait maintenant (part : rendu par partagerPot), dit au client avant qu'il choisisse.
+function apercuDuPot(part) {
+  var objectif = REGLAGES.objectifProjet + ' ' + apercu.bon, reserve = enYes(Math.round(REGLAGES.reservePrimes * 100), apercu.bon), h;
+  if (part.primeManquee) return '<span class="refus">' + echapper(t('payer_en_yes_pot_vide')) + '</span>';
+  h = '<span class="ok">' + echapper(t('payer_en_yes_prime', { prime: enYes(part.prime, apercu.bon) })) + '</span><br>';
+  if (apercu.resteProjet === 0) return h + '<span class="ok">' + echapper(t('payer_en_yes_projet_complet', { nom: apercu.nomProjet, objectif: objectif })) + '</span>';
+  if (part.projet === 0 && part.partProjet > 0) return h + '<span class="note">' + echapper(t('payer_en_yes_projet_rien', { nom: apercu.nomProjet, reserve: reserve })) + '</span>';
+  h += '<span class="ok">' + echapper(t('payer_en_yes_projet', { projet: enYes(part.projet, apercu.bon), nom: apercu.nomProjet, a: enYes(apercu.jauge, apercu.bon), objectif: objectif })) + '</span>';
+  if (part.projet < part.partProjet) h += '<br><span class="note">' + echapper(t('payer_en_yes_projet_moins', { part: enYes(part.partProjet, apercu.bon), reserve: reserve })) + '</span>';
+  return h;
 }
 
 // L'acheteur envoie sa proposition au commerçant (négociation, 18 déc.) ; la régie n'écrit qu'après son accord.
@@ -5749,7 +5916,7 @@ function proposer(code, tour, chaise, prix) {
 
 // renduDemande : 'YES' ou 'EUR', ce que l'acheteur avait choisi ; robotVendeur : le magasin est tenu par un robot.
 function ticketAcheteur(k, m, art, course, bon, projet, tour, chaise, renduDemande, robotVendeur) {
-  var objectif = REGLAGES.objectifProjet * 100, plafondY = Math.round(REGLAGES.plafondRenduYes * 100);
+  var objectif = REGLAGES.objectifProjet * 100, plafondY = Math.round(REGLAGES.plafondRenduYes * 100), reserve = enYes(Math.round(REGLAGES.reservePrimes * 100), bon);
   var h = '<h2 class="ok">' + echapper(t('ticket_achat_fait')) + '</h2>';
   h += '<p class="ok">' + echapper(t(robotVendeur ? 'ticket_accepte_robot' : 'ticket_accepte', { magasin: m.nom, chaise: course.vendeur })) + '</p><table>';
   h += '<tr><td>' + echapper(course.qte + ' × ' + art.nom) + '</td><td>' + echapper(enEuros(k.prix)) + '</td></tr>';
@@ -5764,7 +5931,9 @@ function ticketAcheteur(k, m, art, course, bon, projet, tour, chaise, renduDeman
   if (k.prime > 0) {
     h += '<p class="ok">' + echapper(t('ticket_prime', { prime: enYes(k.prime, bon) })) + '</p>';
     if (k.projet === 0 && k.projetApres >= objectif) h += '<p class="ok">' + echapper(t('ticket_projet_complet', { nom: projet ? projet.nom : '', objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
+    else if (k.projet === 0 && k.partProjet > 0) h += '<p class="note">' + echapper(t('ticket_projet_rien', { nom: projet ? projet.nom : '', jauge: enYes(k.projetApres, bon), objectif: REGLAGES.objectifProjet + ' ' + bon, reserve: reserve })) + '</p>';
     else h += '<p class="ok">' + echapper(t('ticket_projet', { projet: enYes(k.projet, bon), nom: projet ? projet.nom : '', jauge: enYes(k.projetApres, bon), objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
+    if (k.projet > 0 && k.projet < k.partProjet) h += '<p class="note">' + echapper(t('ticket_projet_moins', { part: enYes(k.partProjet, bon), reserve: reserve })) + '</p>';
     // Celui dont l'achat fait passer le projet au-dessus de son objectif le voit.
     if (k.projetApres >= objectif && k.projetApres - k.projet < objectif) {
       h += '<p class="ok">' + echapper(t('ticket_objectif', { nom: projet ? projet.nom : '', objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
