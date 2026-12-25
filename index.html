@@ -1,10 +1,10 @@
-<!-- V3(32) TEST · L'Espoyr par le jeu · 500 € de départ, projet à 160 bons, part du projet 20 × la prime -->
+<!-- V3(33) TEST · L'Espoyr par le jeu · scène finale : le travailleur payé en bons va acheter -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(32) TEST</title>
+<title>L'Espoyr par le jeu · V3(33) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -112,6 +112,48 @@ body.presentation #scene { overflow-x: hidden; }
 .village { display: block; width: 100%; height: auto; border-radius: 12px; }
 @media (max-width: 600px) { .village { aspect-ratio: 4 / 3; object-fit: cover; object-position: left center; } }
 .accueil-titre { font-size: 24px; margin: 16px 0 8px; }
+/* La scène finale : tout l'écran de la régie (projeté), puis les téléphones */
+body.scene-finale header, body.scene-finale #presentation, body.scene-finale #scene { display: none; }
+body.regie.scene-finale #presentation { display: none; }
+body.scene-finale main { max-width: none; padding: 0; }
+.sf { display: flex; align-items: flex-end; min-height: 80vh; box-sizing: border-box; padding: 3vh 4vw 0 0; }
+.sf-image { flex: 0 0 34vw; width: 34vw; max-height: 77vh; object-fit: contain; object-position: left bottom; display: block; }
+.sf-droite { flex: 1 1 0; min-width: 0; align-self: center; padding: 0 0 3vh 1vw; }
+.sf h1 { font-size: 3.4vw; line-height: 1.15; margin: 0 0 2vh; }
+.sf-texte { font-size: 2.1vw; line-height: 1.35; margin: 2vh 0; }
+.sf-note { font-size: 1.6vw; line-height: 1.35; color: #4a5662; margin: 2vh 0 0; }
+.sf-rouge { color: #b91c1c; }
+.sf-bulle { position: relative; border: 6px solid #16202a; border-radius: 44px; padding: 3vh 3vw; background: #ffffff; margin-bottom: 7vh; font-size: 2.3vw; line-height: 1.3; }
+.sf-bulle p { margin: 2vh 0 0; }
+.sf-bulle h1 { font-size: 3vw; margin: 0; }
+.sf-pointe { position: absolute; left: 24px; bottom: -60px; width: 90px; height: 60px; }
+.sf-cases { display: flex; gap: 1vw; }
+.sf-cases span { flex: 1 1 0; height: 3vh; border: 2px solid #9aa5b1; border-radius: 8px; box-sizing: border-box; }
+.sf-cases .plein { background: #1d4ed8; border-color: #1d4ed8; }
+.sf-seul { display: block; padding: 12vh 5vw 0; }
+.sf-seul h1 { font-size: 5vw; }
+.sf-jauge { height: 44px; border: 2px solid #4a5662; border-radius: 10px; overflow: hidden; }
+.sf-jauge div { height: 100%; background: #60a5fa; }
+.sf-bilan { min-height: 62vh; align-items: center; padding: 4vh 5vw; gap: 4vw; }
+.sf-compte { flex: none; font-size: 12vw; line-height: 1; font-weight: 700; color: #0f766e; margin: 0; white-space: nowrap; }
+.sf-debat { background: #1e3a8a; color: #ffffff; padding: 5vh 5vw; min-height: 38vh; box-sizing: border-box; }
+.sf-debat p { font-size: 2vw; margin: 0; }
+.sf-debat h2 { font-size: 3.6vw; line-height: 1.2; margin: 1.5vh 0 0; }
+.sf-boutons { text-align: center; }
+.sf-suite { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+@media (max-width: 700px) {
+  .sf { display: block; padding: 16px 16px 0; min-height: 0; }
+  .sf-image { width: 45vw; max-height: none; }
+  .sf-bilan, .sf-debat { min-height: 0; padding: 20px 16px; }
+  .sf h1, .sf-bulle h1, .sf-debat h2 { font-size: 24px; }
+  .sf-texte, .sf-bulle, .sf-debat p { font-size: 18px; }
+  .sf-note { font-size: 15px; }
+  .sf-pointe { display: none; }
+  .sf-bulle { margin-bottom: 16px; }
+}
+.scene-montant { font-size: 44px; line-height: 1.1; font-weight: 700; margin: 8px 0; }
+.scene-choix { display: block; width: 100%; margin: 10px 0; }
+.scene-client + .scene-client { border-top: 3px solid #dde3e9; margin-top: 20px; padding-top: 12px; }
 </style>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
@@ -120,17 +162,22 @@ body.presentation #scene { overflow-x: hidden; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(32) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(33) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="scene"></div>
 <main id="ecran"></main>
 <script>
 /* ==========================================================================
-   MODULE : journal                   VERSION : 1.4.1          NIVEAU : 0
-   MODIFIE : journal 1.4.0 -> 1.4.1 (Didier, 22 déc. 20:40) : le motif depart_euros ne dit plus
+   MODULE : journal                   VERSION : 1.5.0          NIVEAU : 0
+   MODIFIE : journal 1.4.1 -> 1.5.0 (Didier, 25 déc. 09:22-09:41, scène finale) : motifs travail,
+             travail_cree et achat_travail.
+     DÉCIDE : le premier travailleur est payé par le projet, les autres par création (motif à part).
+     AUTRE OPTION : diviser la somme du projet (écarté par Didier).
+     CE QUE ÇA COÛTE : des bons naissent sans adhésion ; le motif le dit.
+   (1.4.1 : journal 1.4.0 -> 1.4.1 (Didier, 22 déc. 20:40) : le motif depart_euros ne dit plus
              « 300 € », devenu faux (500 €) ; le montant se lit dans l'écriture.
-     DÉCIDE : rien.
+     DÉCIDE : rien.)
    (1.4.0 : journal 1.3.0 -> 1.4.0 (décisions de Didier, 19 déc. 08:01-14:38) :
              · les bons ne naissent plus à l'inscription : le pot commun de chaque cercle
                reçoit une réserve de départ (motif reserve_pot, 10 bons par personne
@@ -174,7 +221,7 @@ body.presentation #scene { overflow-x: hidden; }
    - Une création de monnaie porte son motif.
    ========================================================================== */
 
-var JOURNAL_VERSION = '1.4.1';
+var JOURNAL_VERSION = '1.5.0';
 var INSTRUMENTS = { EUR: true, YES: true };
 
 // Comptes qui ont le droit d'être négatifs : ils représentent ce que le jeu crée.
@@ -192,7 +239,10 @@ var MOTIFS = {
   caisse_magasin: 'Euros de départ dans la caisse d\'un magasin (100 € créés pour le jeu, ce ne sont pas de vrais euros)',
   achat: 'Achat d\'un client chez un magasin : paiement, monnaie rendue, prime et part du projet',
   transfert: 'Le propriétaire d\'un magasin prend des euros ou des Yes de son magasin pour son compte personnel (ses revenus) ; rien n\'est créé',
-  reassort: 'Réassort : après quelques ventes, un magasin rachète sa marchandise à son fournisseur, un autre magasin du jeu ; il paie en euros et en Yes ; rien n\'est créé'
+  reassort: 'Réassort : après quelques ventes, un magasin rachète sa marchandise à son fournisseur, un autre magasin du jeu ; il paie en euros et en Yes ; rien n\'est créé',
+  travail: 'Scène finale : le projet du cercle, financé par les achats, verse tout ce qu\'il a réuni à la personne qui joue le travailleur ; rien n\'est créé',
+  travail_cree: 'Scène finale : bons créés pour que chaque autre personne qui joue le travailleur reçoive aussi la valeur entière du projet ; ils ne viennent ni du pot ni d\'une adhésion, et aucun cercle réel ne paierait ainsi le même travail plusieurs fois',
+  achat_travail: 'Scène finale : le travailleur achète chez un commerçant qui a accepté ses bons ; hors TVA en bons, TVA en euros ; ni prime ni part du projet'
 };
 
 function nouveauJournal() {
@@ -1327,14 +1377,134 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.24.0         BUILD : V3(32) TEST
-   NIVEAU : 2 (emploie journal, achat, vote, circulation, places et qr, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.23.1 -> 1.24.0 (Didier, 22 déc. 18:39-20:40) : eurosDepart 300 -> 500,
+   MODULE : scene                     VERSION : 1.0.0          NIVEAU : 0
+   MODIFIE : rien (module nouveau, décisions de Didier du 25 déc. 2026, 08:31-09:41 : quand le
+             projet est financé, le jeu bascule ; la moitié des personnes devient le travailleur
+             qui a réalisé le projet, reçoit la valeur entière du projet, et va acheter en bons
+             chez l'autre moitié, restée commerçante, qui accepte ou refuse).
+   DÉCIDE : la scène se joue une fois pour toute la salle : quand tous les cercles qui ont des
+            personnes ont financé leur projet, ou à la fin du dernier tour pour ceux qui y sont
+            arrivés. Nombre impair : un travailleur de plus, et un commerçant reçoit deux clients.
+            Le projet paie le premier travailleur ; la même somme est CRÉÉE pour chaque autre.
+   AUTRE OPTION : une scène par cercle, chacun à son heure ; ou partager la somme du projet
+            entre les travailleurs (écarté par Didier, 25 déc. 09:22 : on ne divise pas).
+   CE QUE ÇA COÛTE : les tours qui restaient ne se jouent pas ; un cercle en avance attend les
+            autres ; et des bons naissent sans adhésion (motif travail_cree au journal).
+
+   ORGANIGRAMME
+   - Entrées : sceneDue(e), tirerRoles(e), choisirArticle(e), ecrituresTravail(e), bilanScene(e).
+   - États : aucun (fonctions sans mémoire).
+   - Sorties : sceneDue rend { due, finances } ; tirerRoles rend [{ travailleur, commercant }] ;
+     choisirArticle rend { article, prix, tva, bons, payable } ; ecrituresTravail rend des
+     écritures pour le journal ; bilanScene rend le compte des réponses. Toutes lèvent une
+     erreur si un paramètre manque : rien n'a de valeur par défaut.
+   - Lecture seule : tout le module. Il ne requiert aucun autre module.
+   - Ce qui ne mène nulle part : rien.
+   ========================================================================== */
+
+var SCENE_VERSION = '1.0.0';
+
+// e : { cercles: [{ g, personnes, projet (centimes) }], objectif (centimes), tour, tours }.
+// finances : les cercles qui joueront la scène (des personnes, et l'objectif atteint).
+function sceneDue(e) {
+  var i, c, finances = [], occupes = 0;
+  if (!e || !e.cercles || !(e.objectif > 0) || !(e.tour >= 1) || !(e.tours >= 1)) throw new Error('sceneDue : paramètres manquants');
+  for (i = 0; i < e.cercles.length; i++) {
+    c = e.cercles[i];
+    if (!(c.personnes >= 0) || typeof c.projet !== 'number') throw new Error('sceneDue : cercle incomplet');
+    if (c.personnes === 0) continue;
+    occupes++;
+    if (c.projet >= e.objectif) finances.push(c.g);
+  }
+  return { due: finances.length > 0 && (finances.length === occupes || e.tour >= e.tours), finances: finances };
+}
+
+// Les rôles d'un cercle. e : { personnes: [chaises], robots: [chaises], hasard: f(n) rend 0..n-1 }.
+// La moitié travaille (un de plus si le nombre est impair), les autres reçoivent à tour de rôle.
+// Une personne seule va chez un robot : il n'y a personne d'autre pour lui répondre.
+function tirerRoles(e) {
+  var l, i, j, tmp, n, roles = [], commercants;
+  if (!e || !e.personnes || !e.robots || typeof e.hasard !== 'function') throw new Error('tirerRoles : paramètres manquants');
+  l = e.personnes.slice();
+  for (i = l.length - 1; i > 0; i--) { j = e.hasard(i + 1); tmp = l[i]; l[i] = l[j]; l[j] = tmp; }
+  n = Math.ceil(l.length / 2);
+  commercants = l.slice(n);
+  if (l.length === 1) {
+    if (e.robots.length === 0) return [];
+    commercants = [e.robots[e.hasard(e.robots.length)]];
+  }
+  for (i = 0; i < n; i++) roles.push({ travailleur: l[i], commercant: commercants[i % commercants.length] });
+  return roles;
+}
+
+// L'article le plus cher que le travailleur peut payer : hors TVA en bons, TVA en euros.
+// e : { prix: [centimes], tauxTva, euros, bons (centimes, bons du travail compris) }.
+// Si aucun n'est payable, le moins cher, avec payable: false (l'achat dira ce qui manque).
+function choisirArticle(e) {
+  var i, tva, r, choix = null, moins = null;
+  if (!e || !e.prix || e.prix.length === 0 || !(e.tauxTva >= 0) || !(e.euros >= 0) || !(e.bons >= 0)) throw new Error('choisirArticle : paramètres manquants');
+  for (i = 0; i < e.prix.length; i++) {
+    tva = Math.round(e.prix[i] * e.tauxTva / (1 + e.tauxTva));      // même arrondi que calculerAchat
+    r = { article: i, prix: e.prix[i], tva: tva, bons: e.prix[i] - tva, payable: tva <= e.euros && e.prix[i] - tva <= e.bons };
+    if (r.payable && (choix === null || r.prix > choix.prix)) choix = r;
+    if (moins === null || r.prix < moins.prix) moins = r;
+  }
+  return choix || moins;
+}
+
+// Le salaire du travail dans le cercle g. e : { g, montant (centimes : tout ce que le projet a
+// réuni), travailleurs: [chaises] }. Le premier est payé par le projet, qui se vide ; pour les
+// autres, la même somme est créée. L'identifiant dit la chaise : elle ne se paie qu'une fois.
+function ecrituresTravail(e) {
+  var r = [], i;
+  if (!e || !(e.g >= 1) || !(e.montant > 0) || e.montant % 1 !== 0 || !e.travailleurs) throw new Error('ecrituresTravail : paramètres manquants');
+  for (i = 0; i < e.travailleurs.length; i++) {
+    r.push({ id: 'travail:' + e.travailleurs[i], motif: i === 0 ? 'travail' : 'travail_cree', lignes: [
+      { compte: (i === 0 ? 'projet:' : 'creation:') + e.g, instrument: 'YES', centimes: -e.montant },
+      { compte: 'chaise:' + e.travailleurs[i], instrument: 'YES', centimes: e.montant } ] });
+  }
+  return r;
+}
+
+// Le compte des réponses. e : { roles: { travailleur: { commercant } }, reponses: { travailleur:
+// 'oui' | 'non' }, resultats: { travailleur: 'fait' | 'impossible' } }. Un « oui » ne compte
+// qu'une fois payé. complet : il n'y a plus rien à attendre. L'assiette est `demandes`.
+function bilanScene(e) {
+  var b = { demandes: 0, commercants: 0, oui: 0, non: 0, impossible: 0, sansReponse: 0, complet: false }, w, vus = {}, c;
+  if (!e || !e.roles || !e.reponses || !e.resultats) throw new Error('bilanScene : paramètres manquants');
+  for (w in e.roles) {
+    if (!Object.prototype.hasOwnProperty.call(e.roles, w) || !e.roles[w]) continue;   // liste à trous
+    b.demandes++;
+    c = e.roles[w].commercant;
+    if (!vus[c]) { vus[c] = true; b.commercants++; }
+    if (e.reponses[w] === 'non') b.non++;
+    else if (e.resultats[w] === 'fait') b.oui++;
+    else if (e.resultats[w] === 'impossible') b.impossible++;
+    else b.sansReponse++;
+  }
+  b.complet = b.demandes > 0 && b.sansReponse === 0;
+  return b;
+}
+</script>
+<script>
+/* ==========================================================================
+   MODULE : jeu (index.html)          VERSION : 1.25.0         BUILD : V3(33) TEST
+   NIVEAU : 2 (emploie journal, achat, vote, circulation, places, qr et scene, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.24.0 -> 1.25.0 (Didier, 25 déc. 08:31-09:41) : la scène finale du travailleur.
+             Projet financé et achats du tour finis : état « scene » ; la moitié des personnes a
+             réalisé le projet et propose ses bons à l'autre moitié, qui accepte ou refuse ; puis
+             le bilan et la question du débat. Projet non financé au dernier tour : « Le travail
+             n'a pas pu être payé. Pourquoi ? ».
+     DÉCIDE : la scène termine la partie ; le bilan ne nomme personne (« ok on implante », 09:41).
+     AUTRE OPTION : reprendre les tours après la scène ; dire qui a refusé.
+     CE QUE ÇA COÛTE : RÈGLES À REPUBLIER (état scene, chemin scene) ; les tours restants ne se
+       jouent pas ; avec plusieurs cercles, le premier financé attend les autres.
+   (1.24.0 : jeu 1.23.1 -> 1.24.0 (Didier, 22 déc. 18:39-20:40) : eurosDepart 300 -> 500,
              coefProjet 10 -> 20, objectifProjet 190 -> 160 ; versementCercleParTour reste 24.
      DÉCIDE : les mêmes montants pour tous les cercles, de 6 à 12 personnes.
      AUTRE OPTION : une ligne de montants par nombre de personnes, choisie par la régie.
      CE QUE ÇA COÛTE : on manque moins d'euros, le besoin de bons se sent moins ; et le projet
-       n'aboutit que si environ la moitié des personnes sont membres (simulé, 100 parties par taille).
+       n'aboutit que si environ la moitié des personnes sont membres (simulé, 100 parties par taille).)
    (1.23.1 : jeu 1.23.0 -> 1.23.1 (Didier, 22 déc. 17:20) : sous le texte du village, une phrase dit
              d'attendre le lancement de la partie (joueur_village_fin).
      DÉCIDE : rien.)
@@ -1650,7 +1820,8 @@ function qrSvg(texte, taillePx) {
        · ?regie=CODE               -> régie qui revient dans sa partie
    - États régie : creation (pays ou régions) -> salleRegie (libérer ; voix et membres en
        direct ; Clore le vote -> projet de chaque groupe, tirage montré ; Lancer) -> regieEnCours
-       (traite les paiements, Tour suivant ; Mode présentation <-> écran ordinaire) -> finie.
+       (traite les paiements, Tour suivant ; Mode présentation <-> écran ordinaire) -> scene (annonce ->
+       question -> « Voir le bilan » ou toutes les réponses) -> finie (bilan, ou projet non financé).
    - États joueur : connexion -> recherche -> entrée (code, prénom) -> place donnée par le
        jeu (en attente, ou en cours : la chaise d'un robot) -> salleJoueur (voter, changer son
        vote, proposer un projet ; après la clôture : le projet du groupe, le texte et
@@ -1662,11 +1833,13 @@ function qrSvg(texte, taillePx) {
        à tout moment (sauf pendant un achat ou une vente en cours) : transfert du
                   magasin vers le compte -> la régie écrit -> fait ou refusé
        Tous les écrans changent ensemble quand la régie touche « Tour suivant ».
-   - Sorties : partie finie après le tour 20.
+       scene    : travailleur : ses bons -> proposer -> accepté ou refusé ;
+                  commerçant : attendre -> accepter ou refuser ; projet non financé : regarder.
+   - Sorties : partie finie après la scène finale, ou après le tour 20 si aucun projet n'est financé.
    - SEULE la régie écrit le journal (décision du 17 déc.) ; les téléphones écrivent
      un prix, un plafond ou un accord (vendeur), une proposition (acheteur), une
      demande de transfert (propriétaire du magasin), un vote et un projet proposé
-     (salle d'attente), son adhésion (membres/chaise).
+     (salle d'attente), son adhésion (membres/chaise), sa demande et sa réponse (scene).
    - Lecture seule : nomBon, arrondir2, arrondirYes, tvaDansPrix, verifierCatalogue,
      magasinDeChaise, groupeDeChaise, t.
    - Ce qui ne mène nulle part : rien.
@@ -1675,7 +1848,7 @@ function qrSvg(texte, taillePx) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(32) TEST';
+var BUILD = 'V3(33) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -1703,6 +1876,8 @@ var REGLAGES = {
   alerteSeuilYes: 1,         // …à partir de 1 Yes sur le compte personnel
   rotationsParPartie: 2,     // courses dans le cercle voisin : 2 fois par partie, s'il y a 2 cercles ou plus (19 déc.)
   presentationMinutes: 5,    // mode présentation : on passe au cercle suivant toutes les 5 minutes (19 déc.)
+  sceneDelaiSecondes: 10,    // projet financé et achats finis : le temps de lire les tickets avant la scène (25 déc.)
+  bilanDelaiSecondes: 4,     // dernière réponse donnée : le temps de la lire avant le bilan (25 déc.)
   accelerationSecondes: 3,   // accélération : un tour toutes les 3 secondes environ, une fois les achats faits (20 déc.)
   comportementAcceleration: 'moyen'   // accélération : le jeu paie pour une personne à moitié en bons (Didier, 20 déc. 06:27)
 };
@@ -1851,7 +2026,6 @@ var CLES = {
   commun_libre: 'libre (robot)',
   salle_regie_lancer: 'Lancer la partie',
   salle_regie_lancer_aide: 'Lancez la partie quand vous jugez que tout le monde est là. Au lancement, chaque participant reçoit {euros} sur son compte, et son magasin {caisse} en caisse et {fonds} bons ; le pot commun de chaque cercle part de zéro. Ensuite, à chaque tour, chaque membre contributeur fait naître dans le pot {cercle} bons divisés par le nombre de personnes de son cercle (12 personnes : 2 bons chacun ; 3 personnes : 8 bons chacun). Les chaises libres sont tenues par des robots. Une personne qui arrive après le lancement prend la place d\'un robot, avec son compte et son magasin tels qu\'ils sont.',
-  regie_finie: 'La partie est finie.',
   regie_col_acheteur: 'Acheteur',
   regie_col_vendeur: 'Vendeur',
   regie_col_etat: 'Où ça en est',
@@ -2067,6 +2241,92 @@ var CLES = {
   ticket_prochain_tour: '👏 Bravo, votre vente est conclue ! Restez à votre chaise en attendant le prochain tour. Ce sera alors à vous de faire vos courses : dès que la régie lancera le tour, votre téléphone vous dira à quelle chaise aller et quoi y acheter.',
   err_montant: 'Écrivez un montant en euros, par exemple 52,14.',
   err_partie_finie: 'La partie {code} est finie : on ne peut plus la rejoindre. Demandez à la régie.',
+  scene_image: 'Une personne souriante, en pull orange, qui parle à la salle',
+  scene_due: '🏆 Le projet est financé ! La scène finale commence toute seule quand les achats du tour sont finis. Vous pouvez aussi la lancer tout de suite.',
+  scene_commencer: 'Commencer la scène finale',
+  scene_annonce_titre: 'Le projet {nom} est financé… et le travail est fait !',
+  scene_annonce_titres: 'Les projets {noms} sont financés… et le travail est fait !',
+  scene_annonce_constat: 'Nous l\'avons constaté ensemble : il est bien réalisé.',
+  scene_annonce_place: 'Maintenant, changez de place : vous êtes la personne qui a fait ce travail.',
+  scene_annonce_recoit: 'Pour ce travail, vous recevez',
+  scene_annonce_valeur: 'Pour ce travail, vous recevez la valeur entière du projet de votre cercle.',
+  scene_annonce_compte: 'Regardez votre compte : vos bons sont arrivés.',
+  scene_annonce_moitie: 'La moitié d\'entre vous devient travailleur, l\'autre moitié reste commerçante : votre téléphone vous dit votre rôle.',
+  scene_continuer: 'Continuer',
+  scene_question_titre: 'Que valent ces bons ?',
+  scene_question_tous: 'Cela dépend de nous tous.',
+  scene_question_allez: 'Travailleurs, allez chez votre commerçant : acceptera-t-il d\'être payé avec vos bons ?',
+  scene_question_reponses: 'Réponses reçues : {n} sur {total}',
+  scene_question_suite: 'Le bilan s\'affiche quand tout le monde a répondu.',
+  scene_voir_bilan: 'Voir le bilan sans attendre',
+  scene_bilan_commercants: '{oui} commerçants sur {n} ont accepté d\'être payés en bons.',
+  scene_bilan_commercant: '1 commerçant sur {n} a accepté d\'être payé en bons.',
+  scene_bilan_aucun: 'Aucun commerçant n\'a accepté d\'être payé en bons.',
+  scene_bilan_demandes: 'Les bons ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
+  scene_bilan_demande: 'Les bons ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
+  scene_bilan_sens: 'Là où les bons ont été acceptés, le travail fait pour le cercle a permis d\'acheter. Là où ils ont été refusés, le travailleur les garde, sans pouvoir les dépenser dans ce magasin.',
+  scene_bilan_sans_reponse: 'Sans réponse : {n}.',
+  scene_bilan_impossible: 'Achats acceptés mais non payés, faute d\'euros pour la TVA : {n}.',
+  scene_debat: 'Parlons-en ensemble',
+  scene_debat_question: 'Si personne n\'accepte cette valeur, pouvons-nous encore construire ensemble ?',
+  scene_non_titre: 'Le travail n\'a pas pu être payé.',
+  scene_non_pourquoi: 'Pourquoi ?',
+  scene_non_jauge: 'Le projet « {nom} » a reçu {a} sur les {objectif} nécessaires.',
+  scene_non_suite: 'La scène du travailleur ne se joue pas. Parlons-en ensemble.',
+  scene_non_joueur: 'Le projet de votre cercle, « {nom} », a reçu {a} sur les {objectif} nécessaires. Regardez le grand écran.',
+  scene_comptes: 'Voir les comptes',
+  scene_comptes_travail: 'Scène finale : le projet a versé {montant} à {prenom}. La même somme a été créée pour {n} autre(s) travailleur(s).',
+  scene_identite: '{prenom}, chaise {chaise}, {magasin}',
+  scene_robot: 'Le robot du magasin « {magasin} »',
+  scene_travailleur_titre: 'Vous êtes TRAVAILLEUR',
+  scene_travailleur_fait: 'Vous avez fait le travail du projet « {nom} ». Pour ce travail, vous recevez :',
+  scene_travailleur_arrives: 'Vos bons sont arrivés : avant, vous aviez {avant}.',
+  scene_travailleur_va: 'C\'est à vous ! Rendez-vous à la chaise {chaise}, au magasin « {magasin} » : {prenom} vous attend. Vous allez lui acheter 1 × {article}.',
+  scene_travailleur_va_robot: 'C\'est à vous ! Rendez-vous à la chaise {chaise}, au magasin « {magasin} », tenu par un robot qui accepte toujours. Vous allez lui acheter 1 × {article}.',
+  scene_travailleur_dites: 'Dites-lui :',
+  scene_travailleur_phrase: '« J\'ai réalisé le projet que nous avons choisi ensemble, et voici les bons que j\'ai reçus. Les acceptez-vous ? »',
+  scene_travailleur_proposer: 'Proposer mes bons à {prenom}',
+  scene_travailleur_proposer_robot: 'Proposer mes bons au robot',
+  scene_travailleur_attend: 'Vos bons sont proposés. Réponse attendue : {prenom}…',
+  scene_travailleur_enregistre: '{prenom} a accepté vos bons. La régie enregistre votre achat…',
+  scene_travailleur_oui: '{prenom} a accepté vos bons !',
+  scene_travailleur_oui_sens: 'Votre travail pour le cercle vous a permis d\'acheter 1 × {article}.',
+  scene_travailleur_non: '{prenom} n\'a pas accepté vos bons.',
+  scene_travailleur_non_sens: 'Vous avez fait le travail et vous gardez vos bons, mais vous ne pouvez pas les dépenser dans ce magasin.',
+  scene_travailleur_non_question: 'Qu\'est-ce que cela vous fait ? Gardez votre réponse pour la discussion.',
+  scene_travailleur_impossible: '{prenom} a accepté vos bons, mais il vous manque des euros : la TVA, {tva}, se paie en euros. L\'achat ne se fait pas.',
+  scene_travailleur_retour: 'Retournez à votre chaise {chaise} et regardez le grand écran : le bilan arrive.',
+  scene_travailleur_fin: 'La scène s\'est terminée avant la réponse. Vous gardez vos bons.',
+  scene_paye_bons: 'Payé en bons',
+  scene_paye_tva: 'TVA payée en euros',
+  scene_recu_bons: 'Reçu en bons',
+  scene_recu_tva: 'Reçu en euros, TVA à reverser',
+  scene_regie_lente: 'La régie n\'a pas encore enregistré la réponse. Vérifiez avec elle que son écran est ouvert : cela se fera dès qu\'il le sera. Vous n\'avez rien à refaire.',
+  scene_commercant_titre: 'Vous restez COMMERÇANT : gardez votre chaise, {prenom} vient chez vous',
+  scene_commercant_titre_deux: 'Vous restez COMMERÇANT : gardez votre chaise, {prenom} viennent chez vous',
+  scene_commercant_titre_fin: 'Vous êtes COMMERÇANT',
+  scene_commercant_travail: '{prenom} a fait le travail du projet « {nom} » et a reçu des bons pour ce travail.',
+  scene_commercant_attend: '{prenom} arrive et va vous proposer ses bons : votre écran changera tout seul.',
+  scene_commercant_veut: '{prenom} veut acheter 1 × {article}, à {prix}.',
+  scene_commercant_bons: 'Payé en bons, hors TVA',
+  scene_commercant_tva: 'TVA ({taux} %), en euros',
+  scene_commercant_quoi: 'Et vous, qu\'en ferez-vous ?',
+  scene_commercant_quoi_suite: 'Vous pourrez les dépenser à votre tour chez les commerçants qui les acceptent, ou pour racheter votre marchandise.',
+  scene_commercant_question: 'Acceptez-vous d\'être payé avec ces bons ?',
+  scene_commercant_accepte: 'Oui, j\'accepte ces bons',
+  scene_commercant_refuse: 'Non, je ne les accepte pas',
+  scene_commercant_libre: 'Vous êtes libre : les deux réponses sont possibles.',
+  scene_commercant_enregistre: 'Vous avez accepté. La régie enregistre la vente…',
+  scene_commercant_oui: 'Vous avez accepté les bons {de_prenom}.',
+  scene_commercant_oui_sens: 'Son travail est reconnu, et ces bons continuent leur chemin avec vous.',
+  scene_commercant_non: 'Vous n\'avez pas accepté les bons {de_prenom}.',
+  scene_commercant_non_sens: 'C\'est votre droit. La vente ne se fait pas, et votre client garde ses bons.',
+  scene_commercant_non_question: 'Qu\'est-ce qui vous aurait fait dire oui ? Gardez votre réponse pour la discussion.',
+  scene_commercant_impossible: 'Vous avez accepté les bons {de_prenom}, mais il manque à votre client des euros pour la TVA ({tva}). La vente ne se fait pas.',
+  scene_commercant_fin: 'La scène s\'est terminée avant votre réponse à {prenom}.',
+  scene_commercant_retour: 'Restez à votre chaise et regardez le grand écran : le bilan arrive.',
+  err_partie_scene: 'La partie {code} joue sa scène finale : on ne peut plus y entrer. Regardez le grand écran.',
+  err_scene_regles: 'La base a refusé d\'ouvrir la scène finale : ses règles ne sont sans doute pas celles de cette version du jeu. Rien n\'est perdu : publiez les règles de la V3(33) dans Firebase, puis rouvrez ce même lien.',
   err_partie_complete: 'Toutes les chaises de la partie {code} sont déjà tenues par des personnes : il n\'en reste aucune pour vous. Demandez à la régie.',
   err_regie_joue: 'Ce téléphone est celui de la régie de la partie {code} : il ne peut pas aussi tenir une chaise. Jouez avec un autre téléphone.',
   joueur_prenom: 'Votre prénom (20 caractères au plus)',
@@ -2632,6 +2892,7 @@ function prendrePlace(code, prenom, essai) {
     if (!p.vote || !p.attendus || !p.lieu) { refus(t('err_partie_ancienne', { code: code })); return; }
     if (p.joueurs && p.joueurs[monUid]) { allerDansLaPartie(code); return; }
     if (p.regie === monUid) { refus(t('err_regie_joue', { code: code })); return; }
+    if (p.etat === 'scene') { refus(t('err_partie_scene', { code: code })); return; }
     if (p.etat !== 'attente' && p.etat !== 'en_cours') { refus(t('err_partie_finie', { code: code })); return; }
     place = choisirChaise({ chaises: p.chaises || null, nbGroupes: p.nbGroupes, joueursParGroupe: REGLAGES.joueursParGroupe });
     if (!place) { refus(t('err_partie_complete', { code: code })); return; }
@@ -2761,6 +3022,7 @@ function suivreSalleJoueur(code, uid) {
     if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
     moi = p.joueurs && p.joueurs[uid];
     if (!moi) { base.ref('parties/' + code).off(); afficherEntree(code); return; }   // la régie l'a libéré
+    if (p.etat === 'scene' || p.etat === 'finie') { afficherSceneJoueur(code, p, moi); return; }
     if (p.etat !== 'attente') { afficherTourJoueur(code, p, moi); return; }
     g = groupeDeChaise(moi.chaise);
     attend = !!p.vote.actif && !p.voteClos && attenteVote === code + ':' + moi.chaise;
@@ -3137,12 +3399,16 @@ function lancerPartie(code) {
 }
 
 function tourSuivant(code) {
+  var scene = false;
   // Une écriture à la fois : si la régie écrit un paiement, on attend qu'il soit rangé.
   if (ecritureEnVol) { setTimeout(function () { tourSuivant(code); }, 300); return; }
   ecritureEnVol = true;
   base.ref('parties/' + code).once('value').then(function (snap) {
-    var p = snap.val(), maj, j, d;
+    var p = snap.val(), maj, j, d, projets;
     if (!p || p.etat !== 'en_cours') return;
+    projets = etatDesProjets(p);
+    scene = projets.due;
+    if (scene) return base.ref('parties/' + code).update(majScene(p, projets.finances));
     if (p.tour >= REGLAGES.tours) return base.ref('parties/' + code + '/etat').set('finie');
     maj = majOuvertureTour(p, p.tour + 1);
     j = relireJournal(p);
@@ -3155,7 +3421,7 @@ function tourSuivant(code) {
     if (dernierePartie) traiterPaiements(code, dernierePartie);   // ce qui est arrivé pendant ce temps
   }).catch(function () {
     ecritureEnVol = false;
-    refus(t('err_refuse'));
+    refus(t(scene ? 'err_scene_regles' : 'err_refuse'));   // la scène demande les règles de cette version
   });
 }
 
@@ -3213,7 +3479,9 @@ function traiterPaiements(code, p) {
   var tour = p.tour, demandes = (p.demandes && p.demandes[tour]) || {}, courses = (p.courses && p.courses[tour]) || {}, c, envoi;
   var transferts = p.transferts || {};
   dernierePartie = p;
-  if (p.etat !== 'en_cours' || ecritureEnVol) return;
+  if (ecritureEnVol) return;
+  if (p.etat === 'scene') { traiterScene(code, p); return; }
+  if (p.etat !== 'en_cours') return;
   for (c in transferts) {
     if (!Object.prototype.hasOwnProperty.call(transferts, c) || !transferts[c]) continue;
     for (envoi in transferts[c]) {
@@ -3234,6 +3502,7 @@ function traiterPaiements(code, p) {
     }
   }
   if (accelere(p)) accelerer(code, p);
+  else basculerSiDu(code, p);
 }
 
 /* ---------- ACCÉLÉRATION (régie) ----------
@@ -3468,35 +3737,33 @@ function etatCourse(p, tour, c) {
 }
 
 function afficherRegieEnCours(code, p) {
-  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, html = '', c, co, faits = 0, attendus = 0, etat, ctl;
+  var tour = p.tour, courses = (p.courses && p.courses[tour]) || {}, html = '', c, co, faits = 0, attendus = 0, etat, ctl, due;
+  if (p.etat === 'scene' || p.etat === 'finie') { afficherRegieScene(code, p); return; }
   presentation.code = code;
   if (document.body.className.indexOf('regie') < 0) document.body.className = presentation.actif ? 'regie presentation' : 'regie';
   majSeaux(p);
   majPresentation(p);
   html += '<h2>' + echapper(t('salle_regie_titre')) + '<span class="code">' + echapper(code) + '</span></h2>';
-  if (p.etat === 'finie') {
-    html += '<p class="ok">' + echapper(t('regie_finie')) + '</p>';
-    html += blocEnveloppes(code, p, true);
-  } else {
-    html += '<p><b>' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '</b></p>';
-    html += '<table>';
-    html += '<tr><th>' + echapper(t('regie_col_acheteur')) + '</th><th>' + echapper(t('regie_col_vendeur')) + '</th><th>' + echapper(t('regie_col_etat')) + '</th></tr>';
-    for (c in courses) {
-      if (!Object.prototype.hasOwnProperty.call(courses, c)) continue;
-      co = courses[c];
-      if (!co) continue;                         // la base rend parfois une liste à trous
-      attendus++;
-      etat = etatCourse(p, tour, c);
-      if (etat === 'regie_etat_fait') faits++;
-      etat = t(etat);
-      html += '<tr><td>' + c + ' ' + echapper(nomAcheteur(p, c)) + '</td><td>' + (cercleDeVacances(parseInt(c, 10), co) !== null ? '✈️ ' : '') + co.vendeur + ' ' + echapper(magasinDeChaise(co.vendeur).nom) +
-        (prenomDeChaise(p, co.vendeur) ? ' (' + echapper(prenomDeChaise(p, co.vendeur)) + ')' : ' (robot)') + '</td><td>' + echapper(etat) + '</td></tr>';
-    }
-    html += '</table><p>' + echapper(t('regie_compte_achats', { faits: faits, attendus: attendus })) + '</p>';
-    html += '<p><button onclick="tourSuivant(\'' + code + '\')">' + echapper(t(tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant')) + '</button></p>';
-    if (tour < REGLAGES.tours && !accelere(p)) html += '<p class="note">' + echapper(t('regie_acceleration_aide', { secondes: REGLAGES.accelerationSecondes })) + '</p>';
-    html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p>';
+  due = etatDesProjets(p).due;
+  if (due) html += '<p class="ok" id="sceneDue">' + echapper(t('scene_due')) + '</p>';
+  html += '<p><b>' + echapper(t('commun_tour', { tour: tour, total: REGLAGES.tours })) + '</b></p>';
+  html += '<table>';
+  html += '<tr><th>' + echapper(t('regie_col_acheteur')) + '</th><th>' + echapper(t('regie_col_vendeur')) + '</th><th>' + echapper(t('regie_col_etat')) + '</th></tr>';
+  for (c in courses) {
+    if (!Object.prototype.hasOwnProperty.call(courses, c)) continue;
+    co = courses[c];
+    if (!co) continue;                         // la base rend parfois une liste à trous
+    attendus++;
+    etat = etatCourse(p, tour, c);
+    if (etat === 'regie_etat_fait') faits++;
+    etat = t(etat);
+    html += '<tr><td>' + c + ' ' + echapper(nomAcheteur(p, c)) + '</td><td>' + (cercleDeVacances(parseInt(c, 10), co) !== null ? '✈️ ' : '') + co.vendeur + ' ' + echapper(magasinDeChaise(co.vendeur).nom) +
+      (prenomDeChaise(p, co.vendeur) ? ' (' + echapper(prenomDeChaise(p, co.vendeur)) + ')' : ' (robot)') + '</td><td>' + echapper(etat) + '</td></tr>';
   }
+  html += '</table><p>' + echapper(t('regie_compte_achats', { faits: faits, attendus: attendus })) + '</p>';
+  html += '<p><button onclick="tourSuivant(\'' + code + '\')">' + echapper(t(due ? 'scene_commencer' : (tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant'))) + '</button></p>';
+  if (tour < REGLAGES.tours && !accelere(p)) html += '<p class="note">' + echapper(t('regie_acceleration_aide', { secondes: REGLAGES.accelerationSecondes })) + '</p>';
+  html += '<p class="note">' + echapper(t('regie_garder_ouvert')) + '</p>';
   html += blocVoyages(p);
   html += blocReassortsRegie(p);
   html += blocYesQuiDorment(p);
@@ -3677,6 +3944,7 @@ function tableauComptes(p) {
     h += '<p>' + echapper(t('regie_pot', { yes: enYes(s['pot:' + g + '|YES'] || 0, bon) })) + '<br>' +
       echapper(t('commun_projet_groupe', { nom: pr ? pr.nom : '' })) + ' : ' +
       echapper(t('commun_projet_jauge', { a: enYes(s['projet:' + g + '|YES'] || 0, bon), objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
+    h += ligneTravail(p, g, bon);
     h += '<p class="note">' + echapper(t('regie_membres', { n: membresDuCercle(p, g).length, part: enYes(versementParMembre(p, g) * 100, bon).replace(' ' + bon, ''), bon: bon, cercle: REGLAGES.versementCercleParTour, personnes: inscritsDuCercle(p, g) })) + '</p>';
     // Ce que le jeu a créé pour ce cercle, plus ce qu'il a reçu des autres cercles, moins ce qu'il leur a envoyé.
     creeEur = -(s['reserve:' + g + '|EUR'] || 0) + b[g].EUR.recu - b[g].EUR.envoye;
@@ -4072,7 +4340,7 @@ function majPresentation(p) {
   for (g = 1; g <= p.nbGroupes; g++) n += membresDuCercle(p, g).length;
   h += '<span class="presentation-tour">' + echapper(t('commun_tour', { tour: p.tour, total: REGLAGES.tours })) + ' · ' + echapper(t('presentation_membres', { n: n })) + '</span>';
   if (p.etat === 'en_cours' && presentation.code) {
-    h += '<button class="petit" id="presentationTourSuivant" onclick="tourSuivant(\'' + presentation.code + '\')">' + echapper(t(p.tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant')) + '</button>';
+    h += '<button class="petit" id="presentationTourSuivant" onclick="tourSuivant(\'' + presentation.code + '\')">' + echapper(t(etatDesProjets(p).due ? 'scene_commencer' : (p.tour >= REGLAGES.tours ? 'regie_terminer' : 'regie_tour_suivant'))) + '</button>';
   }
   if (p.etat === 'en_cours' && presentation.code) h += commandesAcceleration(presentation.code, p);
   if (!presentation.actif) {
@@ -4095,6 +4363,338 @@ function majPresentation(p) {
   el.innerHTML = h;
   champ = document.getElementById('toursAcceleration');
   if (accelerationMain && champ) champ.focus();
+}
+
+/* ---------- LA SCÈNE FINALE DU TRAVAILLEUR (Didier, 25 déc. 08:31-09:41) ----------
+   Quand le projet est financé (module scene), et les achats du tour finis, la partie passe à
+   l'état « scene ». La moitié des personnes a réalisé le projet et reçoit sa valeur entière ;
+   chacune propose ses bons à un commerçant, qui accepte ou refuse. Quand tout le monde a
+   répondu (ou quand la régie le décide), l'état devient « finie » et la régie montre le bilan,
+   sans nommer personne. Base : scene/roles (régie, une fois), scene/demandes (le travailleur),
+   scene/reponses (le commerçant ; la régie seulement pour un robot), scene/resultats (régie). */
+var IMAGE_TRAVAIL = 'data:image/jpeg;base64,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';
+var sceneMinuterie = null, bilanMinuterie = null;     // les deux bascules automatiques (régie)
+var sceneQuestion = false;                            // la régie a touché « Continuer » après l'annonce
+var dernierEcranScene = '';
+
+function reglee(p, tour) {
+  var courses = (p.courses && p.courses[tour]) || {}, c;
+  for (c in courses) if (Object.prototype.hasOwnProperty.call(courses, c) && courses[c] && !courseReglee(p, tour, c)) return false;
+  return true;
+}
+
+// Où en sont les projets : { due, finances } (module scene). Lecture seule.
+function etatDesProjets(p) {
+  var s = soldes(relireJournal(p)), l = [], g;
+  for (g = 1; g <= p.nbGroupes; g++) l.push({ g: g, personnes: inscritsDuCercle(p, g), projet: s['projet:' + g + '|YES'] || 0 });
+  return sceneDue({ cercles: l, objectif: REGLAGES.objectifProjet * 100, tour: p.tour, tours: REGLAGES.tours });
+}
+
+// Ce que la régie écrit pour ouvrir la scène : les rôles, les bons du travail, l'état.
+function majScene(p, finances) {
+  var maj = {}, j = relireJournal(p), s = soldes(j), i, k, g, c, personnes, robots, roles, montant, l, art, m, ecr, v;
+  for (i = 0; i < finances.length; i++) {
+    g = finances[i]; personnes = []; robots = []; l = [];
+    for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) (prenomDeChaise(p, c) ? personnes : robots).push(c);
+    montant = s['projet:' + g + '|YES'] || 0;
+    roles = tirerRoles({ personnes: personnes, robots: robots, hasard: entierAuHasard });
+    for (k = 0; k < roles.length; k++) {
+      m = magasinDeChaise(roles[k].commercant);
+      art = choisirArticle({ prix: m.articles.map(function (a) { return Math.round(a.prix * 100); }), tauxTva: m.tva,
+        euros: s['chaise:' + roles[k].travailleur + '|EUR'] || 0, bons: (s['chaise:' + roles[k].travailleur + '|YES'] || 0) + montant });
+      maj['scene/roles/' + roles[k].travailleur] = { commercant: roles[k].commercant, article: art.article, prix: art.prix, montant: montant };
+      l.push(roles[k].travailleur);
+    }
+    ecr = ecrituresTravail({ g: g, montant: montant, travailleurs: l });
+    for (k = 0; k < ecr.length; k++) {
+      v = ajouterEcriture(j, ecr[k]);
+      if (!v.ok) throw new Error('majScene : ' + v.code + ' ' + v.detail);     // rien n'est écrit : tout ou rien
+      maj['journal/' + ecr[k].id] = { motif: ecr[k].motif, lignes: ecr[k].lignes };
+    }
+  }
+  maj['etat'] = 'scene';
+  return maj;
+}
+
+// Régie : le projet est financé et les achats du tour sont finis ; on laisse lire les tickets et
+// tomber les gouttes, puis le jeu bascule (tourSuivant voit que la scène est due).
+function basculerSiDu(code, p) {
+  if (sceneMinuterie || !reglee(p, p.tour) || !etatDesProjets(p).due) return;
+  sceneMinuterie = setTimeout(function () {
+    sceneMinuterie = null;
+    if (dernierePartie && dernierePartie.etat === 'en_cours' && etatDesProjets(dernierePartie).due) tourSuivant(code);
+  }, REGLAGES.sceneDelaiSecondes * 1000);
+}
+
+function bilanDe(p) {
+  var sc = p.scene || {};
+  return bilanScene({ roles: sc.roles || {}, reponses: sc.reponses || {}, resultats: sc.resultats || {} });
+}
+
+// Régie : un robot commerçant accepte toujours ; chaque « oui » devient un achat au journal.
+// Une chose à la fois, comme traiterPaiements.
+function traiterScene(code, p) {
+  var sc = p.scene || {}, roles = sc.roles || {}, w, r, maj, cle, j, s, m, tva, calc, ecr, ok;
+  for (w in roles) {
+    if (!Object.prototype.hasOwnProperty.call(roles, w) || !roles[w]) continue;
+    r = roles[w]; maj = {};
+    if (sc.demandes && sc.demandes[w] && !(sc.reponses && sc.reponses[w]) && !prenomDeChaise(p, r.commercant)) {
+      cle = 'scene_reponse:' + w;
+      if (envoisTraites[cle]) continue;
+      envoisTraites[cle] = true;
+      maj['scene/reponses/' + w] = 'oui';
+      ecrireRegie(code, maj, cle);
+      return;
+    }
+    if (!sc.reponses || sc.reponses[w] !== 'oui' || (sc.resultats && sc.resultats[w])) continue;
+    cle = 'scene_achat:' + w;
+    if (envoisTraites[cle]) continue;
+    envoisTraites[cle] = true;
+    j = relireJournal(p); s = soldes(j); m = magasinDeChaise(r.commercant);
+    tva = Math.round(r.prix * m.tva / (1 + m.tva));
+    calc = calculerAchat({ prix: r.prix, tauxTva: m.tva, yesDonnes: r.prix - tva, eurosDonnes: tva, rendu: 'EUR',
+      soldeAcheteurEur: s['chaise:' + w + '|EUR'] || 0, soldeAcheteurYes: s['chaise:' + w + '|YES'] || 0,
+      soldeVendeurYes: s['magasin:' + r.commercant + '|YES'] || 0, soldePot: s['pot:' + groupeDeChaise(w) + '|YES'] || 0,
+      acheteur: 'chaise:' + w, vendeur: 'magasin:' + r.commercant, pot: 'pot:' + groupeDeChaise(w), projet: 'projet:' + groupeDeChaise(w),
+      plafondVendeur: null, reglages: REGLAGES });
+    ok = calc.ok;
+    if (ok) {
+      ecr = { id: cle, motif: 'achat_travail', lignes: calc.lignes };
+      ok = verifierEcriture(j, ecr).ok;
+      if (ok) maj['journal/' + cle] = { motif: ecr.motif, lignes: ecr.lignes };
+    }
+    maj['scene/resultats/' + w] = ok ? 'fait' : 'impossible';
+    ecrireRegie(code, maj, cle);
+    return;
+  }
+  if (bilanDe(p).complet && !bilanMinuterie) {
+    bilanMinuterie = setTimeout(function () { bilanMinuterie = null; terminerScene(code); }, REGLAGES.bilanDelaiSecondes * 1000);
+  }
+}
+
+function continuerScene() { sceneQuestion = true; if (dernierePartie) afficherRegieScene(presentation.code, dernierePartie); }
+
+// Ferme la scène : à la dernière réponse, ou quand la régie n'attend plus.
+function terminerScene(code) {
+  if (ecritureEnVol) { setTimeout(function () { terminerScene(code); }, 300); return; }   // un paiement s'écrit : il passe d'abord
+  if (!dernierePartie || dernierePartie.etat !== 'scene') return;
+  base.ref('parties/' + code + '/etat').set('finie').catch(function () {
+    var e = document.getElementById('erreurScene');
+    if (e) e.innerHTML = echapper(t('err_refuse'));
+  });
+}
+
+// « 160 Yes » plutôt que « 160,00 Yes » sur le grand écran.
+function bonsCourts(centimes, bon) { return enYes(centimes, bon).replace(',00 ', ' '); }
+
+// La phrase du compte des réponses. Une réponse par commerçant : on compte les commerçants ;
+// si l'un d'eux a reçu deux clients, on compte les demandes.
+function phraseBilan(b) {
+  if (b.commercants !== b.demandes) return t(b.oui > 1 ? 'scene_bilan_demandes' : 'scene_bilan_demande', { oui: b.oui, n: b.demandes });
+  if (b.oui === 0) return t('scene_bilan_aucun');
+  return t(b.oui > 1 ? 'scene_bilan_commercants' : 'scene_bilan_commercant', { oui: b.oui, n: b.commercants });
+}
+
+function nomDuProjet(p, g) { var pr = projetDuGroupe(p, g); return pr ? pr.nom : ''; }
+
+// Les cercles occupés dont le projet n'a pas abouti : ceux qui ne jouent pas la scène.
+function cerclesNonFinances(p) {
+  var l = [], g, w, joue = {}, roles = (p.scene && p.scene.roles) || {};
+  for (w in roles) if (Object.prototype.hasOwnProperty.call(roles, w) && roles[w]) joue[groupeDeChaise(parseInt(w, 10))] = true;
+  for (g = 1; g <= p.nbGroupes; g++) if (!joue[g] && inscritsDuCercle(p, g) > 0) l.push(g);
+  return l;
+}
+
+// La jauge de chaque projet qui n'a pas abouti, en grand.
+function jaugesNonFinancees(p, l) {
+  var s = soldes(relireJournal(p)), h = '', i, a, bon;
+  for (i = 0; i < l.length; i++) {
+    a = s['projet:' + l[i] + '|YES'] || 0; bon = nomBon(p.groupes && p.groupes[l[i]]);
+    h += '<p class="sf-texte">' + echapper(t('scene_non_jauge', { nom: nomDuProjet(p, l[i]), a: bonsCourts(a, bon), objectif: REGLAGES.objectifProjet })) + '</p>' +
+      '<div class="sf-jauge"><div style="width:' + Math.min(100, Math.floor(a * 100 / (REGLAGES.objectifProjet * 100))) + '%"></div></div>';
+  }
+  return h;
+}
+
+// On lit l'annonce jusqu'à « Continuer », ou jusqu'à la première demande d'un travailleur.
+function sceneAnnonce(p) { return p.etat === 'scene' && !sceneQuestion && !(p.scene && p.scene.demandes); }
+
+// Le grand écran : l'annonce, puis la question, puis (partie finie) le bilan.
+function blocScene(p) {
+  var roles = (p.scene && p.scene.roles) || {}, b = bilanDe(p), non = cerclesNonFinances(p), noms = [], vus = {}, w, g, montant = 0, bon = '', h = '', i, nom, cercles = 0;   // deux cercles peuvent avoir le même projet : on le nomme une fois
+  var image = '<img class="sf-image" src="' + IMAGE_TRAVAIL + '" alt="' + echapper(t('scene_image')) + '">';
+  for (w in roles) {
+    if (!Object.prototype.hasOwnProperty.call(roles, w) || !roles[w]) continue;
+    g = groupeDeChaise(parseInt(w, 10));
+    if (!vus[g]) { vus[g] = true; cercles++; nom = '« ' + nomDuProjet(p, g) + ' »'; if (noms.indexOf(nom) < 0) noms.push(nom); montant = roles[w].montant; bon = nomBon(p.groupes && p.groupes[g]); }
+  }
+  if (p.etat === 'finie' && b.demandes === 0) {
+    return '<div class="sf sf-seul"><h1>' + echapper(t('scene_non_titre')) + '<br>' + echapper(t('scene_non_pourquoi')) + '</h1>' + jaugesNonFinancees(p, non) +
+      '<p class="sf-note">' + echapper(t('scene_non_suite')) + '</p></div>';
+  }
+  if (p.etat === 'finie') {
+    h = '<div class="sf sf-bilan"><p class="sf-compte">' + b.oui + ' / ' + b.demandes + '</p><div><h1>' + echapper(phraseBilan(b)) + '</h1><p class="sf-texte">' + echapper(t('scene_bilan_sens')) + '</p>';
+    if (b.sansReponse > 0) h += '<p class="sf-note">' + echapper(t('scene_bilan_sans_reponse', { n: b.sansReponse })) + '</p>';
+    if (b.impossible > 0) h += '<p class="sf-note">' + echapper(t('scene_bilan_impossible', { n: b.impossible })) + '</p>';
+    return h + jaugesNonFinancees(p, non) + '</div></div><div class="sf-debat"><p>' + echapper(t('scene_debat')) + '</p><h2>' + echapper(t('scene_debat_question')) + '</h2></div>';
+  }
+  if (sceneAnnonce(p)) {
+    h = '<div class="sf">' + image + '<div class="sf-droite"><div class="sf-bulle"><h1>' + echapper(noms.length > 1 ? t('scene_annonce_titres', { noms: noms.join(', ') }) : t('scene_annonce_titre', { nom: noms.join('') })) + '</h1>' +
+      '<p>' + echapper(t('scene_annonce_constat')) + '</p><p><b>' + echapper(t('scene_annonce_place')) + '</b></p><p>' +
+      (cercles > 1 ? echapper(t('scene_annonce_valeur')) : echapper(t('scene_annonce_recoit')) + ' <b class="yes">' + echapper(bonsCourts(montant, bon)) + '</b>.') +
+      '<br><b class="sf-rouge">' + echapper(t('scene_annonce_compte')) + '</b></p><svg class="sf-pointe" viewBox="0 0 90 60" aria-hidden="true"><path d="M52 0 Q48 34 4 54 Q66 48 86 0" fill="#ffffff" stroke="#16202a" stroke-width="6" stroke-linejoin="round"/></svg></div>' +
+      '<p class="sf-note">' + echapper(t('scene_annonce_moitie')) + '</p>';
+    return h + '</div></div>';
+  }
+  h = '<div class="sf">' + image + '<div class="sf-droite"><h1>' + echapper(t('scene_question_titre')) + '<br>' + echapper(t('scene_question_tous')) + '</h1><p class="sf-texte">' + echapper(t('scene_question_allez')) + '</p>' +
+    '<p class="sf-texte"><b id="sceneReponses">' + echapper(t('scene_question_reponses', { n: b.demandes - b.sansReponse, total: b.demandes })) + '</b></p><div class="sf-cases">';
+  for (i = 0; i < b.demandes; i++) h += '<span class="' + (i < b.demandes - b.sansReponse ? 'plein' : '') + '"></span>';
+  return h + '</div><p class="sf-note">' + echapper(t('scene_question_suite')) + '</p></div></div>';
+}
+
+function afficherRegieScene(code, p) {
+  var html = blocScene(p), ctl;
+  if (presentation.actif) quitterPresentation();       // les boutons de la scène vivent dans l'écran ordinaire
+  presentation.code = code;
+  document.body.className = 'regie scene-finale';
+  if (p.etat === 'scene') {
+    html += '<p class="sf-boutons">' + (sceneAnnonce(p) ? '<button id="sceneContinuer" onclick="continuerScene()">' + echapper(t('scene_continuer')) + '</button>' : '') +
+      '<button class="second" id="sceneBilan" onclick="terminerScene(\'' + code + '\')">' + echapper(t('scene_voir_bilan')) + '</button></p><p class="refus" id="erreurScene"></p>' +
+      '<p class="note sf-boutons">' + echapper(t('regie_garder_ouvert')) + '</p>';
+  } else {
+    ctl = controlerJournal(relireJournal(p));
+    html += '<div class="sf-suite">' + blocEnveloppes(code, p, true) + '<details><summary>' + echapper(t('scene_comptes')) + '</summary>' + blocVoyages(p) + blocReassortsRegie(p) + tableauComptes(p) + blocBalance(p) +
+      '<p class="' + (ctl.problemes.length ? 'refus' : 'note') + '">' + echapper(t('regie_controle', { n: ctl.examinees, problemes: ctl.problemes.length })) + '</p></details></div>';
+  }
+  if (html === dernierEcranScene) return;
+  dernierEcranScene = html;
+  montrer(html);
+}
+
+// Ce que le projet est devenu, sous les comptes du cercle g : payé au premier travailleur, et créé pour les autres.
+function ligneTravail(p, g, bon) {
+  var id, n = 0, montant = 0, premier = null, c;
+  for (id in (p.journal || {})) {
+    if (!Object.prototype.hasOwnProperty.call(p.journal, id) || id.indexOf('travail:') !== 0) continue;
+    c = parseInt(id.split(':')[1], 10);
+    if (groupeDeChaise(c) !== g) continue;
+    n++;
+    if (p.journal[id].motif === 'travail') { premier = c; montant = Math.abs(p.journal[id].lignes[0].centimes); }
+  }
+  if (premier === null) return '';
+  return '<p class="note">' + echapper(t('scene_comptes_travail', { montant: enYes(montant, bon), prenom: prenomDeChaise(p, premier) || '?', n: n - 1 })) + '</p>';
+}
+
+/* ----- La scène sur les téléphones ----- */
+
+function demanderScene(code, chaise) { ecrireReponseScene('parties/' + code + '/scene/demandes/' + chaise, true); }
+function repondreScene(code, travailleur, reponse) { ecrireReponseScene('parties/' + code + '/scene/reponses/' + travailleur, reponse); }
+function ecrireReponseScene(chemin, valeur) {
+  base.ref(chemin).set(valeur).catch(function () {
+    var e = document.getElementById('erreurScene');
+    if (e) e.innerHTML = echapper(t('err_refuse'));
+  });
+}
+
+function ligneScene(texte, montant, yes) {
+  return '<tr><td>' + echapper(texte) + '</td><td' + (yes ? ' class="yes"' : '') + '><b>' + echapper(montant) + '</b></td></tr>';
+}
+
+// L'écran du travailleur w. Rend { html, attente } (attente : la clé à dire si rien ne vient).
+function sceneTravailleur(code, p, w, s, bon) {
+  var sc = p.scene, r = sc.roles[w], m = magasinDeChaise(r.commercant), art = m.articles[r.article].nom, tva = Math.round(r.prix * m.tva / (1 + m.tva));
+  var qui = prenomDeChaise(p, r.commercant), nom = qui || t('scene_robot', { magasin: m.nom }), rep = sc.reponses && sc.reponses[w], resu = sc.resultats && sc.resultats[w], h, fin = p.etat === 'finie';
+  var compte = '<div class="carte"><b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + w + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + w + '|YES'] || 0, bon)) + '</span>';
+  var retour = fin ? '' : '<p>' + echapper(t('scene_travailleur_retour', { chaise: w })) + '</p>';
+  h = '<p class="role client">' + echapper(t('scene_travailleur_titre')) + '</p>';
+  if (resu === 'fait') {
+    return { html: h + '<h2 class="ok">' + echapper(t('scene_travailleur_oui', { prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_oui_sens', { article: art })) + '</p><table>' +
+      ligneScene(t('scene_paye_bons'), enYes(r.prix - tva, bon), true) + ligneScene(t('scene_paye_tva'), enEuros(tva)) + '</table>' + compte + '</div>' + retour, attente: null };
+  }
+  if (rep === 'non') {
+    return { html: h + '<h2>' + echapper(t('scene_travailleur_non', { prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_non_sens')) + '</p>' + compte + '</div><p><b>' + echapper(t('scene_travailleur_non_question')) + '</b></p>' + retour, attente: null };
+  }
+  if (resu === 'impossible') {
+    return { html: h + '<h2>' + echapper(t('scene_travailleur_impossible', { prenom: nom, tva: enEuros(tva) })) + '</h2>' + compte + '</div>' + retour, attente: null };
+  }
+  if (fin) return { html: h + '<p>' + echapper(t('scene_travailleur_fin')) + '</p>' + compte + '</div>', attente: null };
+  h += '<p>' + echapper(t('scene_travailleur_fait', { nom: nomDuProjet(p, groupeDeChaise(w)) })) + '</p><p class="scene-montant yes">+ ' + echapper(enYes(r.montant, bon)) + '</p>' + compte +
+    '<br><span class="note">' + echapper(t('scene_travailleur_arrives', { avant: enYes((s['chaise:' + w + '|YES'] || 0) - r.montant, bon) })) + '</span></div>';
+  if (sc.demandes && sc.demandes[w]) {
+    return { html: h + '<p class="horloge">' + echapper(t(rep === 'oui' ? 'scene_travailleur_enregistre' : 'scene_travailleur_attend', { prenom: nom })) + '</p><p class="refus" id="lent"></p>',
+      attente: rep === 'oui' || !qui ? { delai: DELAI_CONNEXION_MS, cle: 'scene_regie_lente' } : { delai: DELAI_VENDEUR_MS, cle: 'acheteur_vendeur_lent' } };
+  }
+  h += '<h2>' + echapper(t(qui ? 'scene_travailleur_va' : 'scene_travailleur_va_robot', { chaise: r.commercant, magasin: m.nom, prenom: nom, article: art })) + '</h2>' +
+    '<div class="carte"><span class="note">' + echapper(t('scene_travailleur_dites')) + '</span><br><b>' + echapper(t('scene_travailleur_phrase')) + '</b></div>' +
+    '<button id="sceneProposer" onclick="demanderScene(\'' + code + '\',' + w + ')">' + echapper(t(qui ? 'scene_travailleur_proposer' : 'scene_travailleur_proposer_robot', { prenom: nom })) + '</button><p class="refus" id="erreurScene"></p>';
+  return { html: h, attente: null };
+}
+
+// L'écran du commerçant : un bloc par client (deux si les personnes sont en nombre impair).
+function sceneCommercant(code, p, moi, clients, s, bon) {
+  var sc = p.scene, m = magasinDeChaise(moi), h, i, w, r, tva, qui, rep, resu, fin = p.etat === 'finie', attend = false, reste = 0, noms = [];
+  for (i = 0; i < clients.length; i++) noms.push(prenomDeChaise(p, clients[i]) || '?');
+  h = '<p class="role commercant">' + echapper(t(fin ? 'scene_commercant_titre_fin' : (noms.length > 1 ? 'scene_commercant_titre_deux' : 'scene_commercant_titre'), { prenom: noms.join(' et ') })) + '</p>';
+  for (i = 0; i < clients.length; i++) {
+    w = clients[i]; r = sc.roles[w]; qui = noms[i]; tva = Math.round(r.prix * m.tva / (1 + m.tva));
+    rep = sc.reponses && sc.reponses[w]; resu = sc.resultats && sc.resultats[w];
+    h += '<div class="scene-client" id="sceneClient' + w + '">';
+    if (resu === 'fait') {
+      h += '<h2 class="ok">' + echapper(t('scene_commercant_oui', { de_prenom: deBon(qui) })) + '</h2><p>' + echapper(t('scene_commercant_oui_sens')) + '</p><table>' +
+        ligneScene(t('scene_recu_bons'), '+ ' + enYes(r.prix - tva, bon), true) + ligneScene(t('scene_recu_tva'), '+ ' + enEuros(tva)) + '</table>';
+    } else if (rep === 'non') {
+      h += '<h2>' + echapper(t('scene_commercant_non', { de_prenom: deBon(qui) })) + '</h2><p>' + echapper(t('scene_commercant_non_sens')) + '</p><p><b>' + echapper(t('scene_commercant_non_question')) + '</b></p>';
+    } else if (resu === 'impossible') {
+      h += '<h2>' + echapper(t('scene_commercant_impossible', { de_prenom: deBon(qui), tva: enEuros(tva) })) + '</h2>';
+    } else if (fin) {
+      h += '<p>' + echapper(t('scene_commercant_fin', { prenom: qui })) + '</p>';
+    } else {
+      reste++;
+      h += '<p>' + echapper(t('scene_commercant_travail', { prenom: qui, nom: nomDuProjet(p, groupeDeChaise(w)) })) + '</p>';
+      if (rep === 'oui') { h += '<p class="horloge">' + echapper(t('scene_commercant_enregistre')) + '</p>'; attend = true; }
+      else if (sc.demandes && sc.demandes[w]) {
+        h += '<div class="carte"><b>' + echapper(t('scene_commercant_veut', { prenom: qui, article: m.articles[r.article].nom, prix: enEuros(r.prix) })) + '</b><table>' +
+          ligneScene(t('scene_commercant_bons'), enYes(r.prix - tva, bon), true) + ligneScene(t('scene_commercant_tva', { taux: Math.round(m.tva * 100) }), enEuros(tva)) + '</table></div>' +
+          '<div class="carte"><b>' + echapper(t('scene_commercant_quoi')) + '</b><br>' + echapper(t('scene_commercant_quoi_suite')) + '</div><h2>' + echapper(t('scene_commercant_question')) + '</h2>' +
+          '<button class="second scene-choix" id="sceneOui' + w + '" onclick="repondreScene(\'' + code + '\',' + w + ',\'oui\')">' + echapper(t('scene_commercant_accepte')) + '</button>' +
+          '<button class="second scene-choix" id="sceneNon' + w + '" onclick="repondreScene(\'' + code + '\',' + w + ',\'non\')">' + echapper(t('scene_commercant_refuse')) + '</button>' +
+          '<p class="note">' + echapper(t('scene_commercant_libre')) + '</p>';
+      } else h += '<p class="horloge">' + echapper(t('scene_commercant_attend', { prenom: qui })) + '</p>';
+    }
+    h += '</div>';
+  }
+  h += '<div class="carte"><b>' + echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + moi + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + moi + '|YES'] || 0, bon)) + '</span></div>' +
+    '<p class="refus" id="erreurScene"></p><p class="refus" id="lent"></p>';
+  if (!fin && reste === 0) h += '<p>' + echapper(t('scene_commercant_retour')) + '</p>';
+  return { html: h, attente: attend ? { delai: DELAI_CONNEXION_MS, cle: 'scene_regie_lente' } : null };
+}
+
+// Le téléphone d'une personne pendant la scène et à la fin (y compris si son projet n'a pas abouti).
+function afficherSceneJoueur(code, p, moi) {
+  var roles = (p.scene && p.scene.roles) || {}, s = soldes(relireJournal(p)), g = groupeDeChaise(moi.chaise), bon = nomBon(p.groupes && p.groupes[g]), clients = [], w, e, html, b = bilanDe(p);
+  for (w in roles) if (Object.prototype.hasOwnProperty.call(roles, w) && roles[w] && roles[w].commercant === moi.chaise) clients.push(parseInt(w, 10));
+  if (roles[moi.chaise]) e = sceneTravailleur(code, p, moi.chaise, s, bon);
+  else if (clients.length) e = sceneCommercant(code, p, moi.chaise, clients, s, bon);
+  else e = { html: '<h2>' + echapper(t('scene_non_titre')) + '</h2><p>' + echapper(t('scene_non_joueur', { nom: nomDuProjet(p, g), a: enYes(s['projet:' + g + '|YES'] || 0, bon), objectif: REGLAGES.objectifProjet })) + '</p><div class="carte"><b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + moi.chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + moi.chaise + '|YES'] || 0, bon)) + '</span><br><b>' +
+    echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + moi.chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + moi.chaise + '|YES'] || 0, bon)) + '</span></div>', attente: null };
+  html = '<p class="note">' + echapper(t('scene_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '</p>' + e.html;
+  if (p.etat === 'finie') {
+    if (b.demandes > 0) html += '<div class="carte"><b>' + echapper(phraseBilan(b)) + '</b><br>' + echapper(t('scene_debat_question')) + '</div>';
+    html += '<p class="ok">' + echapper(t('joueur_finie')) + '</p>' + blocEnveloppes(code, p, false, moi.chaise);
+  }
+  if (html === dernierEcranJoueur) return;             // le mouvement d'un autre ne coupe pas les minuteries
+  dernierEcranJoueur = html;
+  arreterHorloge();
+  if (minuterieAttente) clearTimeout(minuterieAttente);
+  if (minuterieTransfert) clearTimeout(minuterieTransfert);
+  minuterieAttente = null; minuterieTransfert = null;
+  montrer(html);
+  if (e.attente) {
+    minuterieAttente = setTimeout(function () {
+      var el = document.getElementById('lent');
+      if (el) el.innerHTML = echapper(t(e.attente.cle));
+    }, e.attente.delai);
+  }
 }
 
 /* ---------- JOUEUR : UN TOUR ---------- */
@@ -4208,7 +4808,7 @@ function afficherTourJoueur(code, p, moi) {
   var transfertOuvert = p.etat === 'en_cours' && !(enCours && !auDela);
   var signature = [p.etat, tour, r.role, prix, plafond, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
     s['chaise:' + moi.chaise + '|EUR'], s['chaise:' + moi.chaise + '|YES'], s['magasin:' + moi.chaise + '|EUR'], s['magasin:' + moi.chaise + '|YES'],
-    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour, estMembre(p, moi.chaise), accelere(p) ? p.acceleration : '', JSON.stringify(p.enveloppes || null)].join('|');
+    tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour, estMembre(p, moi.chaise), accelere(p) ? p.acceleration : ''].join('|');
   var html = '', m, art, autre, attente = null, dort, gv;
   if (signature === dernierEcranJoueur) return;
   dernierEcranJoueur = signature;
@@ -4233,10 +4833,7 @@ function afficherTourJoueur(code, p, moi) {
     html += '<div class="carte">' + boutonMembre(code, p, moi.chaise, bon) +
       '<details><summary>' + echapper(t('joueur_membre_pourquoi')) + '</summary>' + texteMembre(p, g) + '</details></div>';
   }
-  if (p.etat === 'finie') {
-    html += '<p class="ok">' + echapper(t('joueur_finie')) + '</p>';
-    html += blocEnveloppes(code, p, false, moi.chaise);
-  } else if (r.role === 'rien') {
+  if (r.role === 'rien') {
     html += '<p>' + echapper(t('joueur_rien')) + '</p>';
   } else {
     m = magasinDeChaise(r.course.vendeur);
