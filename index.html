@@ -1,10 +1,10 @@
-<!-- V3(37) TEST · L'Espoyr par le jeu · les comptes selon le rôle, le refus du commerçant aboutit -->
+<!-- V3(38) TEST · L'Espoyr par le jeu · le bilan de la scène finale selon les vraies réponses -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(37) TEST</title>
+<title>L'Espoyr par le jeu · V3(38) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -156,6 +156,7 @@ body.scene-finale main { max-width: none; padding: 0; }
 .sf-debat { background: #1e3a8a; color: #ffffff; padding: 5vh 5vw; min-height: 38vh; box-sizing: border-box; }
 .sf-debat p { font-size: 2vw; margin: 0; }
 .sf-debat h2 { font-size: 3.6vw; line-height: 1.2; margin: 1.5vh 0 0; }
+.sf-debat .sf-debat-suite { font-size: 2.6vw; line-height: 1.3; margin-top: 2vh; }
 .sf-boutons { text-align: center; }
 .sf-suite { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
 @media (max-width: 700px) {
@@ -163,7 +164,7 @@ body.scene-finale main { max-width: none; padding: 0; }
   .sf-image { width: 45vw; max-height: none; }
   .sf-bilan, .sf-debat { min-height: 0; padding: 20px 16px; }
   .sf h1, .sf-bulle h1, .sf-debat h2 { font-size: 24px; }
-  .sf-texte, .sf-bulle, .sf-debat p { font-size: 18px; }
+  .sf-texte, .sf-bulle, .sf-debat p, .sf-debat .sf-debat-suite { font-size: 18px; }
   .sf-note { font-size: 15px; }
   .sf-pointe { display: none; }
   .sf-bulle { margin-bottom: 16px; }
@@ -179,7 +180,7 @@ body.scene-finale main { max-width: none; padding: 0; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(37) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(38) TEST</p>
 </header>
 <div id="presentation"></div>
 <div id="qrPlein"></div>
@@ -1411,8 +1412,10 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : scene                     VERSION : 1.0.0          NIVEAU : 0
-   MODIFIE : rien (module nouveau, décisions de Didier du 25 déc. 2026, 08:31-09:41 : quand le
+   MODULE : scene                     VERSION : 1.1.0          NIVEAU : 0
+   MODIFIE : scene 1.0.0 -> 1.1.0 (Didier, 25 déc. 13:07-13:09) : bilanScene rend aussi `repondus`
+             et `acceptes` : le bilan ne compte que les vraies réponses.
+   (1.0.0 : module nouveau, décisions de Didier du 25 déc. 2026, 08:31-09:41 : quand le
              projet est financé, le jeu bascule ; la moitié des personnes devient le travailleur
              qui a réalisé le projet, reçoit la valeur entière du projet, et va acheter en bons
              chez l'autre moitié, restée commerçante, qui accepte ou refuse).
@@ -1436,7 +1439,7 @@ function qrSvg(texte, taillePx) {
    - Ce qui ne mène nulle part : rien.
    ========================================================================== */
 
-var SCENE_VERSION = '1.0.0';
+var SCENE_VERSION = '1.1.0';
 
 // e : { cercles: [{ g, personnes, projet (centimes) }], objectif (centimes), tour, tours }.
 // finances : les cercles qui joueront la scène (des personnes, et l'objectif atteint).
@@ -1502,9 +1505,10 @@ function ecrituresTravail(e) {
 
 // Le compte des réponses. e : { roles: { travailleur: { commercant } }, reponses: { travailleur:
 // 'oui' | 'non' }, resultats: { travailleur: 'fait' | 'impossible' } }. Un « oui » ne compte
-// qu'une fois payé. complet : il n'y a plus rien à attendre. L'assiette est `demandes`.
+// qu'une fois payé. complet : il n'y a plus rien à attendre. L'assiette est `demandes` ; celle
+// du bilan est `repondus` (les vraies réponses), dont `acceptes` ont dit oui, payés ou non.
 function bilanScene(e) {
-  var b = { demandes: 0, commercants: 0, oui: 0, non: 0, impossible: 0, sansReponse: 0, complet: false }, w, vus = {}, c;
+  var b = { demandes: 0, commercants: 0, oui: 0, non: 0, impossible: 0, sansReponse: 0, repondus: 0, acceptes: 0, complet: false }, w, vus = {}, c;
   if (!e || !e.roles || !e.reponses || !e.resultats) throw new Error('bilanScene : paramètres manquants');
   for (w in e.roles) {
     if (!Object.prototype.hasOwnProperty.call(e.roles, w) || !e.roles[w]) continue;   // liste à trous
@@ -1516,15 +1520,24 @@ function bilanScene(e) {
     else if (e.resultats[w] === 'impossible') b.impossible++;
     else b.sansReponse++;
   }
+  b.repondus = b.demandes - b.sansReponse;
+  b.acceptes = b.oui + b.impossible;
   b.complet = b.demandes > 0 && b.sansReponse === 0;
   return b;
 }
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.29.0         BUILD : V3(37) TEST
+   MODULE : jeu (index.html)          VERSION : 1.30.0         BUILD : V3(38) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places, qr et scene, niveau 0, et reassort, niveau 1, chargés plus haut)
-   MODIFIE : jeu 1.28.0 -> 1.29.0 (Didier, 25 déc. 12:13-12:17) :
+   MODIFIE : jeu 1.29.0 -> 1.30.0 (Didier, 25 déc. 13:07-13:09) : le bilan de la scène finale
+             · a un texte par résultat (tous, certains, personne) et une nouvelle question de débat ;
+             · ne compte que les vraies réponses ; personne n'a répondu : il le dit, sans chiffre.
+     DÉCIDE : la régie ne ferme pas la scène tant qu'un « oui » n'est pas payé.
+     AUTRE OPTION : un seul texte pour tous les cas.
+     CE QUE ÇA COÛTE : le chiffre peut porter sur moins de commerçants qu'il n'y en a ; la ligne
+       « Sans réponse » le dit.
+   (1.29.0 : jeu 1.28.0 -> 1.29.0 (Didier, 25 déc. 12:13-12:17) :
              · commerçant, on ne voit que son magasin ; client, son compte en grand et son magasin
                en tout petit dessous, avec le transfert (carteSoldes) ;
              · le commerçant peut rendre la monnaie en euros, ou refuser la vente (refus/T/c :
@@ -1532,7 +1545,7 @@ function bilanScene(e) {
                robot qui n'en donnait aucun renvoyait sans fin la même proposition.
      DÉCIDE : une vente refusée est définitive ; ce tour est réglé pour les deux, rien n'est écrit au journal.
      AUTRE OPTION : lire la limite « 0 » comme « ni reçus, ni rendus ».
-     CE QUE ÇA COÛTE : règles à republier ; une vente refusée ne rapporte rien au projet.
+     CE QUE ÇA COÛTE : règles à republier ; une vente refusée ne rapporte rien au projet.)
    (1.28.0 : jeu 1.27.0 -> 1.28.0 (Didier, 25 déc. 11:23-11:43) : dès que le projet reçoit ses
              premiers bons, un Gaulois arrive à gauche du seau et dit sa phrase (montrerGaulois).
      DÉCIDE : il reste jusqu'à la scène finale ; le bonhomme « merci » arrive toujours à droite.
@@ -1921,7 +1934,7 @@ function bilanScene(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(37) TEST';
+var BUILD = 'V3(38) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Yes';                       // nom du bon tant que la régie n'en a pas choisi
@@ -2363,11 +2376,20 @@ var CLES = {
   scene_bilan_aucun: 'Aucun commerçant n\'a accepté d\'être payé en bons.',
   scene_bilan_demandes: 'Les bons ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
   scene_bilan_demande: 'Les bons ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
-  scene_bilan_sens: 'Là où les bons ont été acceptés, le travail fait pour le cercle a permis d\'acheter. Là où ils ont été refusés, le travailleur les garde, sans pouvoir les dépenser dans ce magasin.',
+  scene_bilan_aucun_partiel: 'Parmi ceux qui ont répondu, aucun commerçant n\'a accepté d\'être payé en bons.',
+  scene_bilan_attendu: 'Le commerçant n\'a pas encore répondu.',
+  scene_bilan_attendus: 'Les commerçants n\'ont pas encore répondu.',
+  scene_sens_tous: 'Le travail est fait, et le travailleur a pu acheter avec ses bons.',
+  scene_sens_tous_fin: 'Il est prêt à recommencer pour le village !',
+  scene_sens_certains: 'Là où ses bons ont été acceptés, le travailleur a pu acheter : il est prêt à continuer. Là où ils ont été refusés, il se demande pourquoi il travaillerait encore pour la communauté.',
+  scene_sens_certains_fin: 'Et là, nous sommes tous perdants.',
+  scene_sens_aucun: 'Le travail est fait, mais le travailleur ne peut rien acheter avec ses bons. Il ne travaillera plus pour la communauté.',
+  scene_sens_aucun_fin: 'Nous sommes tous perdants.',
   scene_bilan_sans_reponse: 'Sans réponse : {n}.',
   scene_bilan_impossible: 'Achats acceptés mais non payés, faute d\'euros pour la TVA : {n}.',
   scene_debat: 'Parlons-en ensemble',
-  scene_debat_question: 'Si personne n\'accepte cette valeur, pouvons-nous encore construire ensemble ?',
+  scene_debat_question: 'Si personne n\'accepte nos bons, qui fera le travail que les Romains refusent de payer ?',
+  scene_debat_suite: 'Ou préférons-nous rester sous leur domination… et continuer à râler ?',
   scene_non_titre: 'Le travail n\'a pas pu être payé.',
   scene_non_pourquoi: 'Pourquoi ?',
   scene_non_jauge: 'Le projet « {nom} » a reçu {a} sur les {objectif} nécessaires.',
@@ -4639,6 +4661,10 @@ function continuerScene() { sceneQuestion = true; if (dernierePartie) afficherRe
 function terminerScene(code) {
   if (ecritureEnVol) { setTimeout(function () { terminerScene(code); }, 300); return; }   // un paiement s'écrit : il passe d'abord
   if (!dernierePartie || dernierePartie.etat !== 'scene') return;
+  var sc = dernierePartie.scene || {}, w;
+  for (w in (sc.reponses || {})) {                      // un « oui » pas encore payé passerait pour une absence de réponse
+    if (Object.prototype.hasOwnProperty.call(sc.reponses, w) && sc.reponses[w] === 'oui' && !(sc.resultats && sc.resultats[w])) { setTimeout(function () { terminerScene(code); }, 300); return; }
+  }
   base.ref('parties/' + code + '/etat').set('finie').catch(function () {
     var e = document.getElementById('erreurScene');
     if (e) e.innerHTML = echapper(t('err_refuse'));
@@ -4651,9 +4677,20 @@ function bonsCourts(centimes, bon) { return enYes(centimes, bon).replace(',00 ',
 // La phrase du compte des réponses. Une réponse par commerçant : on compte les commerçants ;
 // si l'un d'eux a reçu deux clients, on compte les demandes.
 function phraseBilan(b) {
-  if (b.commercants !== b.demandes) return t(b.oui > 1 ? 'scene_bilan_demandes' : 'scene_bilan_demande', { oui: b.oui, n: b.demandes });
-  if (b.oui === 0) return t('scene_bilan_aucun');
-  return t(b.oui > 1 ? 'scene_bilan_commercants' : 'scene_bilan_commercant', { oui: b.oui, n: b.commercants });
+  if (b.repondus === 0) return t(b.commercants > 1 ? 'scene_bilan_attendus' : 'scene_bilan_attendu');
+  if (b.acceptes === 0) return t(b.sansReponse > 0 ? 'scene_bilan_aucun_partiel' : 'scene_bilan_aucun');
+  if (b.commercants !== b.demandes) return t(b.acceptes > 1 ? 'scene_bilan_demandes' : 'scene_bilan_demande', { oui: b.acceptes, n: b.repondus });
+  return t(b.acceptes > 1 ? 'scene_bilan_commercants' : 'scene_bilan_commercant', { oui: b.acceptes, n: b.repondus });
+}
+
+// Ce que le résultat veut dire pour le travailleur. Rien à dire tant qu'aucun achat n'est fait ni refusé.
+function sensBilan(b) {
+  var texte, fin;
+  if (b.oui === 0 && b.non === 0) return '';
+  if (b.oui === 0) { texte = t('scene_sens_aucun'); fin = t('scene_sens_aucun_fin'); }
+  else if (b.non === 0) { texte = t('scene_sens_tous'); fin = t('scene_sens_tous_fin'); }
+  else { texte = t('scene_sens_certains'); fin = t('scene_sens_certains_fin'); }
+  return '<p class="sf-texte">' + echapper(texte) + ' <b>' + echapper(fin) + '</b></p>';
 }
 
 function nomDuProjet(p, g) { var pr = projetDuGroupe(p, g); return pr ? pr.nom : ''; }
@@ -4694,10 +4731,10 @@ function blocScene(p) {
       '<p class="sf-note">' + echapper(t('scene_non_suite')) + '</p></div>';
   }
   if (p.etat === 'finie') {
-    h = '<div class="sf sf-bilan"><p class="sf-compte">' + b.oui + ' / ' + b.demandes + '</p><div><h1>' + echapper(phraseBilan(b)) + '</h1><p class="sf-texte">' + echapper(t('scene_bilan_sens')) + '</p>';
-    if (b.sansReponse > 0) h += '<p class="sf-note">' + echapper(t('scene_bilan_sans_reponse', { n: b.sansReponse })) + '</p>';
+    h = '<div class="sf sf-bilan">' + (b.repondus > 0 ? '<p class="sf-compte">' + b.acceptes + ' / ' + b.repondus + '</p>' : '') + '<div><h1>' + echapper(phraseBilan(b)) + '</h1>' + sensBilan(b);
+    if (b.sansReponse > 0 && b.repondus > 0) h += '<p class="sf-note">' + echapper(t('scene_bilan_sans_reponse', { n: b.sansReponse })) + '</p>';
     if (b.impossible > 0) h += '<p class="sf-note">' + echapper(t('scene_bilan_impossible', { n: b.impossible })) + '</p>';
-    return h + jaugesNonFinancees(p, non) + '</div></div><div class="sf-debat"><p>' + echapper(t('scene_debat')) + '</p><h2>' + echapper(t('scene_debat_question')) + '</h2></div>';
+    return h + jaugesNonFinancees(p, non) + '</div></div><div class="sf-debat"><p>' + echapper(t('scene_debat')) + '</p><h2>' + echapper(t('scene_debat_question')) + '</h2><p class="sf-debat-suite">' + echapper(t('scene_debat_suite')) + '</p></div>';
   }
   if (sceneAnnonce(p)) {
     h = '<div class="sf">' + image + '<div class="sf-droite"><div class="sf-bulle"><h1>' + echapper(noms.length > 1 ? t('scene_annonce_titres', { noms: noms.join(', ') }) : t('scene_annonce_titre', { nom: noms.join('') })) + '</h1>' +
@@ -4840,7 +4877,7 @@ function afficherSceneJoueur(code, p, moi) {
     echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + moi.chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + moi.chaise + '|YES'] || 0, bon)) + '</span></div>', attente: null };
   html = '<p class="note">' + echapper(t('scene_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '</p>' + e.html;
   if (p.etat === 'finie') {
-    if (b.demandes > 0) html += '<div class="carte"><b>' + echapper(phraseBilan(b)) + '</b><br>' + echapper(t('scene_debat_question')) + '</div>';
+    if (b.demandes > 0) html += '<div class="carte"><b>' + echapper(phraseBilan(b)) + '</b><br>' + echapper(t('scene_debat_question')) + ' ' + echapper(t('scene_debat_suite')) + '</div>';
     html += '<p class="ok">' + echapper(t('joueur_finie')) + '</p>' + blocEnveloppes(code, p, false, moi.chaise);
   }
   if (html === dernierEcranJoueur) return;             // le mouvement d'un autre ne coupe pas les minuteries
