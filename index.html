@@ -1,10 +1,10 @@
-<!-- V3(47) TEST · L'Espoyr par le jeu · cercles de 6, 8, 10 ou 12 chaises -->
+<!-- V3(48) TEST · L'Espoyr par le jeu · la caisse du commerçant -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(47) TEST</title>
+<title>L'Espoyr par le jeu · V3(48) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -223,7 +223,7 @@ body.scene-finale main { max-width: none; padding: 0; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(47) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(48) TEST</p>
 </header>
 <div id="bandeau"></div>
 <div id="presentation"></div>
@@ -1721,8 +1721,16 @@ function bilanScene(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.39.0         BUILD : V3(47) TEST
+   MODULE : jeu (index.html)          VERSION : 1.40.0         BUILD : V3(48) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places, qr et scene, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.39.0 -> 1.40.0 (Didier, 26 déc. 13:05 et 13:22, sur maquette) :
+             · le commerçant lit ce que contient sa caisse sous l'annonce de son rôle ; la première
+               fois, une phrase dit d'abord ce que chaque caisse reçoit au départ (fondsMagasin) ;
+             · texte « Devenir Gaulois » : plus de Gaulois, plus de bons dans le pot commun.
+     DÉCIDE : la première fois se lit dans la partie : aucune vente encore acceptée ni refusée par une
+               personne à cette chaise.
+     AUTRE OPTION : compter depuis l'arrivée de la personne (perdu si elle recharge la page).
+     CE QUE ÇA COÛTE : après une accélération, la phrase vient à la première vente faite soi-même.
    MODIFIE : jeu 1.38.0 -> 1.39.0 (Didier, 26 déc. 08:23-08:42, sur simulation et maquette) :
              · la régie choisit 6, 8, 10 ou 12 chaises par cercle ; le jeu propose la taille qui
                laisse le moins de robots (module places) ; elle est rangée dans la partie
@@ -2211,7 +2219,7 @@ function bilanScene(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(47) TEST';
+var BUILD = 'V3(48) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Espoyr';                    // nom proposé d'avance à la régie, qui peut le changer
@@ -2618,6 +2626,8 @@ var CLES = {
   acheteur_prix_robot: 'Ce magasin est tenu par un robot : son prix va s\'afficher ici.',
   acheteur_enregistre: '{magasin} (chaise {chaise}) a accepté votre proposition. La régie enregistre votre paiement…',
   vendeur_titre: '🏪 Ce tour-ci, vous êtes COMMERÇANT : restez à votre chaise, un client vient chez vous',
+  vendeur_caisse_sages: 'Le conseil des sages a décidé que chaque entrepreneur aurait, au départ, {n} {bons} dans sa caisse.',
+  vendeur_caisse: 'Dans votre caisse :',
   vendeur_client: 'Votre client, {qui}, veut vous acheter {qte} × {article}.',
   vendeur_client_prix: 'Votre client, {qui}, veut vous acheter {qte} × {article} au prix de {prix}.',
   vendeur_robot: 'un robot',
@@ -2941,7 +2951,7 @@ var CLES = {
   joueur_membre_gratuit: 'C\'est gratuit : rien n\'est pris sur votre compte.',
   joueur_membre_projet_vote: 'Avec ce pot, nous finançons le projet que nous avons choisi ensemble : « {nom} », sans demander un euro d\'impôt de plus.',
   joueur_membre_projet_impose: 'Avec ce pot, nous finançons le projet de notre cercle : « {nom} », sans demander un euro d\'impôt de plus.',
-  joueur_membre_vite: 'Plus nous sommes de Gaulois, plus vite le projet se réalise.',
+  joueur_membre_vite: 'Plus nous sommes de Gaulois, plus il y a de {bons} dans le pot commun. Sans {bons} dans le pot commun, pas de financement des projets, par Toutatis !',
   joueur_membre_bouton: 'Devenir Gaulois',
   joueur_membre_fait: '✔ Vous faites partie des Gaulois : à chaque tour, {part} {bon} sont versés en votre nom dans le pot commun de votre cercle ({cercle} partagés entre les {personnes} personnes du cercle). Rien n\'est pris sur votre compte.',
   joueur_membre_pourquoi: 'Pourquoi devenir Gaulois ?',
@@ -4043,7 +4053,7 @@ function texteMembre(p, g) {
     '<p>' + echapper(t('joueur_membre_agir')) + '</p>' +
     '<p>' + echapper(t('joueur_membre_pot', { bon: nomBon(p.groupes && p.groupes[g]) })) + ' <b>' + echapper(t('joueur_membre_gratuit')) + '</b></p>' +
     '<p>' + echapper(t(p.vote.actif ? 'joueur_membre_projet_vote' : 'joueur_membre_projet_impose', { nom: nomProjetSalle(p, g) })) + '</p>' +
-    '<p><b>' + echapper(t('joueur_membre_vite')) + '</b></p>';
+    '<p><b>' + echapper(t('joueur_membre_vite', { bon: nomBon(p.groupes && p.groupes[g]) })) + '</b></p>';
 }
 
 // Le bouton, ou ce qu'il a fait.
@@ -5900,13 +5910,16 @@ var REFUS_TRANSFERT = {
 // Les soldes, EN HAUT de l'écran (Didier, 18 déc.), selon le rôle du tour (Didier, 25 déc.) :
 // commerçant, le magasin seul ; sinon le compte en grand et le magasin en tout petit dessous,
 // avec le transfert du magasin vers le compte. La réponse d'un transfert se lit dans les deux cas.
-function carteSoldes(code, chaise, s, bon, tr, ouvert, commercant) {
+// caisse (commerçant avant sa vente, Didier, 26 déc.) : null, ou { premiere } ; la carte dit alors
+// « Dans votre caisse », et la première fois ce que chaque caisse a reçu au départ.
+function carteSoldes(code, chaise, s, bon, tr, ouvert, commercant, caisse) {
   var h = '<div class="carte" id="soldes">';
   function montants(compte) {
     return echapper(enEuros(s[compte + chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s[compte + chaise + '|YES'] || 0, bon)) + '</span>';
   }
   if (commercant) {
-    h += '<b>' + echapper(t('commun_votre_magasin')) + '</b> <span class="solde-grand">' + montants('magasin:') + '</span>';
+    if (caisse && caisse.premiere) h += '<p id="caisseDepart">' + echapper(t('vendeur_caisse_sages', { n: REGLAGES.fondsMagasin, bon: bon })) + '</p>';
+    h += '<b>' + echapper(t(caisse ? 'vendeur_caisse' : 'commun_votre_magasin')) + '</b> <span class="solde-grand">' + montants('magasin:') + '</span>';
   } else {
     h += '<b>' + echapper(t('commun_votre_compte')) + '</b> <span class="solde-grand">' + montants('chaise:') + '</span>';
     h += '<div class="solde-petit">' + echapper(t('commun_votre_magasin')) + ' ' + montants('magasin:') + '</div>';
@@ -5937,6 +5950,20 @@ function carteSoldes(code, chaise, s, bon, tr, ouvert, commercant) {
     h += '<button onclick="transferer(\'' + code + '\',' + chaise + ')">' + echapper(t('transfert_confirmer')) + '</button><p class="refus" id="erreurTransfert"></p></details>';
   }
   return h + '</div>';
+}
+
+// Une personne a-t-elle déjà, à cette chaise, accepté ou refusé une vente à un tour précédent ?
+// Les ventes d'un robot n'ont ni accord ni refus dans la partie. Lecture seule.
+function premiereVente(p, chaise) {
+  var u, c, l;
+  for (u = 1; u < p.tour; u++) {
+    l = (p.courses && p.courses[u]) || {};
+    for (c in l) {
+      if (!Object.prototype.hasOwnProperty.call(l, c) || !l[c] || l[c].vendeur !== chaise) continue;
+      if ((p.accords && p.accords[u] && p.accords[u][c]) || refusDe(p, u, c) === 'vente') return false;
+    }
+  }
+  return true;
 }
 
 // Le réassort de ce magasin, vu par son propriétaire : la facture et les livraisons du tour,
@@ -5989,7 +6016,7 @@ function afficherTourJoueur(code, p, moi) {
   var signature = [p.etat, tour, r.role, prix, plafond, refuse, dem ? dem.envoi : '', res ? res.envoi + res.statut : '', fait, acceptee,
     s['chaise:' + moi.chaise + '|EUR'], s['chaise:' + moi.chaise + '|YES'], s['magasin:' + moi.chaise + '|EUR'], s['magasin:' + moi.chaise + '|YES'],
     tr ? tr.envoi + (tr.verdict ? tr.verdict.statut : '') : '', transfertOuvert, reass.signature, tourArrivee === tour, estMembre(p, moi.chaise), accelere(p) ? p.acceleration : ''].join('|');
-  var html = '', m, art, autre, attente = null, dort, gv;
+  var html = '', m, art, autre, attente = null, dort, gv, caisseSousRole;
   if (signature === dernierEcranJoueur) {
     // Le formulaire reste tel quel ; seules la prime et la part du projet suivent les achats des autres.
     if (apercu && document.getElementById('choixMonnaie') && (apercu.jauge !== (s['projet:' + g + '|YES'] || 0) || apercu.soldePot !== (s['pot:' + g + '|YES'] || 0))) {
@@ -6012,7 +6039,9 @@ function afficherTourJoueur(code, p, moi) {
   if (tourArrivee === tour && p.etat === 'en_cours') {
     html += '<p class="ok">' + echapper(t('joueur_retard', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom, g: g })) + '</p>';
   }
-  html += carteSoldes(code, moi.chaise, s, bon, tr, transfertOuvert, r.role === 'vendeur');
+  // Le commerçant lit d'abord son rôle, puis sa caisse ; une fois la vente faite, elle revient en haut, avec le ticket.
+  caisseSousRole = r.role === 'vendeur' && !(fait && res && res.ticket);
+  if (!caisseSousRole) html += carteSoldes(code, moi.chaise, s, bon, tr, transfertOuvert, r.role === 'vendeur', null);
   html += reass.html;
   // Le bouton reste offert pendant la partie (arrivée tardive, ou pas encore décidé), sans texte
   // autour (Didier, 20 déc. 08:43) ; le pourquoi reste replié dessous.
@@ -6059,7 +6088,8 @@ function afficherTourJoueur(code, p, moi) {
         if (!(p.accords && p.accords[tour] && p.accords[tour][chaiseAchat] === res.envoi)) html += '<p class="note">' + echapper(t('vendeur_par_robot')) + '</p>';
         html += ticketVendeur(res.ticket, autre, art, r.course, bon, tour);
       } else {
-        html += '<p class="role commercant">' + echapper(t('vendeur_titre')) + '</p><h2>' + echapper(t(enCours && !aCorriger && !venteRefusee ? 'vendeur_client_prix' : 'vendeur_client', {
+        html += '<p class="role commercant">' + echapper(t('vendeur_titre')) + '</p>' +
+          carteSoldes(code, moi.chaise, s, bon, tr, transfertOuvert, true, { premiere: premiereVente(p, moi.chaise) }) + '<h2>' + echapper(t(enCours && !aCorriger && !venteRefusee ? 'vendeur_client_prix' : 'vendeur_client', {
           qui: prenomDeChaise(p, r.chaiseAutre) || t('vendeur_robot'), qte: r.course.qte, article: art.nom, prix: enCours ? enEuros(dem.prix) : '' })) + '</h2>';
         gv = cercleDeVacances(r.chaiseAutre, r.course) === null ? null : groupeDeChaise(r.chaiseAutre);
         if (gv !== null) html += '<p class="ok">' + echapper(t('vendeur_visiteur', { g: gv, bon: nomBon(p.groupes && p.groupes[gv]) })) + '</p>';
