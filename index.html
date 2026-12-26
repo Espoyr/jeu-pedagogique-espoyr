@@ -1,10 +1,10 @@
-<!-- V3(48) TEST · L'Espoyr par le jeu · la caisse du commerçant -->
+<!-- V3(49) TEST · L'Espoyr par le jeu · pourquoi le pot n'a pas assez -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(48) TEST</title>
+<title>L'Espoyr par le jeu · V3(49) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -223,7 +223,7 @@ body.scene-finale main { max-width: none; padding: 0; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(48) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(49) TEST</p>
 </header>
 <div id="bandeau"></div>
 <div id="presentation"></div>
@@ -1721,8 +1721,15 @@ function bilanScene(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.40.0         BUILD : V3(48) TEST
+   MODULE : jeu (index.html)          VERSION : 1.41.0         BUILD : V3(49) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places, qr et scene, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.40.0 -> 1.41.0 (Didier, 26 déc. 14:58 et 15:00) :
+             · quand le pot ne peut pas payer la prime, le ticket et l'aperçu avant l'envoi disent
+               pourquoi : personne n'est encore Gaulois dans le cercle, ou pas assez de Gaulois.
+     DÉCIDE : cela se lit à l'affichage, dans le cercle du client, dont le pot paie.
+     AUTRE OPTION : ranger la raison dans le ticket (une donnée de plus, qui se déduit déjà).
+     CE QUE ÇA COÛTE : un client qui devient Gaulois après son achat voit son ticket passer au
+               second texte, vrai lui aussi.
    MODIFIE : jeu 1.39.0 -> 1.40.0 (Didier, 26 déc. 13:05 et 13:22, sur maquette) :
              · le commerçant lit ce que contient sa caisse sous l'annonce de son rôle ; la première
                fois, une phrase dit d'abord ce que chaque caisse reçoit au départ (fondsMagasin) ;
@@ -2219,7 +2226,7 @@ function bilanScene(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(48) TEST';
+var BUILD = 'V3(49) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Espoyr';                    // nom proposé d'avance à la régie, qui peut le changer
@@ -2681,7 +2688,8 @@ var CLES = {
   payer_en_yes_projet: '+ {projet} pour le projet de votre cercle, « {nom} » (déjà {a} sur {objectif}), payés par le pot commun',
   payer_en_yes_projet_moins: 'Le pot commun lui donne tout ce qu\'il a, sauf {reserve} gardés pour payer les primes.',
   payer_en_yes_projet_rien: 'Rien pour le projet de votre cercle, « {nom} », cette fois-ci : le pot commun garde {reserve} pour payer les primes.',
-  payer_en_yes_pot_vide: 'Le pot commun n\'a plus assez : pas de prime pour vous, ni rien pour le projet de votre cercle.',
+  payer_en_yes_sans_gaulois: 'Personne n\'est encore devenu Gaulois dans votre cercle : le pot commun n\'a donc pas assez de {bons}. C\'est pour cette raison qu\'il n\'y aura ni prime pour vous, ni rien pour le projet.',
+  payer_en_yes_pot_vide: 'Le pot commun n\'a pas assez de {bons} : il n\'y aura ni prime pour vous, ni rien pour le projet. Plus nous serons de Gaulois, plus il se remplira.',
   payer_solde_insuffisant: 'Votre solde en {bons} est insuffisant : vous en avez {solde}. Donnez moins de bons et complétez en euros.',
   payer_trop_de_yes: 'Vous pouvez donner au plus {max} ici. Les bons ne se rendent jamais en euros, et la TVA se paie en euros. Diminuez vos bons et complétez en euros.',
   payer_pas_de_monnaie: 'Compte juste : pas de monnaie à rendre. Donnez un peu plus d\'euros pour recevoir votre monnaie en bons, avec une prime et une part pour le projet de votre cercle.',
@@ -2765,7 +2773,8 @@ var CLES = {
   ticket_projet_rien: 'Le projet « {nom} » ne reçoit rien cette fois-ci : le pot commun garde {reserve} pour payer les primes. Il en reste à {jauge} sur {objectif}.',
   ticket_objectif: '🏆 Bravo ! Le projet « {nom} » a atteint ses {objectif} grâce à vous tous.',
   ticket_euros_rien: 'Vous avez pris votre monnaie en euros : ni prime pour vous, ni rien pour votre projet.',
-  ticket_pot_vide: 'Le pot commun n\'avait plus assez : pas de prime ni de part du projet cette fois-ci.',
+  ticket_sans_gaulois: 'Personne n\'est encore devenu Gaulois dans votre cercle : le pot commun n\'a donc pas assez de {bons}. C\'est pour cette raison que vous n\'avez pas reçu de prime, et que le projet n\'a rien reçu non plus !',
+  ticket_pot_vide: 'Le pot commun n\'avait pas assez de {bons} : vous n\'avez pas reçu de prime, et le projet n\'a rien reçu non plus. Plus nous serons de Gaulois, plus il se remplira.',
   ticket_retourne: '👏 Merci, votre achat est conclu ! Retournez vite à votre chaise {chaise} : au prochain tour, c\'est vous qui tenez votre commerce, {magasin}, et un client va venir vous acheter quelque chose.',
   ticket_vente_faite: 'Vente faite : {prix}',
   ticket_vente_detail: '{prenom} vous a acheté {qte} × {article}.',
@@ -6019,10 +6028,11 @@ function afficherTourJoueur(code, p, moi) {
   var html = '', m, art, autre, attente = null, dort, gv, caisseSousRole;
   if (signature === dernierEcranJoueur) {
     // Le formulaire reste tel quel ; seules la prime et la part du projet suivent les achats des autres.
-    if (apercu && document.getElementById('choixMonnaie') && (apercu.jauge !== (s['projet:' + g + '|YES'] || 0) || apercu.soldePot !== (s['pot:' + g + '|YES'] || 0))) {
+    if (apercu && document.getElementById('choixMonnaie') && (apercu.jauge !== (s['projet:' + g + '|YES'] || 0) || apercu.soldePot !== (s['pot:' + g + '|YES'] || 0) || apercu.gaulois !== membresDuCercle(p, g).length)) {
       apercu.jauge = s['projet:' + g + '|YES'] || 0;
       apercu.resteProjet = resteAuProjet(s, g);
       apercu.soldePot = s['pot:' + g + '|YES'] || 0;
+      apercu.gaulois = membresDuCercle(p, g).length;
       majMonnaie();
     }
     return;
@@ -6063,7 +6073,7 @@ function afficherTourJoueur(code, p, moi) {
       if (fait && res && res.ticket) {
         // Une personne arrivée en cours de partie lit que cet achat est celui du robot qu'elle remplace.
         if (/^robot/.test(res.envoi || '')) html += '<p class="note">' + echapper(t('acheteur_par_robot')) + '</p>';
-        html += ticketAcheteur(res.ticket, m, art, r.course, bon, projetDuGroupe(p, g), tour, moi.chaise, dem ? dem.rendu : '', !prenomDeChaise(p, r.course.vendeur));
+        html += ticketAcheteur(res.ticket, m, art, r.course, bon, projetDuGroupe(p, g), tour, moi.chaise, dem ? dem.rendu : '', !prenomDeChaise(p, r.course.vendeur), membresDuCercle(p, g).length);
       } else if (venteRefusee) {
         html += '<p class="role client">' + echapper(t('acheteur_titre')) + '</p><p class="refus" id="venteRefusee">' + echapper(t('acheteur_vente_refusee', { magasin: m.nom, chaise: r.course.vendeur })) + '</p>';
         if (tour < REGLAGES.tours) html += '<p class="ok">' + echapper(t('acheteur_vente_refusee_suite', { chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '</p>';
@@ -6079,7 +6089,7 @@ function afficherTourJoueur(code, p, moi) {
         html += '<p class="horloge">' + echapper(t('acheteur_attend_vendeur', { magasin: m.nom })) + '</p><p class="refus" id="lent"></p>';
         attente = { delai: DELAI_VENDEUR_MS, cle: 'acheteur_vendeur_lent' };
       } else {
-        html += formulairePaiement(code, tour, moi.chaise, prix, m, art, r.course, s, bon, res, dem, projetDuGroupe(p, g), g, plafond, refuse === 'monnaie');
+        html += formulairePaiement(code, tour, moi.chaise, prix, m, art, r.course, s, bon, res, dem, projetDuGroupe(p, g), g, plafond, refuse === 'monnaie', membresDuCercle(p, g).length);
       }
     } else {
       autre = nomAcheteur(p, r.chaiseAutre);
@@ -6245,7 +6255,8 @@ function dePrenom(prenom) {
   return (/^[aeiouhàâéèêëîïôûü]/i.test(prenom) ? 'd\'' : 'de ') + prenom;
 }
 
-function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, res, dem, projet, g, plafond, toutEnEuros) {
+// gaulois : le nombre de Gaulois du cercle du client.
+function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, res, dem, projet, g, plafond, toutEnEuros, gaulois) {
   var mesYes = sld['chaise:' + chaise + '|YES'] || 0;
   var tva = Math.round(prix * m.tva / (1 + m.tva));
   var maxYes = Math.min(Math.floor((prix - tva) * REGLAGES.plafondClientYes), mesYes);
@@ -6270,7 +6281,7 @@ function formulairePaiement(code, tour, chaise, prix, m, art, course, sld, bon, 
   html += '<p class="refus" id="erreur"></p><button id="boutonPayer" onclick="proposer(\'' + code + '\',' + tour + ',' + chaise + ',' + prix + ')">' + echapper(t('payer_envoyer')) + '</button>';
   // L'aperçu se recalcule à chaque chiffre tapé : on voit ce que chaque choix rapporte AVANT d'envoyer.
   apercu = { prix: prix, bon: bon, nomProjet: projet ? projet.nom : '', jauge: sld['projet:' + g + '|YES'] || 0, resteProjet: resteAuProjet(sld, g),
-    soldePot: sld['pot:' + g + '|YES'] || 0, vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes, mesYes: mesYes, magasin: m.nom, chaiseMagasin: course.vendeur, toutEnEuros: toutEnEuros };
+    soldePot: sld['pot:' + g + '|YES'] || 0, vendeurYes: sld['magasin:' + course.vendeur + '|YES'] || 0, maxYes: maxYes, mesYes: mesYes, magasin: m.nom, chaiseMagasin: course.vendeur, toutEnEuros: toutEnEuros, gaulois: gaulois };
   return html;
 }
 
@@ -6349,7 +6360,7 @@ function majMonnaie() {
 // Ce que le pot paierait maintenant (part : rendu par partagerPot), dit au client avant qu'il choisisse.
 function apercuDuPot(part) {
   var objectif = REGLAGES.objectifProjet + ' ' + apercu.bon, reserve = enYes(Math.round(REGLAGES.reservePrimes * 100), apercu.bon), h;
-  if (part.primeManquee) return '<span class="refus">' + echapper(t('payer_en_yes_pot_vide')) + '</span>';
+  if (part.primeManquee) return '<span class="refus">' + echapper(t(apercu.gaulois === 0 ? 'payer_en_yes_sans_gaulois' : 'payer_en_yes_pot_vide', { bon: apercu.bon })) + '</span>';
   h = '<span class="ok">' + echapper(t('payer_en_yes_prime', { prime: enYes(part.prime, apercu.bon) })) + '</span><br>';
   if (apercu.resteProjet === 0) return h + '<span class="ok">' + echapper(t('payer_en_yes_projet_complet', { nom: apercu.nomProjet, objectif: objectif })) + '</span>';
   if (part.projet === 0 && part.partProjet > 0) return h + '<span class="note">' + echapper(t('payer_en_yes_projet_rien', { nom: apercu.nomProjet, reserve: reserve })) + '</span>';
@@ -6370,8 +6381,9 @@ function proposer(code, tour, chaise, prix) {
   }).catch(function () { document.getElementById('erreur').innerHTML = echapper(t('err_refuse')); });
 }
 
-// renduDemande : 'YES' ou 'EUR', ce que l'acheteur avait choisi ; robotVendeur : le magasin est tenu par un robot.
-function ticketAcheteur(k, m, art, course, bon, projet, tour, chaise, renduDemande, robotVendeur) {
+// renduDemande : 'YES' ou 'EUR', ce que l'acheteur avait choisi ; robotVendeur : le magasin est tenu par un robot ;
+// gaulois : le nombre de Gaulois du cercle de l'acheteur.
+function ticketAcheteur(k, m, art, course, bon, projet, tour, chaise, renduDemande, robotVendeur, gaulois) {
   var objectif = REGLAGES.objectifProjet * 100, plafondY = Math.round(REGLAGES.plafondRenduYes * 100), reserve = enYes(Math.round(REGLAGES.reservePrimes * 100), bon);
   var h = '<h2 class="ok">' + echapper(t('ticket_achat_fait')) + '</h2>';
   h += '<p class="ok">' + echapper(t(robotVendeur ? 'ticket_accepte_robot' : 'ticket_accepte', { magasin: m.nom, chaise: course.vendeur })) + '</p><table>';
@@ -6405,7 +6417,7 @@ function ticketAcheteur(k, m, art, course, bon, projet, tour, chaise, renduDeman
   } else if (k.renduEur > 0) {
     h += '<p class="refus">' + echapper(t('ticket_yes_court', { bon: bon, magasin: m.nom, chaise: course.vendeur, yes: enYes(k.renduYes, bon), euros: enEuros(k.renduEur) })) + '</p>';
   }
-  if (k.primeManquee) h += '<p class="refus">' + echapper(t('ticket_pot_vide')) + '</p>';
+  if (k.primeManquee) h += '<p class="refus">' + echapper(t(gaulois === 0 ? 'ticket_sans_gaulois' : 'ticket_pot_vide', { bon: bon })) + '</p>';
   // Au tour suivant, l'acheteur vend : seulement s'il y a un tour suivant.
   if (tour < REGLAGES.tours) h += '<p class="ok">' + echapper(t('ticket_retourne', { magasin: magasinDeChaise(chaise).nom, chaise: chaise })) + '</p>';
   return h;
