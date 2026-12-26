@@ -1,10 +1,10 @@
-<!-- V3(45) TEST · L'Espoyr par le jeu · le nouveau texte du village -->
+<!-- V3(47) TEST · L'Espoyr par le jeu · cercles de 6, 8, 10 ou 12 chaises -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(45) TEST</title>
+<title>L'Espoyr par le jeu · V3(47) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -25,6 +25,11 @@ button:disabled { background: #9aa5b1; border-color: #9aa5b1; }
 button.petit { font-size: 13px; padding: 4px 10px; }
 input, select { font-size: 17px; padding: 8px; border: 1px solid #9aa5b1; border-radius: 8px; margin: 4px 0; }
 .code { font-size: 34px; letter-spacing: 6px; font-weight: 700; }
+.alerte { background: #fff7e0; border: 1px solid #d9a400; border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.tailles { display: flex; gap: 8px; margin: 6px 0; }
+.tailles .choix { flex: 1; text-align: center; margin: 0; padding: 10px 2px; }
+.tailles .choix.choisie { border: 2px solid #0f766e; background: #e6f4f1; }
+.tailles .choix.impossible { opacity: .4; }
 .carte { border: 1px solid #dde3e9; border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
 .solde-grand { display: block; font-size: 24px; font-weight: 700; }
 .solde-petit { font-size: 12px; color: #4a5662; margin: 8px 0 4px; }
@@ -103,6 +108,7 @@ button.info-bouton { background: none; border: none; padding: 0 2px; margin: 0; 
 #presentation { display: none; }
 body.regie #presentation { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid #dde3e9; position: sticky; top: 0; z-index: 5; background: #ffffff; }
 #presentation input { width: 3em; }
+.case-projet { width: 100%; max-width: 440px; box-sizing: border-box; }
 #presentation .refus { margin: 0; }
 body.presentation header, body.presentation #ecran { display: none; }
 #scene { display: flex; overflow-x: auto; }
@@ -217,7 +223,7 @@ body.scene-finale main { max-width: none; padding: 0; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(45) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(47) TEST</p>
 </header>
 <div id="bandeau"></div>
 <div id="presentation"></div>
@@ -463,7 +469,14 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : achat                     VERSION : 1.8.0          NIVEAU : 0
+   MODULE : achat                     VERSION : 1.9.0          NIVEAU : 0
+   MODIFIE : achat 1.8.0 -> 1.9.0 (Didier, 26 déc. 08:38, choix « a ») : le projet reçoit tout ce que
+             le pot a au-dessus de reservePrimes ; le réglage coefProjet disparaît. partProjet dit
+             maintenant ce que le projet pouvait encore recevoir.
+     DÉCIDE : une monnaie trop petite pour donner une prime (moins de 0,10) ne donne rien au projet.
+     AUTRE OPTION : garder une part limitée (40 × la prime) et baisser l'objectif selon la taille.
+     CE QUE ÇA COÛTE : le pot se vide à presque chaque monnaie en bons ; environ une fois sur deux, le
+       projet ne reçoit rien (simulé).
    MODIFIE : achat 1.7.0 -> 1.8.0 (Didier, 25 déc. 15:51 : garder 3 bons dans le pot pour les
              primes) : partagerPot dit ce que le pot paie, la prime d'abord ; le projet reçoit ce
              qui reste au-dessus de reservePrimes (réglage obligatoire), jusqu'à sa part. Le
@@ -552,10 +565,10 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
    - Monnaie en Yes : 10 Yes au plus, et jamais plus que ce que le vendeur a.
      Le reste revient en euros.
    - Prime : 10 % de la monnaie rendue en Yes, arrondie au centime vers le bas,
-     payée par le pot. Le projet reçoit coefProjet × la prime, payée par le pot, jusqu'à
-     son objectif (resteProjet) ; au-delà, la part reste au pot.
+     payée par le pot. Sans prime, rien ne va au projet.
    - Le pot paie la prime d'abord. Il garde ensuite reservePrimes bons pour les primes
-     suivantes : le projet reçoit ce qui reste au-dessus, jusqu'à sa part, et le ticket le dit.
+     suivantes : le projet reçoit TOUT ce qui reste au-dessus, jusqu'à son objectif
+     (resteProjet), et le ticket le dit.
    - Si le pot ne peut pas payer la prime entière, il ne paie rien ce coup-ci, et le
      ticket le dit.
    - (18 déc.) Le client paie depuis son compte personnel ; le commerçant encaisse et
@@ -566,7 +579,7 @@ function balanceEntreCercles(journal, nbGroupes, joueursParGroupe) {
      partGardee (un tiers) de chaque solde.
    ========================================================================== */
 
-var ACHAT_VERSION = '1.8.0';
+var ACHAT_VERSION = '1.9.0';
 
 // Nombre pseudo-aléatoire REPRODUCTIBLE : la même graine donne toujours la même suite.
 // Ainsi les courses d'un tour peuvent se refaire à l'identique.
@@ -583,8 +596,8 @@ function suiteAleatoire(graine) {
   };
 }
 
-// Courses d'un tour. Dans chaque cercle, les places 1 à 6 achètent aux tours impairs et les
-// places 7 à 12 aux tours pairs : les deux moitiés se font face. Chaque vendeur reçoit un seul
+// Courses d'un tour. Dans chaque cercle, la première moitié des places (1 à 6, sur 12) achète aux
+// tours impairs et l'autre aux tours pairs : les deux moitiés se font face. Chaque vendeur reçoit un seul
 // client. p.personnes : { chaise: true } des chaises tenues par une personne (obligatoire ; {}
 // s'il n'y en a aucune). Rend { '3': { vendeur: 10, article: 1, qte: 2 }, ... } (clé = acheteur).
 function planDuTour(p) {
@@ -653,17 +666,18 @@ function plafondValide(objet) {
 }
 
 // Ce que le pot paie quand renduYes bons sont rendus en monnaie : la prime d'abord, puis le projet
-// avec ce qui reste au-dessus de la réserve, jusqu'à sa part (partProjet) et à son objectif.
-// p : { renduYes, soldePot, resteProjet, reglages : { primeRendu, coefProjet, reservePrimes } }, en centimes
+// avec tout ce qui reste au-dessus de la réserve, jusqu'à son objectif. partProjet : ce que le projet
+// pouvait encore recevoir (0 sans prime).
+// p : { renduYes, soldePot, resteProjet, reglages : { primeRendu, reservePrimes } }, en centimes
 // sauf reservePrimes, en bons (tout obligatoire). Rend { prime, projet, partProjet, primeManquee }.
 function partagerPot(p) {
   var r = p && p.reglages, prime, partProjet;
   if (!r || !entierPositif(p.renduYes) || !entierPositif(p.soldePot) || !entierPositif(p.resteProjet) ||
-      !(r.primeRendu >= 0) || !(r.coefProjet >= 0) || !(r.reservePrimes >= 0)) {
+      !(r.primeRendu >= 0) || !(r.reservePrimes >= 0)) {
     throw new Error('partagerPot : paramètres manquants');
   }
   prime = Math.floor(p.renduYes * r.primeRendu + 1e-7);
-  partProjet = Math.min(Math.round(prime * r.coefProjet), p.resteProjet);
+  partProjet = prime > 0 ? p.resteProjet : 0;
   if (prime > p.soldePot) return { prime: 0, projet: 0, partProjet: partProjet, primeManquee: true };
   return { prime: prime, projet: Math.max(0, Math.min(partProjet, p.soldePot - prime - Math.round(r.reservePrimes * 100))),
     partProjet: partProjet, primeManquee: false };
@@ -677,7 +691,7 @@ function calculerAchat(e) {
     if (!entierPositif(e[obligatoires[i]])) return { ok: false, code: 'achat_montant', detail: obligatoires[i] };
   }
   r = e.reglages;
-  if (!r || !(r.primeRendu >= 0) || !(r.coefProjet >= 0) || !(r.reservePrimes >= 0) || !(r.plafondRenduYes >= 0) || !(r.plafondClientYes >= 0) ||
+  if (!r || !(r.primeRendu >= 0) || !(r.reservePrimes >= 0) || !(r.plafondRenduYes >= 0) || !(r.plafondClientYes >= 0) ||
       !(e.tauxTva >= 0) || !e.acheteur || !e.vendeur || !e.pot || !e.projet) {
     return { ok: false, code: 'achat_parametres', detail: 'réglages ou comptes manquants' };
   }
@@ -1193,7 +1207,13 @@ function calculerReassort(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : places                    VERSION : 1.3.0          NIVEAU : 0
+   MODULE : places                    VERSION : 1.4.0          NIVEAU : 0
+   MODIFIE : places 1.3.0 -> 1.4.0 (Didier, 26 déc. 08:23-08:42) : cercles de 6, 8, 10 ou 12 chaises.
+             Un ordre en étoile et un pas par taille (PLACES_ORDRES, PLACES_PAS) ; taillePour propose
+             la taille qui laisse le moins de robots.
+     DÉCIDE : à égalité de robots, le plus grand cercle (24 personnes : 2 cercles de 12).
+     AUTRE OPTION : le plus petit (24 personnes : 4 cercles de 6).
+     CE QUE ÇA COÛTE : les 7e et 8e cercles de 6 tournent comme les deux premiers.
    MODIFIE : places 1.2.0 -> 1.3.0 (Didier, 25 déc. 15:06 : le premier ne doit pas toujours
              avoir la même chaise) : l'étoile tourne. choisirChaise exige le code de la partie ;
              decalageCercle en tire de combien de chaises l'étoile tourne, pour chaque cercle.
@@ -1226,53 +1246,63 @@ function calculerReassort(e) {
 
    ORGANIGRAMME
    - Entrées : choisirChaise(e), decalageCercle(code, g, joueursParGroupe),
-     cerclesPour(attendus, joueursParGroupe), attendusDuCercle(attendus, nbGroupes, g).
+     cerclesPour(attendus, joueursParGroupe), attendusDuCercle(attendus, nbGroupes, g),
+     taillePour(attendus, tailles).
    - États : aucun (fonctions sans mémoire).
    - Sorties : choisirChaise rend { chaise, cercle }, ou null si aucune chaise n'est libre ;
-     il lève une erreur si l'ordre en étoile n'a pas autant de places que joueursParGroupe,
-     ou si le code manque ; decalageCercle rend un entier de 0 à joueursParGroupe - 1 ;
+     il lève une erreur si aucun ordre en étoile n'est écrit pour joueursParGroupe chaises,
+     ou si le code manque ; taillePour rend une des tailles, ou null si aucune ne convient ; decalageCercle rend un entier de 0 à joueursParGroupe - 1 ;
      cerclesPour rend le nombre de cercles, ou null si le nombre de personnes n'est pas permis ;
      attendusDuCercle rend le nombre de personnes attendues dans le cercle g.
    - Lecture seule : tout le module. Il ne requiert aucun autre module.
    - Ce qui ne mène nulle part : rien.
    ========================================================================== */
 
-var PLACES_VERSION = '1.3.0';
-// L'ordre dans lequel les chaises d'un cercle se remplissent (place 1 à 12 dans le cercle) :
-// chaque personne nouvelle s'assoit le plus loin possible de celles qui sont déjà là.
+var PLACES_VERSION = '1.4.0';
+// L'ordre dans lequel les chaises d'un cercle se remplissent, pour chaque taille de cercle :
+// chaque personne nouvelle s'assoit le plus loin possible de celles qui sont déjà là, et chaque
+// personne paire en face de la précédente (l'autre moitié du cercle : l'une achète, l'autre vend).
 // Cet ordre est celui d'une étoile non tournée ; decalageCercle dit de combien elle tourne.
-var PLACES_ORDRE_ETOILE = [1, 7, 4, 10, 2, 8, 5, 11, 3, 9, 6, 12];
+var PLACES_ORDRES = {
+  6: [1, 4, 3, 6, 2, 5],
+  8: [1, 5, 3, 7, 2, 6, 4, 8],
+  10: [1, 6, 3, 8, 5, 10, 2, 7, 4, 9],
+  12: [1, 7, 4, 10, 2, 8, 5, 11, 3, 9, 6, 12]
+};
 var PLACES_CERCLES_MAX = 8;            // la base n'accepte pas plus de 8 cercles
-var PLACES_PAS_CERCLE = 5;             // d'un cercle au suivant, l'étoile tourne de 5 chaises de plus
+// D'un cercle au suivant, l'étoile tourne d'autant de chaises de plus (aucun diviseur commun avec la taille).
+var PLACES_PAS = { 6: 5, 8: 3, 10: 3, 12: 5 };
 
 // De combien de chaises l'étoile du cercle g tourne dans la partie `code`. Deux cercles d'une
-// même partie ne tournent jamais pareil (5 et 12 n'ont aucun diviseur commun, et 8 cercles au plus).
+// même partie ne tournent jamais pareil, sauf les 7e et 8e cercles de 6 chaises (6 positions seulement).
 function decalageCercle(code, g, joueursParGroupe) {
   var h = 0, i;
   if (typeof code !== 'string' || !code || !(g >= 1) || g % 1 !== 0 || !(joueursParGroupe >= 1) || joueursParGroupe % 1 !== 0) {
     throw new Error('decalageCercle : paramètres manquants');
   }
+  if (!PLACES_PAS[joueursParGroupe]) throw new Error('decalageCercle : aucun pas pour ' + joueursParGroupe + ' chaises ; compléter PLACES_PAS');
   for (i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) % 4294967296;
-  return (h + (g - 1) * PLACES_PAS_CERCLE) % joueursParGroupe;
+  return (h + (g - 1) * PLACES_PAS[joueursParGroupe]) % joueursParGroupe;
 }
 
 // e : { chaises: { numéro: uid } des chaises tenues par une personne (null : aucune ;
 //       la base peut aussi le rendre sous forme de tableau), nbGroupes, joueursParGroupe,
 //       code : le code de la partie }.
 function choisirChaise(e) {
-  var prises, g, c, i, n, libre, dec, choix = null, nChoix = 0;
+  var prises, g, c, i, n, libre, dec, ordre, choix = null, nChoix = 0;
   if (!e || !(e.nbGroupes >= 1) || e.nbGroupes % 1 !== 0 || !(e.joueursParGroupe >= 1) || e.joueursParGroupe % 1 !== 0) {
     throw new Error('choisirChaise : paramètres manquants');
   }
-  if (PLACES_ORDRE_ETOILE.length !== e.joueursParGroupe) {
-    throw new Error('choisirChaise : l\'ordre en étoile compte ' + PLACES_ORDRE_ETOILE.length + ' places et le cercle ' + e.joueursParGroupe + ' chaises ; réécrire PLACES_ORDRE_ETOILE');
+  ordre = PLACES_ORDRES[e.joueursParGroupe];
+  if (!ordre || ordre.length !== e.joueursParGroupe) {
+    throw new Error('choisirChaise : aucun ordre en étoile pour ' + e.joueursParGroupe + ' chaises ; compléter PLACES_ORDRES');
   }
   prises = e.chaises || {};
   for (g = 1; g <= e.nbGroupes; g++) {
     n = 0; libre = null;
     dec = decalageCercle(e.code, g, e.joueursParGroupe);
-    for (i = 0; i < PLACES_ORDRE_ETOILE.length; i++) {
-      c = (g - 1) * e.joueursParGroupe + (PLACES_ORDRE_ETOILE[i] - 1 + dec) % e.joueursParGroupe + 1;
+    for (i = 0; i < ordre.length; i++) {
+      c = (g - 1) * e.joueursParGroupe + (ordre[i] - 1 + dec) % e.joueursParGroupe + 1;
       if (prises[c]) n++;
       else if (libre === null) libre = c;
     }
@@ -1286,6 +1316,20 @@ function cerclesPour(attendus, joueursParGroupe) {
   if (!(joueursParGroupe >= 1) || joueursParGroupe % 1 !== 0) throw new Error('cerclesPour : paramètres manquants');
   if (typeof attendus !== 'number' || attendus % 1 !== 0 || attendus < 1 || attendus > PLACES_CERCLES_MAX * joueursParGroupe) return null;
   return Math.ceil(attendus / joueursParGroupe);
+}
+
+// La taille de cercle qui laisse le moins de chaises vides (donc de robots) pour `attendus` personnes ;
+// à égalité, la plus grande. tailles : les tailles permises. Rend null si aucune ne convient.
+function taillePour(attendus, tailles) {
+  var i, n, vides, choix = null, videsChoix = 0;
+  if (!tailles || !tailles.length) throw new Error('taillePour : paramètres manquants');
+  for (i = 0; i < tailles.length; i++) {
+    n = cerclesPour(attendus, tailles[i]);
+    if (n === null) continue;
+    vides = n * tailles[i] - attendus;
+    if (choix === null || vides < videsChoix || (vides === videsChoix && tailles[i] > choix)) { choix = tailles[i]; videsChoix = vides; }
+  }
+  return choix;
 }
 
 // Les personnes attendues dans le cercle g, si elles arrivent comme choisirChaise les place
@@ -1677,8 +1721,29 @@ function bilanScene(e) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.37.0         BUILD : V3(45) TEST
+   MODULE : jeu (index.html)          VERSION : 1.39.0         BUILD : V3(47) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places, qr et scene, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.38.0 -> 1.39.0 (Didier, 26 déc. 08:23-08:42, sur simulation et maquette) :
+             · la régie choisit 6, 8, 10 ou 12 chaises par cercle ; le jeu propose la taille qui
+               laisse le moins de robots (module places) ; elle est rangée dans la partie
+               (chaisesParCercle) et ne change plus ;
+             · chaque magasin dit le plus petit cercle où il existe (cercleMin) ; les chaises sont
+               renumérotées ; chacun garde son fournisseur dans toutes les tailles ;
+             · la règle du pot suit le module achat 1.9.0 ; coefProjet retiré ;
+             · à 2, on découvre le jeu avec des robots ; pour une vraie partie, au moins 3 (Didier, 26 déc.
+               08:52). Jamais un blocage ; l'avertissement jaune ne vient qu'en dessous de 2 ;
+             · la régie lit quand toutes les chaises sont prises, et quoi faire.
+     DÉCIDE : la même taille pour tous les cercles d'une partie ; une partie créée avant cette
+       version ne peut pas continuer.
+     AUTRE OPTION : une taille par cercle (les voyages entre cercles demandent des places égales).
+     CE QUE ÇA COÛTE : un cercle plein n'a plus de robot à remplacer : une personne de plus est refusée.
+   MODIFIE : jeu 1.37.0 -> 1.38.0 (Didier, 26 déc. 08:29-08:31) : trois exemples de projets déjà
+             inscrits à la création (PROJETS_EXEMPLES), un par critère ; la personne qui vote lit
+             « Ce sont des exemples : à vous d'en proposer ! » (phraseExemples).
+     DÉCIDE : sans vote, un seul projet est permis : décocher le vote vide les exemples 2 et 3,
+       jamais un projet écrit par la régie ; le recocher les remet (ajusterExemples).
+     AUTRE OPTION : refuser, et laisser la régie vider les cases elle-même.
+     CE QUE ÇA COÛTE : si personne ne vote, un des trois exemples est tiré au sort.
    MODIFIE : jeu 1.36.0 -> 1.37.0 (Didier, 26 déc. 07:27) : nouveau texte de la première page
              (textePremierePage) ; « Devenir Gaulois, c'est devenir membre de notre village… ».
      DÉCIDE : le titre du village prend son « ! » partout, donc aussi sur l'écran d'attente.
@@ -2146,13 +2211,15 @@ function bilanScene(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(45) TEST';
+var BUILD = 'V3(47) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Espoyr';                    // nom proposé d'avance à la régie, qui peut le changer
 var NOMS_PROPOSES = ['Espoyr', 'Blé', 'Galine'];  // la régie peut en ajouter ou taper un autre nom
 var REGLAGES = {
-  joueursParGroupe: 12,      // les robots complètent jusqu'à 12
+  joueursParGroupe: 12,      // chaises par cercle DE LA PARTIE EN COURS : posé par appliquerTaille ; les robots complètent
+  participantsDecouverte: 2, // assez pour découvrir le jeu avec des robots ; en dessous, le jeu avertit sans bloquer (26 déc.)
+  participantsMin: 3,        // pour une vraie partie : le jeu le dit, sans bloquer (26 déc.)
   tours: 20,
   eurosDepart: 500,          // euros sur le compte personnel de chaque participant
   caisseMagasin: 100,        // euros dans la caisse de chaque magasin au départ (18 déc.)
@@ -2161,9 +2228,8 @@ var REGLAGES = {
   versementCercleParTour: 24,// à chaque tour, chaque membre fait naître dans le pot 24 ÷ (personnes du cercle) bons (20 déc. 16:50)
   partGardeeMagasin: 1 / 3,  // un magasin garde toujours un tiers de ce qu'il a, euros et Yes (18 déc.)
   primeRendu: 0.10,          // prime au client sur la monnaie rendue en Yes
-  coefProjet: 40,            // part du projet : 40 × la prime, prise dans le pot s'il a assez
-  reservePrimes: 3,          // bons que le pot garde pour les primes : le projet ne reçoit que ce qui est au-dessus (25 déc.)
-  objectifProjet: 160,       // bons ; atteint si la moitié du cercle est membre, de 6 à 12 personnes (simulé, 22 déc.)
+  reservePrimes: 3,          // bons que le pot garde pour les primes : le projet reçoit tout ce qui est au-dessus (26 déc.)
+  objectifProjet: 160,       // bons ; atteint si la moitié du cercle est membre, pour 6, 8, 10 et 12 chaises (simulé, 26 déc.)
   plafondRenduYes: 10,       // monnaie rendue en Yes : 10 au plus par achat
   plafondClientYes: 1.00,    // un client peut payer jusqu'à 100 % en Yes (la TVA se paie en euros)
   plafondCommercantYes: 1.00,// entre commerçants (réassort) : jusqu'à 100 % en bons (19 déc.)
@@ -2183,48 +2249,81 @@ var REGLAGES = {
   comportementAcceleration: 'moyen'   // accélération : le jeu paie pour une personne à moitié en bons (Didier, 20 déc. 06:27)
 };
 
-/* ---------- CATALOGUE : 12 magasins, prix TTC en euros, TVA belge ----------
+// Les projets inscrits d'avance dans les premières cases de la régie, qui peut les changer ou les
+// effacer. 5 au plus, 40 caractères au plus. Un par critère : Améliorer, Aimer, Anticiper.
+var PROJETS_EXEMPLES = ['Un fruit bio par jour à l\'école', 'Tenir compagnie aux aînés isolés', 'Un atelier pour réparer nos objets'];
+
+// Les tailles de cercle permises. En ajouter une demande : un ordre et un pas dans le module places,
+// des magasins (cercleMin) et les règles de la base.
+var CERCLES_TAILLES = [6, 8, 10, 12];
+
+/* ---------- MAGASINS : les 12 magasins, prix TTC en euros, TVA belge ----------
+   cercleMin = le plus petit cercle où ce magasin existe. Son fournisseur doit y exister aussi.
+   Le numéro de chaise se calcule (catalogueDe) : il suit l'ordre de cette liste.
    cout = part du prix de vente payée au fournisseur lors du réassort.
    regionSuivante = s'il y a plusieurs groupes, le fournisseur est dans le groupe suivant.
    activite = la phrase écrite à la personne : « vous tenez une Ferme », « vous êtes Fleuriste ».
      Écrite pour chaque magasin, jamais déduite du nom (un, une, ou un métier). */
-var CATALOGUE = [
-  { chaise: 1,  nom: 'Ferme',                     activite: 'vous tenez une Ferme', tva: 0.06, cout: 0.30, fournisseur: 'Quincaillerie',
+var MAGASINS = [
+  { cercleMin: 6,  nom: 'Ferme',                     activite: 'vous tenez une Ferme', tva: 0.06, cout: 0.30, fournisseur: 'Quincaillerie',
     articles: [{ nom: 'Panier de légumes moches', prix: 12 }, { nom: 'Œufs de poules qui chantent', prix: 4 }] },
-  { chaise: 2,  nom: 'Boulangerie',               activite: 'vous tenez une Boulangerie', tva: 0.06, cout: 0.33, fournisseur: 'Grossiste alimentaire',
+  { cercleMin: 8,  nom: 'Boulangerie',               activite: 'vous tenez une Boulangerie', tva: 0.06, cout: 0.33, fournisseur: 'Grossiste alimentaire',
     articles: [{ nom: 'Pain en forme de vélo', prix: 5 }, { nom: 'Croissant au boudin', prix: 3 }] },
-  { chaise: 3,  nom: 'Restaurant',                activite: 'vous tenez un Restaurant', tva: 0.12, cout: 0.29, fournisseur: 'Ferme',
+  { cercleMin: 6,  nom: 'Restaurant',                activite: 'vous tenez un Restaurant', tva: 0.12, cout: 0.29, fournisseur: 'Ferme',
     articles: [{ nom: 'Menu du chef distrait', prix: 18 }, { nom: 'Soupe du jour d\'hier', prix: 7 }] },
-  { chaise: 4,  nom: 'Fleuriste',                 activite: 'vous êtes Fleuriste', tva: 0.06, cout: 0.40, fournisseur: 'Ferme',
+  { cercleMin: 10, nom: 'Fleuriste',                 activite: 'vous êtes Fleuriste', tva: 0.06, cout: 0.40, fournisseur: 'Ferme',
     articles: [{ nom: 'Bouquet pour s\'excuser', prix: 25 }, { nom: 'Cactus de compagnie', prix: 9 }] },
-  { chaise: 5,  nom: 'Coiffeur',                  activite: 'vous êtes Coiffeur', tva: 0.21, cout: 0.15, fournisseur: 'Grossiste non alimentaire',
+  { cercleMin: 6,  nom: 'Coiffeur',                  activite: 'vous êtes Coiffeur', tva: 0.21, cout: 0.15, fournisseur: 'Grossiste non alimentaire',
     articles: [{ nom: 'Coupe de moustache', prix: 15 }, { nom: 'Brushing pour perruque', prix: 22 }] },
-  { chaise: 6,  nom: 'Peintre décorateur',        activite: 'vous êtes Peintre décorateur', tva: 0.21, cout: 0.25, fournisseur: 'Quincaillerie',
+  { cercleMin: 6,  nom: 'Peintre décorateur',        activite: 'vous êtes Peintre décorateur', tva: 0.21, cout: 0.25, fournisseur: 'Quincaillerie',
     articles: [{ nom: 'Porte repeinte en vert pomme', prix: 40 }, { nom: 'Conseil couleur par téléphone', prix: 20 }] },
-  { chaise: 7,  nom: 'Garage pneus',              activite: 'vous tenez un Garage pneus', tva: 0.21, cout: 0.74, fournisseur: 'Grossiste non alimentaire',
+  { cercleMin: 12, nom: 'Garage pneus',              activite: 'vous tenez un Garage pneus', tva: 0.21, cout: 0.74, fournisseur: 'Grossiste non alimentaire',
     articles: [{ nom: 'Pneu pour brouette', prix: 35 }, { nom: 'Gonflage de ballon', prix: 2 }] },
-  { chaise: 8,  nom: 'Tatoueur',                  activite: 'vous êtes Tatoueur', tva: 0.21, cout: 0.10, fournisseur: 'Grossiste non alimentaire',
+  { cercleMin: 12, nom: 'Tatoueur',                  activite: 'vous êtes Tatoueur', tva: 0.21, cout: 0.10, fournisseur: 'Grossiste non alimentaire',
     articles: [{ nom: 'Tatouage temporaire de licorne', prix: 10 }, { nom: 'Petit cœur à la cheville', prix: 60 }] },
-  { chaise: 9,  nom: 'Quincaillerie',             activite: 'vous tenez une Quincaillerie', tva: 0.21, cout: 0.71, fournisseur: 'Grossiste non alimentaire',
+  { cercleMin: 6,  nom: 'Quincaillerie',             activite: 'vous tenez une Quincaillerie', tva: 0.21, cout: 0.71, fournisseur: 'Grossiste non alimentaire',
     articles: [{ nom: 'Clou de remplacement', prix: 1 }, { nom: 'Échelle de trois marches', prix: 45 }] },
-  { chaise: 10, nom: 'Brasserie',                 activite: 'vous tenez une Brasserie', tva: 0.21, cout: 0.33, fournisseur: 'Ferme',
+  { cercleMin: 10, nom: 'Brasserie',                 activite: 'vous tenez une Brasserie', tva: 0.21, cout: 0.33, fournisseur: 'Ferme',
     articles: [{ nom: 'Bière de la vallée', prix: 3 }, { nom: 'Bac de 24 bières', prix: 40 }] },
-  { chaise: 11, nom: 'Grossiste alimentaire',     activite: 'vous êtes Grossiste alimentaire', tva: 0.06, cout: 0.89, fournisseur: 'Ferme', regionSuivante: true,
+  { cercleMin: 8,  nom: 'Grossiste alimentaire',     activite: 'vous êtes Grossiste alimentaire', tva: 0.06, cout: 0.89, fournisseur: 'Ferme', regionSuivante: true,
     articles: [{ nom: 'Sac de farine de 25 kg', prix: 20 }, { nom: 'Caisse de 100 croquettes', prix: 40 }] },
-  { chaise: 12, nom: 'Grossiste non alimentaire', activite: 'vous êtes Grossiste non alimentaire', tva: 0.21, cout: 0.89, fournisseur: 'Peintre décorateur', regionSuivante: true,
+  { cercleMin: 6,  nom: 'Grossiste non alimentaire', activite: 'vous êtes Grossiste non alimentaire', tva: 0.21, cout: 0.89, fournisseur: 'Peintre décorateur', regionSuivante: true,
     articles: [{ nom: 'Bidon de shampoing de 5 litres', prix: 30 }, { nom: 'Lot de chambres à air', prix: 25 }] }
 ];
 
+// Les magasins d'un cercle de `taille` chaises, avec leur numéro de chaise dans le cercle.
+function catalogueDe(taille) {
+  var l = [], i, k, m;
+  for (i = 0; i < MAGASINS.length; i++) {
+    if (MAGASINS[i].cercleMin > taille) continue;
+    m = { chaise: l.length + 1 };
+    for (k in MAGASINS[i]) if (Object.prototype.hasOwnProperty.call(MAGASINS[i], k)) m[k] = MAGASINS[i][k];
+    l.push(m);
+  }
+  if (l.length !== taille) throw new Error('catalogueDe : ' + l.length + ' magasins pour ' + taille + ' chaises');
+  return l;
+}
+var CATALOGUE = catalogueDe(REGLAGES.joueursParGroupe);   // celui de la partie en cours
+
+// Pose la taille des cercles de la partie : tout l'écran la lit ensuite dans REGLAGES et CATALOGUE.
+// Rend false si cette taille n'est pas permise (ou absente : partie d'une version précédente).
+function appliquerTaille(taille) {
+  if (CERCLES_TAILLES.indexOf(taille) < 0) return false;
+  REGLAGES.joueursParGroupe = taille;
+  CATALOGUE = catalogueDe(taille);
+  return true;
+}
+
 // Les commerces de la scène finale (Didier, 26 déc. 07:08) : ceux où tout le monde va. Les
-// autres deviennent un commerce courant le temps de la scène ; `chaise` est celle du catalogue.
+// autres deviennent un commerce courant le temps de la scène ; `remplace` est le nom du magasin.
 var COMMERCES_SCENE = [
-  { chaise: 4,  nom: 'Boucherie', tva: 0.06, articles: [{ nom: 'Quatre saucisses', prix: 8 }, { nom: 'Rôti du dimanche', prix: 22 }] },
-  { chaise: 6,  nom: 'Librairie', tva: 0.06, articles: [{ nom: 'Livre de poche', prix: 10 }, { nom: 'Bande dessinée', prix: 14 }] },
-  { chaise: 7,  nom: 'Station-service', tva: 0.21, articles: [{ nom: 'Plein d\'essence', prix: 60 }, { nom: 'Lavage de la voiture', prix: 12 }] },
-  { chaise: 8,  nom: 'Pharmacie', tva: 0.06, articles: [{ nom: 'Sirop pour la toux', prix: 9 }, { nom: 'Boîte de pansements', prix: 4 }] },
-  { chaise: 9,  nom: 'Magasin de vêtements', tva: 0.21, articles: [{ nom: 'Chemise', prix: 35 }, { nom: 'Paire de chaussettes', prix: 8 }] },
-  { chaise: 11, nom: 'Supermarché', tva: 0.06, articles: [{ nom: 'Courses de la semaine', prix: 45 }, { nom: 'Paquet de pâtes', prix: 2 }] },
-  { chaise: 12, nom: 'Magasin de chaussures', tva: 0.21, articles: [{ nom: 'Paire de baskets', prix: 70 }, { nom: 'Paire de pantoufles', prix: 18 }] }
+  { remplace: 'Fleuriste', nom: 'Boucherie', tva: 0.06, articles: [{ nom: 'Quatre saucisses', prix: 8 }, { nom: 'Rôti du dimanche', prix: 22 }] },
+  { remplace: 'Peintre décorateur', nom: 'Librairie', tva: 0.06, articles: [{ nom: 'Livre de poche', prix: 10 }, { nom: 'Bande dessinée', prix: 14 }] },
+  { remplace: 'Garage pneus', nom: 'Station-service', tva: 0.21, articles: [{ nom: 'Plein d\'essence', prix: 60 }, { nom: 'Lavage de la voiture', prix: 12 }] },
+  { remplace: 'Tatoueur', nom: 'Pharmacie', tva: 0.06, articles: [{ nom: 'Sirop pour la toux', prix: 9 }, { nom: 'Boîte de pansements', prix: 4 }] },
+  { remplace: 'Quincaillerie', nom: 'Magasin de vêtements', tva: 0.21, articles: [{ nom: 'Chemise', prix: 35 }, { nom: 'Paire de chaussettes', prix: 8 }] },
+  { remplace: 'Grossiste alimentaire', nom: 'Supermarché', tva: 0.06, articles: [{ nom: 'Courses de la semaine', prix: 45 }, { nom: 'Paquet de pâtes', prix: 2 }] },
+  { remplace: 'Grossiste non alimentaire', nom: 'Magasin de chaussures', tva: 0.21, articles: [{ nom: 'Paire de baskets', prix: 70 }, { nom: 'Paire de pantoufles', prix: 18 }] }
 ];
 
 /* ---------- OUTILS (lecture seule) ---------- */
@@ -2272,8 +2371,16 @@ function tvaDansPrix(prixTTC, taux) {
   return arrondir2(prixTTC * taux / (1 + taux));
 }
 
-// Contrôle du catalogue. Rend { examines, problemes[] }.
+// Contrôle des catalogues (verifierTailles : un par taille de cercle). Rend { examines, problemes[] }.
 // Mieux vaut refuser que se tromper : un catalogue avec un problème ne lance pas le jeu.
+function verifierTailles() {
+  var i, v, examines = 0, problemes = [];
+  for (i = 0; i < CERCLES_TAILLES.length; i++) {
+    v = verifierCatalogue(catalogueDe(CERCLES_TAILLES[i]));
+    examines += v.examines; problemes = problemes.concat(v.problemes);
+  }
+  return { examines: examines, problemes: problemes };
+}
 function verifierCatalogue(catalogue) {
   var problemes = [];
   var noms = {};
@@ -2349,12 +2456,24 @@ var CLES = {
   accueil_catalogue_problemes: '{n} magasins examinés, {k} problème(s).',
   creation_titre: 'Créer une partie',
   creation_attendus: 'Nombre de personnes attendues (de 1 à 96)',
-  creation_cercles: '{n} cercle(s) de 12 chaises, soit {chaises} chaises. Les chaises qu\'aucune personne n\'occupe seront tenues par des robots.',
+  creation_min: 'Pour découvrir le jeu, {decouverte} personnes suffisent : des robots tiennent les autres chaises. Pour une vraie partie, soyez au moins {min}.',
+  creation_min_alerte: 'Avec une seule personne, vous pouvez quand même créer la partie pour un essai.',
+  creation_taille: 'Chaises par cercle',
+  creation_taille_proposee: 'Le jeu propose {taille} : c\'est la taille qui laisse le moins de robots. Vous pouvez la changer.',
+  creation_taille_voulue: 'Vous avez choisi {taille}. Le jeu proposait {proposee}.',
+  creation_taille_voulue_robots: 'Vous avez choisi {taille}. Le jeu proposait {proposee}, avec moins de robots.',
+  creation_cercle_un: '1 cercle de {taille} chaises.',
+  creation_cercles: '{n} cercles de {taille} chaises.',
+  creation_robots_zero: 'Toutes les chaises ont une personne : aucun robot.',
+  creation_robots_un: '1 chaise restera vide : un robot la tiendra.',
+  creation_robots: '{n} chaises resteront vides : des robots les tiendront.',
+  creation_plein: 'Il ne restera pas de place pour une personne de plus :',
+  creation_plein_suite: 'si quelqu\'un peut encore arriver, annoncez-le dès maintenant.',
   err_attendus: 'Écrivez un nombre de personnes, de 1 à 96.',
   creation_nom: 'Nom des bons du cercle {g}',
   creation_aide_nom: 'Proposés : {liste}. Vous pouvez taper un autre nom (20 caractères au plus). Écrivez le nom seul : le jeu ajoute « bons » devant.',
   creation_creer: 'Créer la partie',
-  creation_catalogue_titre: 'Les 12 magasins d\'un cercle',
+  creation_catalogue_titre: 'Les {n} magasins d\'un cercle',
   creation_catalogue_ok: '{n} magasins examinés, aucun problème.',
   creation_cercle_suivant: '(cercle suivant)',
   salle_regie_titre: 'Code de la partie : ',
@@ -2368,6 +2487,13 @@ var CLES = {
   qr_sans_photo: 'Pas d\'appareil photo ? Ouvrez {adresse} et tapez le code {code}.',
   qr_fermer: 'Fermer',
   salle_regie_compte: '{n} personne(s) inscrite(s) sur {attendus} attendue(s), pour {total} chaises. Le jeu donne à chacune sa chaise, à tour de rôle dans les cercles. Les chaises libres seront tenues par des robots.',
+  salle_regie_min_zero: 'Personne n\'est encore inscrit.',
+  salle_regie_min_un: 'Il y a 1 participant.',
+  salle_regie_min_un_suite: 'Attendez encore une personne : à {decouverte}, vous pouvez découvrir le jeu avec des robots.',
+  salle_regie_min: 'Il y a {n} participants : c\'est assez pour découvrir le jeu avec des robots. Pour une vraie partie, soyez au moins {min}.',
+  salle_regie_plein: 'Toutes les chaises sont prises.',
+  salle_regie_plein_suite: 'Une personne de plus ne pourra pas entrer. Si quelqu\'un arrive encore, créez une nouvelle partie et annoncez {n} personnes.',
+  salle_regie_plein_max: 'Une personne de plus ne pourra pas entrer : c\'est le maximum du jeu.',
   salle_regie_liberer: 'Libérer',
   commun_libre: 'libre (robot)',
   salle_regie_lancer: 'Lancer la partie',
@@ -2543,7 +2669,7 @@ var CLES = {
   payer_en_yes_prime: '+ {prime} de prime pour vous, payés par le pot commun',
   payer_en_yes_projet_complet: 'Le projet de votre cercle, « {nom} », a déjà ses {objectif} : sa part reste dans le pot commun.',
   payer_en_yes_projet: '+ {projet} pour le projet de votre cercle, « {nom} » (déjà {a} sur {objectif}), payés par le pot commun',
-  payer_en_yes_projet_moins: 'C\'est moins que sa part, {part} : le pot commun garde {reserve} pour payer les primes.',
+  payer_en_yes_projet_moins: 'Le pot commun lui donne tout ce qu\'il a, sauf {reserve} gardés pour payer les primes.',
   payer_en_yes_projet_rien: 'Rien pour le projet de votre cercle, « {nom} », cette fois-ci : le pot commun garde {reserve} pour payer les primes.',
   payer_en_yes_pot_vide: 'Le pot commun n\'a plus assez : pas de prime pour vous, ni rien pour le projet de votre cercle.',
   payer_solde_insuffisant: 'Votre solde en {bons} est insuffisant : vous en avez {solde}. Donnez moins de bons et complétez en euros.',
@@ -2553,6 +2679,7 @@ var CLES = {
   acheteur_regie_lente: 'La régie n\'a pas encore enregistré votre paiement. Vérifiez avec elle que son écran est ouvert : votre paiement partira dès qu\'il le sera. Vous n\'avez rien à refaire.',
   creation_projets: 'Projets à soutenir',
   creation_projets_aide: 'De 1 à 5 projets. Chaque cercle en soutient UN SEUL pendant toute la partie : celui que ses joueurs choisissent par un vote ou, sans vote, le projet 1, pour tous les cercles.',
+  creation_projets_exemples: 'Les projets déjà écrits sont des exemples : gardez-les, changez-les ou effacez-les.',
   creation_projet_n: 'Projet {n}',
   creation_vote: 'Les joueurs votent pour le projet de leur cercle',
   creation_vote_proposer: 'Les joueurs peuvent aussi proposer leur propre projet (il ne compte que dans leur cercle)',
@@ -2578,6 +2705,8 @@ var CLES = {
   joueur_vote_aide: 'Choisissez-en un : c\'est votre vote. Vous pouvez le changer jusqu\'à ce que la régie clôture le vote. Le projet qui a le plus de voix dans votre cercle recevra la part « projet » de tous vos achats.',
   joueur_vote_fait: 'Votre vote est enregistré : « {nom} ».',
   joueur_vote_pas_encore: 'Vous n\'avez pas encore voté.',
+  joueur_vote_exemples: 'Ce sont des exemples : à vous d\'en proposer !',
+  joueur_vote_exemples_parmi: 'Il y a des exemples parmi ces projets : à vous d\'en proposer !',
   joueur_proposer_titre: 'Votre idée de projet',
   joueur_proposer_aide: '40 caractères au plus. Elle s\'ajoute aux choix de votre cercle, et vous ne pourrez plus la changer.',
   joueur_proposer: 'Proposer cette idée',
@@ -2622,7 +2751,7 @@ var CLES = {
   ticket_prime: 'Vous recevez {prime} de prime, parce que vous avez pris votre monnaie en bons.',
   ticket_projet_complet: 'Le projet « {nom} » a déjà ses {objectif} : sa part reste dans le pot commun.',
   ticket_projet: '🎉 Le projet « {nom} » vous dit merci 💚 : il reçoit {projet} et en est à {jauge} sur {objectif}.',
-  ticket_projet_moins: 'C\'est moins que sa part, {part} : le pot commun garde {reserve} pour payer les primes.',
+  ticket_projet_moins: 'Le pot commun lui donne tout ce qu\'il a, sauf {reserve} gardés pour payer les primes.',
   ticket_projet_rien: 'Le projet « {nom} » ne reçoit rien cette fois-ci : le pot commun garde {reserve} pour payer les primes. Il en reste à {jauge} sur {objectif}.',
   ticket_objectif: '🏆 Bravo ! Le projet « {nom} » a atteint ses {objectif} grâce à vous tous.',
   ticket_euros_rien: 'Vous avez pris votre monnaie en euros : ni prime pour vous, ni rien pour votre projet.',
@@ -2920,7 +3049,7 @@ function parametre(nom) {
 
 /* ---------- CHAISES : le numéro dit le groupe et le magasin ---------- */
 
-// Chaises 1 à 12 = groupe 1, 13 à 24 = groupe 2, etc.
+// À 12 chaises : 1 à 12 = groupe 1, 13 à 24 = groupe 2, etc. ; à 8 : 1 à 8, 9 à 16, etc.
 function groupeDeChaise(chaise) {
   return Math.ceil(chaise / REGLAGES.joueursParGroupe);
 }
@@ -2933,7 +3062,7 @@ function magasinDeChaise(chaise) {
 function magasinScene(chaise) {
   var m = magasinDeChaise(chaise), i;
   for (i = 0; i < COMMERCES_SCENE.length; i++) {
-    if (COMMERCES_SCENE[i].chaise === m.chaise) return { nom: COMMERCES_SCENE[i].nom, tva: COMMERCES_SCENE[i].tva, articles: COMMERCES_SCENE[i].articles, avant: m.nom };
+    if (COMMERCES_SCENE[i].remplace === m.nom) return { nom: COMMERCES_SCENE[i].nom, tva: COMMERCES_SCENE[i].tva, articles: COMMERCES_SCENE[i].articles, avant: m.nom };
   }
   return { nom: m.nom, tva: m.tva, articles: m.articles, avant: null };
 }
@@ -3018,7 +3147,7 @@ function poserVillage() {
 // L'accueil : la première page, puis « Je joue » ou « Je suis la régie ».
 // Le contrôle du catalogue se montre à la régie (création) ; ici, seulement s'il échoue.
 function afficherAccueil() {
-  var v = verifierCatalogue(CATALOGUE);
+  var v = verifierTailles();
   var html = '', i;
   if (v.problemes.length > 0) {
     html += '<p class="refus">' + echapper(t('accueil_catalogue_problemes', { n: v.examines, k: v.problemes.length })) + ' ' + echapper(t('err_catalogue')) + '</p><ul>';
@@ -3053,31 +3182,45 @@ function entrer() {
 
 /* ---------- RÉGIE : CRÉATION ---------- */
 
+// La taille que la régie a touchée ; null : celle que le jeu propose.
+var tailleVoulue = null;
+
 function afficherCreation() {
-  var v = verifierCatalogue(CATALOGUE);
   var html = '<h2>' + echapper(t('creation_titre')) + '</h2>';
   html += '<p><b>' + echapper(t('creation_mode')) + '</b></p>';
   html += '<label class="choix"><input type="radio" name="mode" id="modeEcran" checked onchange="choisirMode()"> <b>' + echapper(t('creation_mode_ecran')) + '</b><br><span class="note">' + echapper(t('creation_mode_ecran_aide')) + '</span></label>';
   html += '<label class="choix"><input type="radio" name="mode" id="modeTelephones" onchange="choisirMode()"> <b>' + echapper(t('creation_mode_telephones')) + '</b><br><span class="note">' + echapper(t('creation_mode_telephones_aide')) + '</span></label>';
   html += '<p id="prenomRegie" hidden><label>' + echapper(t('creation_prenom')) + '<br><input id="prenom" maxlength="20"></label></p>';
-  var i, m;
-  html += '<label>' + echapper(t('creation_attendus')) + '<br><input id="attendus" type="number" min="1" max="96" inputmode="numeric" value="12" oninput="afficherNomsGroupes()"></label>';
+  var i;
+  tailleVoulue = null;
+  html += '<label>' + echapper(t('creation_attendus')) + '<br><input id="attendus" type="number" min="1" max="96" inputmode="numeric" value="12" oninput="changerAttendus()"></label>';
+  html += '<div id="participantsMin"></div><div id="tailles"></div>';
   html += '<p class="note" id="cercles"></p>';
   html += '<datalist id="nomsProposes">';
   for (i = 0; i < NOMS_PROPOSES.length; i++) html += '<option value="' + echapper(NOMS_PROPOSES[i]) + '">';
   html += '</datalist><div id="nomsGroupes"></div>';
   html += '<p class="note">' + echapper(t('creation_aide_nom', { liste: NOMS_PROPOSES.join(', ') })) + '</p>';
   html += '<h2>' + echapper(t('creation_projets')) + '</h2><p class="note">' + echapper(t('creation_projets_aide')) + '</p>';
-  for (i = 1; i <= VOTE_PROJETS_REGIE_MAX; i++) html += '<input id="projet' + i + '" maxlength="40" placeholder="' + echapper(t('creation_projet_n', { n: i })) + '"><br>';
+  if (PROJETS_EXEMPLES.length > 0) html += '<p class="note">' + echapper(t('creation_projets_exemples')) + '</p>';
+  for (i = 1; i <= VOTE_PROJETS_REGIE_MAX; i++) html += '<input class="case-projet" id="projet' + i + '" maxlength="40" placeholder="' + echapper(t('creation_projet_n', { n: i })) + '" value="' + echapper(PROJETS_EXEMPLES[i - 1] || '') + '"><br>';
   html += '<p><b>' + echapper(t('creation_lieu')) + '</b></p>';
   html += '<label class="choix"><input type="radio" name="lieu" id="lieuPays" value="pays" checked> ' + echapper(t('creation_lieu_pays')) + '</label>';
   html += '<label class="choix"><input type="radio" name="lieu" id="lieuRegion" value="region"> ' + echapper(t('creation_lieu_region')) + '</label>';
   html += '<p class="note">' + echapper(t('creation_lieu_aide')) + '</p>';
-  html += '<label class="choix"><input type="checkbox" id="voteActif" checked> ' + echapper(t('creation_vote')) + '</label>';
+  html += '<label class="choix"><input type="checkbox" id="voteActif" checked onchange="ajusterExemples()"> ' + echapper(t('creation_vote')) + '</label>';
   html += '<label class="choix"><input type="checkbox" id="voteProposer" checked> ' + echapper(t('creation_vote_proposer')) + '</label>';
   html += '<button onclick="creerPartie()">' + echapper(t('creation_creer')) + '</button><p class="refus" id="erreur"></p>';
   // Le tableau des magasins : pour la régie seulement (décision du 19 déc.).
-  html += '<h2>' + echapper(t('creation_catalogue_titre')) + '</h2><p class="ok">' + echapper(t('creation_catalogue_ok', { n: v.examines })) + '</p>';
+  html += '<div id="magasins"></div>';
+  montrer(html);
+  afficherNomsGroupes();
+  window.scrollTo(0, 0);
+}
+
+// Les magasins d'un cercle de la taille choisie. Lecture seule.
+function blocMagasins() {
+  var v = verifierCatalogue(CATALOGUE), html = '', i, m;
+  html += '<h2>' + echapper(t('creation_catalogue_titre', { n: v.examines })) + '</h2><p class="ok">' + echapper(t('creation_catalogue_ok', { n: v.examines })) + '</p>';
   html += '<table><tr><th>' + echapper(t('regie_col_chaise')) + '</th><th>' + echapper(t('regie_col_magasin')) + '</th><th>' + echapper(t('regie_col_articles')) +
     '</th><th>' + echapper(t('regie_col_tva')) + '</th><th>' + echapper(t('regie_col_fournisseur')) + '</th></tr>';
   for (i = 0; i < CATALOGUE.length; i++) {
@@ -3088,14 +3231,60 @@ function afficherCreation() {
       Math.round(m.tva * 100) + ' %</td><td>' + echapper(m.fournisseur) + (m.regionSuivante ? ' ' + echapper(t('creation_cercle_suivant')) : '') + '</td></tr>';
   }
   html += '</table>';
-  montrer(html);
+  return html;
+}
+
+// Un autre nombre de personnes : le jeu propose de nouveau la taille qui convient.
+function changerAttendus() {
+  tailleVoulue = null;
   afficherNomsGroupes();
-  window.scrollTo(0, 0);
+}
+function choisirTaille(taille) {
+  tailleVoulue = taille;
+  afficherNomsGroupes();
+  document.getElementById('taille' + taille).focus();
+}
+
+// Les tailles de cercle, celle qui est choisie, et pourquoi. a : les personnes attendues.
+function blocTailles(a, proposee) {
+  var html = '<p><b>' + echapper(t('creation_taille')) + '</b></p><div class="tailles">', i, x, possible, taille = REGLAGES.joueursParGroupe;
+  function vides(j) { return cerclesPour(a, j) * j - a; }
+  for (i = 0; i < CERCLES_TAILLES.length; i++) {
+    x = CERCLES_TAILLES[i]; possible = cerclesPour(a, x) !== null;
+    html += '<label class="choix' + (x === taille ? ' choisie' : '') + (possible ? '' : ' impossible') + '"><input type="radio" name="taille" id="taille' + x + '"' + (x === taille ? ' checked' : '') + (possible ? '' : ' disabled') +
+      ' onchange="choisirTaille(' + x + ')"><br><b>' + x + '</b></label>';
+  }
+  html += '</div><p class="note">';
+  if (taille === proposee) html += echapper(t('creation_taille_proposee', { taille: taille }));
+  else html += echapper(t(vides(taille) > vides(proposee) ? 'creation_taille_voulue_robots' : 'creation_taille_voulue', { taille: taille, proposee: proposee }));
+  return html + '</p>';
+}
+
+// Combien de cercles, combien de robots, et s'il reste une place pour quelqu'un de plus.
+function phraseCercles(a, n, taille) {
+  var vides = n * taille - a, html = echapper(t(n === 1 ? 'creation_cercle_un' : 'creation_cercles', { n: n, taille: taille })) + ' ';
+  if (vides === 1) return html + echapper(t('creation_robots_un'));
+  if (vides > 1) return html + echapper(t('creation_robots', { n: vides }));
+  html += echapper(t('creation_robots_zero'));
+  if (a < PLACES_CERCLES_MAX * Math.max.apply(null, CERCLES_TAILLES)) html += ' <b>' + echapper(t('creation_plein')) + '</b> ' + echapper(t('creation_plein_suite'));
+  return html;
 }
 
 // Avec les téléphones seulement, la régie joue : on lui demande son prénom.
 function choisirMode() {
   document.getElementById('prenomRegie').hidden = !document.getElementById('modeTelephones').checked;
+}
+
+// Sans vote, un seul projet est permis : les exemples des cases 2 et suivantes s'effacent, et
+// reviennent avec le vote dans les cases restées vides. Ce que la régie a écrit ne bouge jamais.
+var exemplesRetires = {};
+function ajusterExemples() {
+  var vote = document.getElementById('voteActif').checked, k, c;
+  for (k = 2; k <= PROJETS_EXEMPLES.length; k++) {
+    c = document.getElementById('projet' + k);
+    if (!vote && c.value === PROJETS_EXEMPLES[k - 1]) { c.value = ''; exemplesRetires[k] = true; }
+    else if (vote && exemplesRetires[k]) { if (c.value === '') c.value = PROJETS_EXEMPLES[k - 1]; exemplesRetires[k] = false; }
+  }
 }
 
 // Le nombre de personnes attendues, lu dans la case ; null s'il n'est pas permis.
@@ -3107,11 +3296,20 @@ function attendusTapes() {
 
 // Un nom de bon par cercle ; le nombre de cercles suit le nombre de personnes attendues.
 function afficherNomsGroupes() {
-  var a = attendusTapes(), n = a === null ? null : cerclesPour(a, REGLAGES.joueursParGroupe);
+  var a = attendusTapes(), proposee = a === null ? null : taillePour(a, CERCLES_TAILLES), n = null, min;
   var html = '';
   var g, ancien;
-  document.getElementById('cercles').innerHTML = n === null ? '<span class="refus">' + echapper(t('err_attendus')) + '</span>' :
-    echapper(t('creation_cercles', { n: n, chaises: n * REGLAGES.joueursParGroupe }));
+  if (proposee !== null) {
+    if (tailleVoulue !== null && cerclesPour(a, tailleVoulue) === null) tailleVoulue = null;
+    appliquerTaille(tailleVoulue === null ? proposee : tailleVoulue);
+    n = cerclesPour(a, REGLAGES.joueursParGroupe);
+  }
+  min = echapper(t('creation_min', { decouverte: REGLAGES.participantsDecouverte, min: REGLAGES.participantsMin }));
+  document.getElementById('participantsMin').innerHTML = n !== null && a < REGLAGES.participantsDecouverte ?
+    '<p class="alerte">⚠️ <b>' + min + '</b> ' + echapper(t('creation_min_alerte')) + '</p>' : '<p class="note">' + min + '</p>';
+  document.getElementById('tailles').innerHTML = n === null ? '' : blocTailles(a, proposee);
+  document.getElementById('magasins').innerHTML = blocMagasins();
+  document.getElementById('cercles').innerHTML = n === null ? '<span class="refus">' + echapper(t('err_attendus')) + '</span>' : phraseCercles(a, n, REGLAGES.joueursParGroupe);
   if (n === null) return;                       // les noms déjà tapés restent tant que le nombre est faux
   for (g = 1; g <= n; g++) {
     ancien = document.getElementById('nom' + g);
@@ -3153,7 +3351,7 @@ function essayerCreer(n, attendus, lieu, groupes, projets, vote, prenom, essai) 
   var code = nouveauCode();
   horloge(t('creation_en_cours'));
   base.ref('parties/' + code).set({
-    regie: monUid, etat: 'attente', nbGroupes: n, attendus: attendus, lieu: lieu, cree: Date.now(), groupes: groupes, projets: projets, vote: vote
+    regie: monUid, etat: 'attente', nbGroupes: n, chaisesParCercle: REGLAGES.joueursParGroupe, attendus: attendus, lieu: lieu, cree: Date.now(), groupes: groupes, projets: projets, vote: vote
   }).then(function () {
     if (prenom === null) window.location.href = window.location.pathname + '?regie=' + code;
     else asseoirRegie(code, n, prenom);
@@ -3373,7 +3571,7 @@ function ouvrirRegie(code) {
       arreterHorloge();
       if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
       if (p.regie !== monUid) { refus(t('err_pas_regie', { code: code })); return; }
-      if (!p.vote || !p.attendus || !p.lieu) { refus(t('err_partie_ancienne', { code: code })); return; }
+      if (!p.vote || !p.attendus || !p.lieu || !appliquerTaille(p.chaisesParCercle)) { refus(t('err_partie_ancienne', { code: code })); return; }
       afficherRegieOuJoueur(code, p);
       if (p.etat === 'attente') return;
       // Les écritures partent APRÈS l'affichage, hors de cet appel : la base prévient
@@ -3382,6 +3580,17 @@ function ouvrirRegie(code) {
       setTimeout(function () { traiterPaiements(code, p); }, 0);
     }, function () { refus(t('err_refuse')); });
   });
+}
+
+// Avant le lancement, ce que la régie doit savoir : trop peu de monde, ou plus aucune place. Lecture seule.
+function alerteSalle(inscrits, total) {
+  var min = REGLAGES.participantsMin, decouverte = REGLAGES.participantsDecouverte, h = '<p class="alerte" id="alerteSalle">';
+  if (inscrits === 0) return h + '⚠️ <b>' + echapper(t('salle_regie_min_zero')) + '</b> ' + echapper(t('creation_min', { decouverte: decouverte, min: min })) + '</p>';
+  if (inscrits < decouverte) return h + '⚠️ <b>' + echapper(t('salle_regie_min_un')) + '</b> ' + echapper(t('salle_regie_min_un_suite', { decouverte: decouverte })) + '</p>';
+  if (inscrits < min) return '<p class="note" id="alerteSalle">' + echapper(t('salle_regie_min', { n: inscrits, min: min })) + '</p>';
+  if (inscrits >= total) return h + '<b>' + echapper(t('salle_regie_plein')) + '</b> ' +
+    echapper(taillePour(inscrits + 1, CERCLES_TAILLES) === null ? t('salle_regie_plein_max') : t('salle_regie_plein_suite', { n: inscrits + 1 })) + '</p>';
+  return '';
 }
 
 function afficherSalleRegie(code, p) {
@@ -3398,6 +3607,7 @@ function afficherSalleRegie(code, p) {
   html += '<p>' + echapper(t('salle_regie_lien')) + '<br><b>' + echapper(lien) + '</b></p>';
   if (dessinQr) html += '<p><button id="boutonQr" onclick="ouvrirQr()">' + echapper(t('salle_regie_qr_bouton')) + '</button></p>';
   html += '<p class="ok">' + echapper(t('salle_regie_compte', { n: inscrits, attendus: p.attendus, total: total })) + '</p>';
+  html += alerteSalle(inscrits, total);
   for (g = 1; g <= p.nbGroupes; g++) {
     html += '<div class="carte"><b>' + echapper(t('commun_groupe', { g: g })) + '</b> · ' + '<b class="yes">' + echapper(nomDesBons(nomBon(p.groupes && p.groupes[g]))) + '</b><table>';
     for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) {
@@ -3562,7 +3772,7 @@ function ouvrirJoueur(code) {
       var p = snap.val();
       arreterHorloge();
       if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
-      if (!p.vote || !p.attendus || !p.lieu) { refus(t('err_partie_ancienne', { code: code })); return; }
+      if (!p.vote || !p.attendus || !p.lieu || !appliquerTaille(p.chaisesParCercle)) { refus(t('err_partie_ancienne', { code: code })); return; }
       if (p.regie === monUid && chaiseDeCetAppareil(p) !== null) { window.location.replace(window.location.pathname + '?regie=' + code); return; }
       if (p.joueurs && p.joueurs[monUid]) { suivreSalleJoueur(code, monUid); return; }
       if (p.regie === monUid) { refus(t('err_regie_joue', { code: code })); return; }
@@ -3583,7 +3793,7 @@ function prendrePlace(code, prenom, essai) {
   base.ref('parties/' + code).once('value').then(function (snap) {
     var p = snap.val(), place, maj = {};
     if (!p) { refus(t('err_partie_inconnue', { code: code })); return; }
-    if (!p.vote || !p.attendus || !p.lieu) { refus(t('err_partie_ancienne', { code: code })); return; }
+    if (!p.vote || !p.attendus || !p.lieu || !appliquerTaille(p.chaisesParCercle)) { refus(t('err_partie_ancienne', { code: code })); return; }
     if (p.regie === monUid && chaiseDeCetAppareil(p) !== null) { window.location.replace(window.location.pathname + '?regie=' + code); return; }
     if (p.joueurs && p.joueurs[monUid]) { allerDansLaPartie(code); return; }
     if (p.regie === monUid) { refus(t('err_regie_joue', { code: code })); return; }
@@ -3629,13 +3839,22 @@ function basculerCriteres() {
   if (l) l.hidden = !criteresOuverts;
 }
 
+// La phrase au-dessus des choix : tous des exemples, quelques-uns, ou aucun (rien à dire).
+// Un projet proposé par une personne n'est jamais un exemple, même s'il porte le même nom.
+function phraseExemples(cands) {
+  var i, n = 0;
+  for (i = 0; i < cands.length; i++) if (!cands[i].chaise && PROJETS_EXEMPLES.indexOf(cands[i].nom) >= 0) n++;
+  if (n === 0) return '';
+  return '<p id="exemples"><b>' + echapper(t(n === cands.length ? 'joueur_vote_exemples' : 'joueur_vote_exemples_parmi')) + '</b></p>';
+}
+
 function blocVoteJoueur(code, p, moi, g) {
   var pr = projetDuGroupe(p, g), cands = candidatsDe(p, g), monVote = p.votes && p.votes[moi.chaise], nomVote = null, h, i, peutProposer;
   if (pr) return '<div class="carte">' + texteProjet(p, pr) + '</div>';
   if (!p.vote.actif) return '<div class="carte"><p class="ok">' + echapper(t('commun_projet_impose', { nom: cands.length ? cands[0].nom : '' })) + '</p></div>';
   peutProposer = !!(p.vote.joueursProposent && !(p.projetsJoueurs && p.projetsJoueurs[moi.chaise]));
   h = '<div class="carte">' + (peutProposer ? '<p>' + echapper(t('joueur_vote_consigne')) + ' <button type="button" class="info-bouton" id="criteresInfo" aria-label="' + echapper(t('joueur_vote_criteres_info')) + '" onclick="basculerCriteres()">ⓘ</button>' + echapper(t('joueur_vote_consigne_suite')) + '</p>' + listeCriteres('criteresListe', criteresOuverts) : '') +
-    '<h2>' + echapper(t('joueur_vote_titre')) + '</h2><p class="note">' + echapper(t('joueur_vote_aide')) + '</p>';
+    '<h2>' + echapper(t('joueur_vote_titre')) + '</h2><p class="note">' + echapper(t('joueur_vote_aide')) + '</p>' + (peutProposer ? phraseExemples(cands) : '');
   for (i = 0; i < cands.length; i++) {
     if (cands[i].id === monVote) nomVote = cands[i].nom;
     h += '<label class="choix"><input type="radio" name="vote" value="' + echapper(cands[i].id) + '"' + (cands[i].id === monVote ? ' checked' : '') +
@@ -5044,7 +5263,7 @@ function majPots(p) {
 }
 
 /* ---------- LES CHAISES DE CHAQUE CERCLE (régie) ----------
-   Demande de Didier, 20 déc. 06:02-06:03 : sous le pot et le projet, les 12 chaises du
+   Demande de Didier, 20 déc. 06:02-06:03 : sous le pot et le projet, les chaises du
    cercle sur une rangée, vertes quand l'achat du tour est fini. Une chaise suit l'achat où
    elle est acheteuse, sinon celui où elle est le magasin visité (en vacances, le magasin
    est dans un autre cercle : chacun suit le même achat). Lecture seule. */
@@ -6105,7 +6324,7 @@ function apercuDuPot(part) {
   if (apercu.resteProjet === 0) return h + '<span class="ok">' + echapper(t('payer_en_yes_projet_complet', { nom: apercu.nomProjet, objectif: objectif })) + '</span>';
   if (part.projet === 0 && part.partProjet > 0) return h + '<span class="note">' + echapper(t('payer_en_yes_projet_rien', { nom: apercu.nomProjet, reserve: reserve })) + '</span>';
   h += '<span class="ok">' + echapper(t('payer_en_yes_projet', { projet: enYes(part.projet, apercu.bon), nom: apercu.nomProjet, a: enYes(apercu.jauge, apercu.bon), objectif: objectif })) + '</span>';
-  if (part.projet < part.partProjet) h += '<br><span class="note">' + echapper(t('payer_en_yes_projet_moins', { part: enYes(part.partProjet, apercu.bon), reserve: reserve })) + '</span>';
+  if (part.projet < part.partProjet) h += '<br><span class="note">' + echapper(t('payer_en_yes_projet_moins', { reserve: reserve })) + '</span>';
   return h;
 }
 
@@ -6140,7 +6359,7 @@ function ticketAcheteur(k, m, art, course, bon, projet, tour, chaise, renduDeman
     if (k.projet === 0 && k.projetApres >= objectif) h += '<p class="ok">' + echapper(t('ticket_projet_complet', { nom: projet ? projet.nom : '', objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
     else if (k.projet === 0 && k.partProjet > 0) h += '<p class="note">' + echapper(t('ticket_projet_rien', { nom: projet ? projet.nom : '', jauge: enYes(k.projetApres, bon), objectif: REGLAGES.objectifProjet + ' ' + bon, reserve: reserve })) + '</p>';
     else h += '<p class="ok">' + echapper(t('ticket_projet', { projet: enYes(k.projet, bon), nom: projet ? projet.nom : '', jauge: enYes(k.projetApres, bon), objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
-    if (k.projet > 0 && k.projet < k.partProjet) h += '<p class="note">' + echapper(t('ticket_projet_moins', { part: enYes(k.partProjet, bon), reserve: reserve })) + '</p>';
+    if (k.projet > 0 && k.projet < k.partProjet) h += '<p class="note">' + echapper(t('ticket_projet_moins', { reserve: reserve })) + '</p>';
     // Celui dont l'achat fait passer le projet au-dessus de son objectif le voit.
     if (k.projetApres >= objectif && k.projetApres - k.projet < objectif) {
       h += '<p class="ok">' + echapper(t('ticket_objectif', { nom: projet ? projet.nom : '', objectif: REGLAGES.objectifProjet + ' ' + bon })) + '</p>';
@@ -6180,7 +6399,7 @@ function ticketVendeur(k, prenom, art, course, bon, tour) {
 function demarrer() {
   var regie = parametre('regie');
   var partie = parametre('partie');
-  if (verifierCatalogue(CATALOGUE).problemes.length > 0) { afficherAccueil(); return; }
+  if (verifierTailles().problemes.length > 0) { afficherAccueil(); return; }
   if (regie) { ouvrirRegie(regie.toUpperCase()); return; }
   if (partie) { ouvrirJoueur(partie.toUpperCase()); return; }
   afficherAccueil();
