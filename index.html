@@ -1,10 +1,10 @@
-<!-- V3(43) TEST · L'Espoyr par le jeu · la prime d'abord, 3 bons gardés dans le pot -->
+<!-- V3(44) TEST · L'Espoyr par le jeu · le travailleur choisit son commerce -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L'Espoyr par le jeu · V3(43) TEST</title>
+<title>L'Espoyr par le jeu · V3(44) TEST</title>
 <style>
 body { margin: 0; font-family: -apple-system, system-ui, Arial, sans-serif; background: #ffffff; color: #16202a; }
 header { padding: 16px; border-bottom: 1px solid #dde3e9; }
@@ -202,6 +202,13 @@ body.scene-finale main { max-width: none; padding: 0; }
 .scene-montant { font-size: 44px; line-height: 1.1; font-weight: 700; margin: 8px 0; }
 .scene-choix { display: block; width: 100%; margin: 10px 0; }
 .scene-client + .scene-client { border-top: 3px solid #dde3e9; margin-top: 20px; padding-top: 12px; }
+.scene-magasin { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid #1d4ed8; border-radius: 12px; padding: 6px 12px; margin: 8px 0; }
+.scene-magasin button { margin: 0; flex: none; }
+.scene-magasin.passe { border: 1px solid #dde3e9; background: #f1f5f9; color: #4a5662; padding: 10px 12px; }
+.scene-change { font-size: 24px; text-align: center; margin: 14px 0; }
+.sf-colle { position: sticky; bottom: 0; background: #ffffff; padding: 8px 0; margin: 0; }
+@media (min-width: 761px) { .sf-bulle { padding: 2vh 2.5vw 2.5vh; margin-bottom: 2vh; font-size: 2.1vw; } .sf-bulle p { margin: 1.5vh 0 0; } .sf-droite .sf-note { margin: 1vh 0 0; } .sf-droite { padding-bottom: 1vh; } }
+@media (max-width: 760px) { .sf .sf-image { max-height: 110px; width: auto; } .sf-bulle p { margin: 8px 0 0; } .sf-bulle { padding: 12px 14px; font-size: 17px; } }
 </style>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
@@ -210,7 +217,7 @@ body.scene-finale main { max-width: none; padding: 0; }
 <body>
 <header>
 <h1>L'Espoyr par le jeu</h1>
-<p class="sous-titre">Jeu pédagogique · V3(43) TEST</p>
+<p class="sous-titre">Jeu pédagogique · V3(44) TEST</p>
 </header>
 <div id="bandeau"></div>
 <div id="presentation"></div>
@@ -1511,16 +1518,21 @@ function qrSvg(texte, taillePx) {
 </script>
 <script>
 /* ==========================================================================
-   MODULE : scene                     VERSION : 1.1.0          NIVEAU : 0
-   MODIFIE : scene 1.0.0 -> 1.1.0 (Didier, 25 déc. 13:07-13:09) : bilanScene rend aussi `repondus`
-             et `acceptes` : le bilan ne compte que les vraies réponses.
+   MODULE : scene                     VERSION : 2.0.0          NIVEAU : 0
+   MODIFIE : scene 1.1.0 -> 2.0.0 (Didier, 26 déc. 06:58-07:09) : le travailleur choisit son
+             magasin et son article, et peut aller ailleurs après un refus. tirerRoles rend les
+             travailleurs et les magasins ouverts ; paiementArticle remplace choisirArticle ;
+             etatTravailleur est nouveau ; bilanScene compte les travailleurs.
+   (1.1.0 : scene 1.0.0 -> 1.1.0 (Didier, 25 déc. 13:07-13:09) : bilanScene rend aussi `repondus`
+             et `acceptes` : le bilan ne compte que les vraies réponses.)
    (1.0.0 : module nouveau, décisions de Didier du 25 déc. 2026, 08:31-09:41 : quand le
              projet est financé, le jeu bascule ; la moitié des personnes devient le travailleur
              qui a réalisé le projet, reçoit la valeur entière du projet, et va acheter en bons
              chez l'autre moitié, restée commerçante, qui accepte ou refuse).
    DÉCIDE : la scène se joue une fois pour toute la salle : quand tous les cercles qui ont des
             personnes ont financé leur projet, ou à la fin du dernier tour pour ceux qui y sont
-            arrivés. Nombre impair : un travailleur de plus, et un commerçant reçoit deux clients.
+            arrivés. Nombre impair : un travailleur de plus. Un magasin peut recevoir plusieurs
+            clients, ou aucun. Une personne seule choisit parmi des magasins de robots.
             Le projet paie le premier travailleur ; la même somme est CRÉÉE pour chaque autre.
    AUTRE OPTION : une scène par cercle, chacun à son heure ; ou partager la somme du projet
             entre les travailleurs (écarté par Didier, 25 déc. 09:22 : on ne divise pas).
@@ -1528,17 +1540,20 @@ function qrSvg(texte, taillePx) {
             autres ; et des bons naissent sans adhésion (motif travail_cree au journal).
 
    ORGANIGRAMME
-   - Entrées : sceneDue(e), tirerRoles(e), choisirArticle(e), ecrituresTravail(e), bilanScene(e).
+   - Entrées : sceneDue(e), tirerRoles(e), paiementArticle(e), ecrituresTravail(e), etatTravailleur(e, w),
+     bilanScene(e).
    - États : aucun (fonctions sans mémoire).
-   - Sorties : sceneDue rend { due, finances } ; tirerRoles rend [{ travailleur, commercant }] ;
-     choisirArticle rend { article, prix, tva, bons, payable } ; ecrituresTravail rend des
-     écritures pour le journal ; bilanScene rend le compte des réponses. Toutes lèvent une
+   - Sorties : sceneDue rend { due, finances } ; tirerRoles rend { travailleurs, magasins } ;
+     paiementArticle rend { prix, tva, bons, payable } ; ecrituresTravail rend des écritures
+     pour le journal ; etatTravailleur dit où en est un travailleur (choisit -> attend ->
+     accepte -> achete ou impossible ; refusé : choisit de nouveau, ou partout ; ou arrete) ;
+     bilanScene rend le compte des travailleurs, des refus et des magasins. Toutes lèvent une
      erreur si un paramètre manque : rien n'a de valeur par défaut.
    - Lecture seule : tout le module. Il ne requiert aucun autre module.
    - Ce qui ne mène nulle part : rien.
    ========================================================================== */
 
-var SCENE_VERSION = '1.1.0';
+var SCENE_VERSION = '2.0.0';
 
 // e : { cercles: [{ g, personnes, projet (centimes) }], objectif (centimes), tour, tours }.
 // finances : les cercles qui joueront la scène (des personnes, et l'objectif atteint).
@@ -1555,37 +1570,35 @@ function sceneDue(e) {
   return { due: finances.length > 0 && (finances.length === occupes || e.tour >= e.tours), finances: finances };
 }
 
-// Les rôles d'un cercle. e : { personnes: [chaises], robots: [chaises], hasard: f(n) rend 0..n-1 }.
-// La moitié travaille (un de plus si le nombre est impair), les autres reçoivent à tour de rôle.
-// Une personne seule va chez un robot : il n'y a personne d'autre pour lui répondre.
+// Qui travaille et quels magasins ouvrent, dans un cercle. e : { personnes: [chaises], robots:
+// [chaises], robotsOuverts, hasard: f(n) rend 0..n-1 }. La moitié travaille (un de plus si le
+// nombre est impair), l'autre moitié tient les magasins. Une personne seule choisit parmi
+// robotsOuverts magasins tenus par des robots. Rend { travailleurs, magasins } (des chaises).
 function tirerRoles(e) {
-  var l, i, j, tmp, n, roles = [], commercants;
-  if (!e || !e.personnes || !e.robots || typeof e.hasard !== 'function') throw new Error('tirerRoles : paramètres manquants');
-  l = e.personnes.slice();
-  for (i = l.length - 1; i > 0; i--) { j = e.hasard(i + 1); tmp = l[i]; l[i] = l[j]; l[j] = tmp; }
-  n = Math.ceil(l.length / 2);
-  commercants = l.slice(n);
-  if (l.length === 1) {
-    if (e.robots.length === 0) return [];
-    commercants = [e.robots[e.hasard(e.robots.length)]];
+  var l, n;
+  if (!e || !e.personnes || !e.robots || !(e.robotsOuverts >= 1) || typeof e.hasard !== 'function') throw new Error('tirerRoles : paramètres manquants');
+  function melanger(t) {
+    var r = t.slice(), i, j, tmp;
+    for (i = r.length - 1; i > 0; i--) { j = e.hasard(i + 1); tmp = r[i]; r[i] = r[j]; r[j] = tmp; }
+    return r;
   }
-  for (i = 0; i < n; i++) roles.push({ travailleur: l[i], commercant: commercants[i % commercants.length] });
-  return roles;
+  function croissant(a, b) { return a - b; }
+  l = melanger(e.personnes);
+  if (l.length === 1) {
+    if (e.robots.length === 0) return { travailleurs: [], magasins: [] };
+    return { travailleurs: l, magasins: melanger(e.robots).slice(0, e.robotsOuverts).sort(croissant) };
+  }
+  n = Math.ceil(l.length / 2);
+  return { travailleurs: l.slice(0, n), magasins: l.slice(n).sort(croissant) };
 }
 
-// L'article le plus cher que le travailleur peut payer : hors TVA en bons, TVA en euros.
-// e : { prix: [centimes], tauxTva, euros, bons (centimes, bons du travail compris) }.
-// Si aucun n'est payable, le moins cher, avec payable: false (l'achat dira ce qui manque).
-function choisirArticle(e) {
-  var i, tva, r, choix = null, moins = null;
-  if (!e || !e.prix || e.prix.length === 0 || !(e.tauxTva >= 0) || !(e.euros >= 0) || !(e.bons >= 0)) throw new Error('choisirArticle : paramètres manquants');
-  for (i = 0; i < e.prix.length; i++) {
-    tva = Math.round(e.prix[i] * e.tauxTva / (1 + e.tauxTva));      // même arrondi que calculerAchat
-    r = { article: i, prix: e.prix[i], tva: tva, bons: e.prix[i] - tva, payable: tva <= e.euros && e.prix[i] - tva <= e.bons };
-    if (r.payable && (choix === null || r.prix > choix.prix)) choix = r;
-    if (moins === null || r.prix < moins.prix) moins = r;
-  }
-  return choix || moins;
+// Le paiement d'un article : hors TVA en bons, TVA en euros. e : { prix (centimes), tauxTva,
+// euros, bons (centimes que le travailleur possède) }. Rend { prix, tva, bons, payable }.
+function paiementArticle(e) {
+  var tva;
+  if (!e || !(e.prix > 0) || !(e.tauxTva >= 0) || !(e.euros >= 0) || !(e.bons >= 0)) throw new Error('paiementArticle : paramètres manquants');
+  tva = Math.round(e.prix * e.tauxTva / (1 + e.tauxTva));      // même arrondi que calculerAchat
+  return { prix: e.prix, tva: tva, bons: e.prix - tva, payable: tva <= e.euros && e.prix - tva <= e.bons };
 }
 
 // Le salaire du travail dans le cercle g. e : { g, montant (centimes : tout ce que le projet a
@@ -1602,33 +1615,83 @@ function ecrituresTravail(e) {
   return r;
 }
 
-// Le compte des réponses. e : { roles: { travailleur: { commercant } }, reponses: { travailleur:
-// 'oui' | 'non' }, resultats: { travailleur: 'fait' | 'impossible' } }. Un « oui » ne compte
-// qu'une fois payé. complet : il n'y a plus rien à attendre. L'assiette est `demandes` ; celle
-// du bilan est `repondus` (les vraies réponses), dont `acceptes` ont dit oui, payés ou non.
+// Où en est le travailleur w. e, lu dans la base : { roles: { w: { cercle } }, magasins: { c:
+// { cercle, robot } }, demandes: { w: { commercant, article } }, reponses: { w: { c: 'oui' |
+// 'non' | 'repris' } }, resultats: { w: 'fait' | 'impossible' }, arrets: { w: true } }.
+// Rend { etat, chez, article, refus: [chaises], repris: [chaises], restants: [chaises] }.
+// etat : 'choisit', 'attend' (la réponse du commerçant), 'accepte' (pas encore enregistré), et
+// les quatre fins : 'achete', 'impossible', 'arrete' (il l'a dit), 'partout' (plus de magasin).
+function etatTravailleur(e, w) {
+  var r = { etat: 'choisit', chez: null, article: null, refus: [], repris: [], restants: [] }, d, rep, c, m;
+  if (!e || !e.roles || !e.magasins || !e.demandes || !e.reponses || !e.resultats || !e.arrets) throw new Error('etatTravailleur : paramètres manquants');
+  if (!e.roles[w]) throw new Error('etatTravailleur : pas un travailleur');
+  d = e.demandes[w] || null; rep = e.reponses[w] || {};
+  for (c in e.magasins) {
+    m = e.magasins[c];
+    if (!Object.prototype.hasOwnProperty.call(e.magasins, c) || !m || m.cercle !== e.roles[w].cercle) continue;
+    if (rep[c] === 'non') r.refus.push(parseInt(c, 10));
+    else if (rep[c] === 'repris') r.repris.push(parseInt(c, 10));
+    else if (!rep[c]) r.restants.push(parseInt(c, 10));
+  }
+  if (d) { r.chez = d.commercant; r.article = d.article; }
+  if (e.resultats[w] === 'fait') r.etat = 'achete';
+  else if (e.resultats[w] === 'impossible') r.etat = 'impossible';
+  else if (d && rep[d.commercant] === 'oui') r.etat = 'accepte';
+  else if (d && !rep[d.commercant]) r.etat = 'attend';
+  else if (e.arrets[w]) r.etat = 'arrete';
+  else if (r.restants.length === 0) r.etat = 'partout';
+  return r;
+}
+
+// Le bilan. Même entrée que etatTravailleur. Il compte les TRAVAILLEURS : acheteurs (payés),
+// refuses (aucun achat, au moins un refus), impossible (accepté, mais la TVA manque), et
+// sansReponse (ni achat ni refus). repondus = les trois premiers : l'assiette du grand chiffre.
+// refus compte les refus, même de ceux qui ont acheté ailleurs. magasins et sansClient ne
+// comptent que les magasins tenus par des personnes. finis et complet : plus rien à attendre.
 function bilanScene(e) {
-  var b = { demandes: 0, commercants: 0, oui: 0, non: 0, impossible: 0, sansReponse: 0, repondus: 0, acceptes: 0, complet: false }, w, vus = {}, c;
-  if (!e || !e.roles || !e.reponses || !e.resultats) throw new Error('bilanScene : paramètres manquants');
+  var b = { travailleurs: 0, acheteurs: 0, refuses: 0, impossible: 0, sansReponse: 0, repondus: 0, refus: 0, demandes: 0, magasins: 0, sansClient: 0, finis: 0, complet: false }, w, c, x, vus = {};
+  if (!e || !e.roles) throw new Error('bilanScene : paramètres manquants');
   for (w in e.roles) {
     if (!Object.prototype.hasOwnProperty.call(e.roles, w) || !e.roles[w]) continue;   // liste à trous
-    b.demandes++;
-    c = e.roles[w].commercant;
-    if (!vus[c]) { vus[c] = true; b.commercants++; }
-    if (e.reponses[w] === 'non') b.non++;
-    else if (e.resultats[w] === 'fait') b.oui++;
-    else if (e.resultats[w] === 'impossible') b.impossible++;
+    x = etatTravailleur(e, w);
+    b.travailleurs++;
+    b.refus += x.refus.length;
+    if (x.chez !== null) { b.demandes++; vus[x.chez] = true; }
+    for (c = 0; c < x.refus.length; c++) vus[x.refus[c]] = true;
+    for (c = 0; c < x.repris.length; c++) vus[x.repris[c]] = true;
+    if (x.etat === 'achete') b.acheteurs++;
+    else if (x.etat === 'impossible') b.impossible++;
+    else if (x.refus.length > 0) b.refuses++;
     else b.sansReponse++;
+    if (x.etat !== 'choisit' && x.etat !== 'attend' && x.etat !== 'accepte') b.finis++;
   }
-  b.repondus = b.demandes - b.sansReponse;
-  b.acceptes = b.oui + b.impossible;
-  b.complet = b.demandes > 0 && b.sansReponse === 0;
+  for (c in e.magasins) {
+    if (!Object.prototype.hasOwnProperty.call(e.magasins, c) || !e.magasins[c] || e.magasins[c].robot) continue;
+    b.magasins++;
+    if (!vus[c]) b.sansClient++;
+  }
+  b.repondus = b.acheteurs + b.refuses + b.impossible;
+  b.complet = b.travailleurs > 0 && b.finis === b.travailleurs;
   return b;
 }
 </script>
 <script>
 /* ==========================================================================
-   MODULE : jeu (index.html)          VERSION : 1.35.0         BUILD : V3(43) TEST
+   MODULE : jeu (index.html)          VERSION : 1.36.0         BUILD : V3(44) TEST
    NIVEAU : 2 (emploie journal, achat, vote, circulation, places, qr et scene, niveau 0, et reassort, niveau 1, chargés plus haut)
+   MODIFIE : jeu 1.35.0 -> 1.36.0 (Didier, 26 déc. 06:50-07:09), scène finale :
+             · le travailleur choisit son magasin, puis son article ; refusé, il essaie ailleurs,
+               ou s'arrête ; il peut aussi repartir sans attendre la réponse ;
+             · les commerces peu courants deviennent des commerces courants (COMMERCES_SCENE),
+               et la personne en est prévenue ; elle attend un client ;
+             · un robot commerçant accepte ou refuse au hasard (personne seule dans son cercle) ;
+             · la régie qui joue passe à son étape par un bouton ; « Voir le bilan sans
+               attendre » ne se montre plus pendant l'annonce ;
+             · le bilan compte les travailleurs qui ont pu acheter, les refus et les magasins
+               sans client.
+     DÉCIDE : s'il y a au moins deux personnes, seuls leurs magasins sont proposés, pas ceux des robots.
+     AUTRE OPTION : compléter la liste avec des robots, qui répondraient à la place des personnes.
+     CE QUE ÇA COÛTE : à deux ou trois personnes, il n'y a qu'un magasin ; règles à republier.
    MODIFIE : jeu 1.34.0 -> 1.35.0 (Didier, 25 déc. 15:51 : garder 3 bons dans le pot pour les
              primes) : réglage reservePrimes ; le client voit AVANT d'envoyer ce que le pot peut
              vraiment payer (l'aperçu suit le pot et le projet) ; quand le projet reçoit moins que
@@ -2078,7 +2141,7 @@ function bilanScene(e) {
    structuredClone, ni regex lookbehind (Safari / iPhone).
    ========================================================================== */
 
-var BUILD = 'V3(43) TEST';
+var BUILD = 'V3(44) TEST';
 
 /* ---------- RÉGLAGES DE LA RÉGIE (décisions des 14 et 15 déc. 2026) ---------- */
 var NOM_GENERIQUE = 'Espoyr';                    // nom proposé d'avance à la régie, qui peut le changer
@@ -2108,6 +2171,7 @@ var REGLAGES = {
   rotationsParPartie: 2,     // courses dans le cercle voisin : 2 fois par partie, s'il y a 2 cercles ou plus (19 déc.)
   echellePot: 120,           // bons : le pot commun dessiné plein ; l'échelle double si le pot dépasse (25 déc.)
   presentationMinutes: 5,    // mode présentation : on passe au cercle suivant toutes les 5 minutes (19 déc.)
+  sceneRobots: 4,            // magasins de robots proposés à une personne seule dans son cercle (26 déc.)
   sceneDelaiSecondes: 10,    // projet financé et achats finis : le temps de lire les tickets avant la scène (25 déc.)
   bilanDelaiSecondes: 4,     // dernière réponse donnée : le temps de la lire avant le bilan (25 déc.)
   accelerationSecondes: 3,   // accélération : un tour toutes les 3 secondes environ, une fois les achats faits (20 déc.)
@@ -2144,6 +2208,18 @@ var CATALOGUE = [
     articles: [{ nom: 'Sac de farine de 25 kg', prix: 20 }, { nom: 'Caisse de 100 croquettes', prix: 40 }] },
   { chaise: 12, nom: 'Grossiste non alimentaire', activite: 'vous êtes Grossiste non alimentaire', tva: 0.21, cout: 0.89, fournisseur: 'Peintre décorateur', regionSuivante: true,
     articles: [{ nom: 'Bidon de shampoing de 5 litres', prix: 30 }, { nom: 'Lot de chambres à air', prix: 25 }] }
+];
+
+// Les commerces de la scène finale (Didier, 26 déc. 07:08) : ceux où tout le monde va. Les
+// autres deviennent un commerce courant le temps de la scène ; `chaise` est celle du catalogue.
+var COMMERCES_SCENE = [
+  { chaise: 4,  nom: 'Boucherie', tva: 0.06, articles: [{ nom: 'Quatre saucisses', prix: 8 }, { nom: 'Rôti du dimanche', prix: 22 }] },
+  { chaise: 6,  nom: 'Librairie', tva: 0.06, articles: [{ nom: 'Livre de poche', prix: 10 }, { nom: 'Bande dessinée', prix: 14 }] },
+  { chaise: 7,  nom: 'Station-service', tva: 0.21, articles: [{ nom: 'Plein d\'essence', prix: 60 }, { nom: 'Lavage de la voiture', prix: 12 }] },
+  { chaise: 8,  nom: 'Pharmacie', tva: 0.06, articles: [{ nom: 'Sirop pour la toux', prix: 9 }, { nom: 'Boîte de pansements', prix: 4 }] },
+  { chaise: 9,  nom: 'Magasin de vêtements', tva: 0.21, articles: [{ nom: 'Chemise', prix: 35 }, { nom: 'Paire de chaussettes', prix: 8 }] },
+  { chaise: 11, nom: 'Supermarché', tva: 0.06, articles: [{ nom: 'Courses de la semaine', prix: 45 }, { nom: 'Paquet de pâtes', prix: 2 }] },
+  { chaise: 12, nom: 'Magasin de chaussures', tva: 0.21, articles: [{ nom: 'Paire de baskets', prix: 70 }, { nom: 'Paire de pantoufles', prix: 18 }] }
 ];
 
 /* ---------- OUTILS (lecture seule) ---------- */
@@ -2567,20 +2643,53 @@ var CLES = {
   scene_annonce_recoit: 'Pour ce travail, vous recevez',
   scene_annonce_valeur: 'Pour ce travail, vous recevez la valeur entière du projet de votre cercle.',
   scene_annonce_compte: 'Regardez votre compte : vos {bons} sont arrivés.',
-  scene_annonce_moitie: 'La moitié d\'entre vous devient travailleur, l\'autre moitié reste commerçante : votre téléphone vous dit votre rôle.',
+  scene_annonce_moitie: 'La moitié d\'entre vous devient travailleur, l\'autre moitié reste commerçante et attend un client : votre téléphone vous dit votre rôle.',
+  scene_annonce_magasin: 'Allez dans le magasin de votre choix et demandez : « Acceptez-vous mes {bons} ? »',
+  scene_aller: 'Choisir mon magasin',
+  scene_ouvrir: 'Ouvrir mon magasin',
+  scene_magasin_ou: 'Chaise {chaise} · {prenom}',
+  scene_magasin_robot: 'robot',
+  scene_magasin_choisir: 'Choisir',
+  scene_magasin_refus: 'a refusé',
+  scene_magasin_repris: 'vous êtes reparti',
+  scene_article_paye: '{bons} + {tva} de TVA',
+  scene_article_trop: 'Il faut {bons} et {tva} de TVA : vous n\'avez pas assez.',
+  scene_discussion: 'Gardez votre réponse pour la discussion.',
+  scene_travailleur_ou: 'Où voulez-vous acheter ?',
+  scene_travailleur_robots: 'Vous êtes la seule personne de votre cercle : ces magasins sont tenus par des robots. Chacun accepte ou refuse, au hasard.',
+  scene_travailleur_un_achat: 'Vous faites un seul achat. Si un commerçant refuse vos bons, vous pourrez essayer ailleurs.',
+  scene_travailleur_quoi: 'Que voulez-vous acheter ?',
+  scene_travailleur_autre: 'Choisir un autre magasin',
+  scene_travailleur_arreter: 'Je m\'arrête là',
+  scene_travailleur_reprendre: 'Ne plus attendre et repartir avec mes bons',
+  scene_travailleur_chez: 'Vous êtes à la chaise {chaise}, au magasin « {magasin} », pour acheter : {article}.',
+  scene_travailleur_partout: 'Aucun commerçant n\'a accepté vos {bons}.',
+  scene_travailleur_sans_achat: 'Vous n\'avez rien acheté. Vous gardez vos {bons}.',
+  scene_travailleur_partout_sens: 'Vous avez fait le travail, mais vous n\'avez rien pu acheter avec ce que vous avez reçu.',
+  scene_travailleur_encore: 'Travaillerez-vous encore pour la communauté ?',
+  scene_commercant_titre_attend: 'Vous restez COMMERÇANT : attendez un client',
+  scene_commercant_change: 'Pour cette scène, votre magasin devient « {magasin} », un commerce où tout le monde va. Votre argent ne change pas.',
+  scene_commercant_vend: 'Vous vendez :',
+  scene_commercant_attend_encore: 'Un autre client peut encore venir : votre écran changera tout seul.',
+  scene_commercant_suivants: 'Attendent ensuite leur tour : {prenoms}.',
+  scene_commercant_repris: '{prenom} n\'a pas attendu votre réponse.',
+  scene_commercant_personne: 'Aucun client n\'est venu dans votre magasin.',
+  scene_commercant_personne_sens: 'Ce n\'est pas un refus : personne ne vous a proposé de {bons}.',
+  scene_commercant_personne_question: 'Les auriez-vous acceptés ?',
+  scene_bilan_acheteurs: '{oui} travailleurs sur {n} ont pu acheter avec leurs {bons}.',
+  scene_bilan_acheteur: '1 travailleur sur {n} a pu acheter avec ses {bons}.',
+  scene_bilan_personne: 'Aucun travailleur n\'a proposé ses {bons}.',
+  scene_bilan_refus: 'Refus reçus : {n}.',
+  scene_bilan_sans_client: 'Magasins sans client : {n} (ce n\'est pas un refus).',
   scene_continuer: 'Continuer',
   scene_question_titre: 'Que valent ces {bons} ?',
   scene_question_tous: 'Cela dépend de nous tous.',
-  scene_question_allez: 'Travailleurs, allez chez votre commerçant : acceptera-t-il d\'être payé avec vos bons ?',
-  scene_question_reponses: 'Réponses reçues : {n} sur {total}',
-  scene_question_suite: 'Le bilan s\'affiche quand tout le monde a répondu.',
+  scene_question_allez: 'Travailleurs, allez dans le magasin de votre choix : le commerçant acceptera-t-il d\'être payé avec vos bons ?',
+  scene_question_reponses: 'Travailleurs qui ont fini : {n} sur {total}',
+  scene_question_suite: 'Le bilan s\'affiche quand tous les travailleurs ont fini.',
   scene_voir_bilan: 'Voir le bilan sans attendre',
-  scene_bilan_commercants: '{oui} commerçants sur {n} ont accepté d\'être payés en {bons}.',
-  scene_bilan_commercant: '1 commerçant sur {n} a accepté d\'être payé en {bons}.',
-  scene_bilan_aucun: 'Aucun commerçant n\'a accepté d\'être payé en {bons}.',
-  scene_bilan_demandes: 'Les {bons} ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
-  scene_bilan_demande: 'Les {bons} ont été acceptés {oui} fois\u00a0sur\u00a0{n}.',
-  scene_bilan_aucun_partiel: 'Parmi ceux qui ont répondu, aucun commerçant n\'a accepté d\'être payé en {bons}.',
+  scene_bilan_aucun: 'Aucun travailleur n\'a pu acheter avec ses {bons}.',
+  scene_bilan_aucun_partiel: 'Parmi ceux qui ont eu une réponse, aucun travailleur n\'a pu acheter avec ses {bons}.',
   scene_bilan_attendu: 'Le commerçant n\'a pas encore répondu.',
   scene_bilan_attendus: 'Les commerçants n\'ont pas encore répondu.',
   scene_sens_tous: 'Le travail est fait, et le travailleur a pu acheter avec ses bons.',
@@ -2589,7 +2698,7 @@ var CLES = {
   scene_sens_certains_fin: 'Et là, nous sommes tous perdants.',
   scene_sens_aucun: 'Le travail est fait, mais le travailleur ne peut rien acheter avec ses bons. Il ne travaillera plus pour la communauté.',
   scene_sens_aucun_fin: 'Nous sommes tous perdants.',
-  scene_bilan_sans_reponse: 'Sans réponse : {n}.',
+  scene_bilan_sans_reponse: 'Travailleurs sans réponse : {n}.',
   scene_bilan_impossible: 'Achats acceptés mais non payés, faute d\'euros pour la TVA : {n}.',
   scene_debat: 'Parlons-en ensemble',
   scene_debat_question: 'Si personne n\'accepte nos {bons}, qui fera le travail que les Romains refusent de payer ?',
@@ -2606,9 +2715,8 @@ var CLES = {
   scene_robot: 'Le robot du magasin « {magasin} »',
   scene_travailleur_titre: 'Vous êtes TRAVAILLEUR',
   scene_travailleur_fait: 'Vous avez fait le travail du projet « {nom} ». Pour ce travail, vous recevez :',
-  scene_travailleur_arrives: 'Vos {bons} sont arrivés : avant, vous aviez {avant}.',
-  scene_travailleur_va: 'C\'est à vous ! Rendez-vous à la chaise {chaise}, au magasin « {magasin} » : {prenom} vous attend. Vous allez lui acheter 1 × {article}.',
-  scene_travailleur_va_robot: 'C\'est à vous ! Rendez-vous à la chaise {chaise}, au magasin « {magasin} », tenu par un robot qui accepte toujours. Vous allez lui acheter 1 × {article}.',
+  scene_travailleur_va: 'Allez à la chaise {chaise}, au magasin « {magasin} » : {prenom} vous attend.',
+  scene_travailleur_va_robot: 'Vous allez à la chaise {chaise}, au magasin « {magasin} », tenu par un robot.',
   scene_travailleur_dites: 'Dites-lui :',
   scene_travailleur_phrase: '« J\'ai réalisé le projet que nous avons choisi ensemble, et voici les bons que j\'ai reçus. Les acceptez-vous ? »',
   scene_travailleur_proposer: 'Proposer mes bons à {prenom}',
@@ -2616,10 +2724,9 @@ var CLES = {
   scene_travailleur_attend: 'Vos bons sont proposés. Réponse attendue : {prenom}…',
   scene_travailleur_enregistre: '{prenom} a accepté vos bons. La régie enregistre votre achat…',
   scene_travailleur_oui: '{prenom} a accepté vos {bons} !',
-  scene_travailleur_oui_sens: 'Votre travail pour le cercle vous a permis d\'acheter 1 × {article}.',
+  scene_travailleur_oui_sens: 'Votre travail pour le cercle vous a permis d\'acheter : {article}.',
   scene_travailleur_non: '{prenom} n\'a pas accepté vos {bons}.',
-  scene_travailleur_non_sens: 'Vous avez fait le travail et vous gardez vos bons, mais vous ne pouvez pas les dépenser dans ce magasin.',
-  scene_travailleur_non_question: 'Qu\'est-ce que cela vous fait ? Gardez votre réponse pour la discussion.',
+  scene_travailleur_non_sens: 'Vous gardez vos bons. Voulez-vous essayer un autre magasin ?',
   scene_travailleur_impossible: '{prenom} a accepté vos {bons}, mais il vous manque des euros : la TVA, {tva}, se paie en euros. L\'achat ne se fait pas.',
   scene_travailleur_retour_telephones: 'Retournez à votre chaise {chaise} et gardez ce téléphone : le bilan y arrive.',
   scene_travailleur_retour: 'Retournez à votre chaise {chaise} et regardez le grand écran : le bilan arrive.',
@@ -2629,11 +2736,11 @@ var CLES = {
   scene_recu_bons: 'Reçu en bons',
   scene_recu_tva: 'Reçu en euros, TVA à reverser',
   scene_regie_lente: 'La régie n\'a pas encore enregistré la réponse. Vérifiez avec elle que son écran est ouvert : cela se fera dès qu\'il le sera. Vous n\'avez rien à refaire.',
-  scene_commercant_titre: 'Vous restez COMMERÇANT : gardez votre chaise, {prenom} vient chez vous',
-  scene_commercant_titre_deux: 'Vous restez COMMERÇANT : gardez votre chaise, {prenom} viennent chez vous',
+  scene_commercant_titre: 'Vous restez COMMERÇANT : {prenom} est chez vous',
+  scene_commercant_titre_deux: 'Vous restez COMMERÇANT : {n} clients sont chez vous',
   scene_commercant_titre_fin: 'Vous êtes COMMERÇANT',
   scene_commercant_travail: '{prenom} a fait le travail du projet « {nom} » et a reçu des {bons} pour ce travail.',
-  scene_commercant_attend: '{prenom} arrive et va vous proposer ses bons : votre écran changera tout seul.',
+  scene_commercant_attend: 'Les travailleurs choisissent leur magasin. Si l\'un d\'eux vient chez vous, votre écran changera tout seul.',
   scene_commercant_veut: '{prenom} veut acheter 1 × {article}, à {prix}.',
   scene_commercant_bons: 'Payé en bons, hors TVA',
   scene_commercant_tva: 'TVA ({taux} %), en euros',
@@ -2648,13 +2755,11 @@ var CLES = {
   scene_commercant_oui_sens: 'Son travail est reconnu, et ces bons continuent leur chemin avec vous.',
   scene_commercant_non: 'Vous n\'avez pas accepté les {bons} {de_prenom}.',
   scene_commercant_non_sens: 'C\'est votre droit. La vente ne se fait pas, et votre client garde ses bons.',
-  scene_commercant_non_question: 'Qu\'est-ce qui vous aurait fait dire oui ? Gardez votre réponse pour la discussion.',
+  scene_commercant_non_question: 'Qu\'est-ce qui vous aurait fait dire oui ?',
   scene_commercant_impossible: 'Vous avez accepté les {bons} {de_prenom}, mais il manque à votre client des euros pour la TVA ({tva}). La vente ne se fait pas.',
   scene_commercant_fin: 'La scène s\'est terminée avant votre réponse à {prenom}.',
-  scene_commercant_retour_telephones: 'Restez à votre chaise et gardez ce téléphone : le bilan y arrive.',
-  scene_commercant_retour: 'Restez à votre chaise et regardez le grand écran : le bilan arrive.',
   err_partie_scene: 'La partie {code} joue sa scène finale : on ne peut plus y entrer. Regardez l\'écran de la régie.',
-  err_scene_regles: 'La base a refusé d\'ouvrir la scène finale : ses règles ne sont sans doute pas celles de cette version du jeu. Rien n\'est perdu : publiez les règles de la V3(33) dans Firebase, puis rouvrez ce même lien.',
+  err_scene_regles: 'La base a refusé d\'ouvrir la scène finale : ses règles ne sont sans doute pas celles de cette version du jeu. Rien n\'est perdu : publiez les règles de la V3(44) dans Firebase, puis rouvrez ce même lien.',
   err_partie_complete: 'Toutes les chaises de la partie {code} sont déjà tenues par des personnes : il n\'en reste aucune pour vous. Demandez à la régie.',
   err_regie_joue: 'Cet appareil est celui de la régie de la partie {code}, et cette partie se joue avec un grand écran : il ne peut pas aussi tenir une chaise, même dans un autre onglet. Entrez avec un autre téléphone, ou dans une fenêtre privée du navigateur. Pour jouer aussi avec cet appareil, créez une partie « Avec les téléphones seulement ».',
   joueur_prenom: 'Votre prénom (20 caractères au plus)',
@@ -2814,6 +2919,16 @@ function groupeDeChaise(chaise) {
 }
 function magasinDeChaise(chaise) {
   return CATALOGUE[(chaise - 1) % REGLAGES.joueursParGroupe];
+}
+
+// Le magasin d'une chaise pendant la scène finale : { nom, tva, articles, avant }. avant : son
+// nom pendant la partie s'il a changé, sinon null.
+function magasinScene(chaise) {
+  var m = magasinDeChaise(chaise), i;
+  for (i = 0; i < COMMERCES_SCENE.length; i++) {
+    if (COMMERCES_SCENE[i].chaise === m.chaise) return { nom: COMMERCES_SCENE[i].nom, tva: COMMERCES_SCENE[i].tva, articles: COMMERCES_SCENE[i].articles, avant: m.nom };
+  }
+  return { nom: m.nom, tva: m.tva, articles: m.articles, avant: null };
 }
 
 function codeValide(code) {
@@ -3127,13 +3242,15 @@ function changerVue(joueur) {
 
 // Cette chaise a-t-elle un geste à faire maintenant ? Lecture seule : le point rouge du bandeau.
 function joueurAttendu(p, chaise) {
-  var tour = p.tour, r, c, prix, dem, res, plafond, enCours, aCorriger, roles, w;
+  var tour = p.tour, r, c, prix, dem, res, plafond, enCours, aCorriger, d, w;
   if (p.etat === 'attente') return !!(p.vote.actif && !p.voteClos && !(p.votes && p.votes[chaise]));
   if (p.etat === 'scene') {
-    roles = (p.scene && p.scene.roles) || {};
-    if (roles[chaise]) return !(p.scene.demandes && p.scene.demandes[chaise]);
-    for (w in roles) {
-      if (Object.prototype.hasOwnProperty.call(roles, w) && roles[w] && roles[w].commercant === chaise && p.scene.demandes && p.scene.demandes[w] && !(p.scene.reponses && p.scene.reponses[w])) return true;
+    d = donneesScene(p);
+    if (d.roles[chaise]) return etatTravailleur(d, chaise).etat === 'choisit';
+    for (w in d.roles) {
+      if (!Object.prototype.hasOwnProperty.call(d.roles, w) || !d.roles[w]) continue;
+      dem = etatTravailleur(d, w);
+      if (dem.etat === 'attend' && dem.chez === chaise) return true;
     }
     return false;
   }
@@ -5086,10 +5203,13 @@ function majPresentation(p) {
 /* ---------- LA SCÈNE FINALE DU TRAVAILLEUR (Didier, 25 déc. 08:31-09:41) ----------
    Quand le projet est financé (module scene), et les achats du tour finis, la partie passe à
    l'état « scene ». La moitié des personnes a réalisé le projet et reçoit sa valeur entière ;
-   chacune propose ses bons à un commerçant, qui accepte ou refuse. Quand tout le monde a
-   répondu (ou quand la régie le décide), l'état devient « finie » et la régie montre le bilan,
-   sans nommer personne. Base : scene/roles (régie, une fois), scene/demandes (le travailleur),
-   scene/reponses (le commerçant ; la régie seulement pour un robot), scene/resultats (régie). */
+   chacune choisit un magasin de son cercle et propose ses bons au commerçant, qui accepte ou
+   refuse ; refusée, elle va ailleurs. Quand tous les travailleurs ont fini (ou quand la régie le
+   décide), l'état devient « finie » et la régie montre le bilan, sans nommer personne.
+   Base : scene/roles/w et scene/magasins/c (régie, une fois) ; scene/demandes/w, la demande en
+   cours (le travailleur) ; scene/reponses/w/c, « oui » ou « non » (le commerçant ; la régie
+   seulement pour un robot) ou « repris » (le travailleur repart) ; scene/arrets/w (le
+   travailleur) ; scene/resultats/w (régie). */
 var sceneMinuterie = null, bilanMinuterie = null;     // les deux bascules automatiques (régie)
 var sceneQuestion = false;                            // la régie a touché « Continuer » après l'annonce
 var dernierEcranScene = '';
@@ -5109,20 +5229,15 @@ function etatDesProjets(p) {
 
 // Ce que la régie écrit pour ouvrir la scène : les rôles, les bons du travail, l'état.
 function majScene(p, finances) {
-  var maj = {}, j = relireJournal(p), s = soldes(j), i, k, g, c, personnes, robots, roles, montant, l, art, m, ecr, v;
+  var maj = {}, j = relireJournal(p), s = soldes(j), i, k, g, c, personnes, robots, roles, montant, ecr, v;
   for (i = 0; i < finances.length; i++) {
-    g = finances[i]; personnes = []; robots = []; l = [];
+    g = finances[i]; personnes = []; robots = [];
     for (c = (g - 1) * REGLAGES.joueursParGroupe + 1; c <= g * REGLAGES.joueursParGroupe; c++) (prenomDeChaise(p, c) ? personnes : robots).push(c);
     montant = s['projet:' + g + '|YES'] || 0;
-    roles = tirerRoles({ personnes: personnes, robots: robots, hasard: entierAuHasard });
-    for (k = 0; k < roles.length; k++) {
-      m = magasinDeChaise(roles[k].commercant);
-      art = choisirArticle({ prix: m.articles.map(function (a) { return Math.round(a.prix * 100); }), tauxTva: m.tva,
-        euros: s['chaise:' + roles[k].travailleur + '|EUR'] || 0, bons: (s['chaise:' + roles[k].travailleur + '|YES'] || 0) + montant });
-      maj['scene/roles/' + roles[k].travailleur] = { commercant: roles[k].commercant, article: art.article, prix: art.prix, montant: montant };
-      l.push(roles[k].travailleur);
-    }
-    ecr = ecrituresTravail({ g: g, montant: montant, travailleurs: l });
+    roles = tirerRoles({ personnes: personnes, robots: robots, robotsOuverts: REGLAGES.sceneRobots, hasard: entierAuHasard });
+    for (k = 0; k < roles.travailleurs.length; k++) maj['scene/roles/' + roles.travailleurs[k]] = { cercle: g, montant: montant };
+    for (k = 0; k < roles.magasins.length; k++) maj['scene/magasins/' + roles.magasins[k]] = { cercle: g };
+    ecr = ecrituresTravail({ g: g, montant: montant, travailleurs: roles.travailleurs });
     for (k = 0; k < ecr.length; k++) {
       v = ajouterEcriture(j, ecr[k]);
       if (!v.ok) throw new Error('majScene : ' + v.code + ' ' + v.detail);     // rien n'est écrit : tout ou rien
@@ -5143,36 +5258,38 @@ function basculerSiDu(code, p) {
   }, REGLAGES.sceneDelaiSecondes * 1000);
 }
 
-function bilanDe(p) {
-  var sc = p.scene || {};
-  return bilanScene({ roles: sc.roles || {}, reponses: sc.reponses || {}, resultats: sc.resultats || {} });
+// Ce que la base dit de la scène, dans la forme que le module scene attend.
+function donneesScene(p) {
+  var sc = p.scene || {}, m = {}, c;
+  for (c in (sc.magasins || {})) if (Object.prototype.hasOwnProperty.call(sc.magasins, c) && sc.magasins[c]) m[c] = { cercle: sc.magasins[c].cercle, robot: !prenomDeChaise(p, c) };
+  return { roles: sc.roles || {}, magasins: m, demandes: sc.demandes || {}, reponses: sc.reponses || {}, resultats: sc.resultats || {}, arrets: sc.arrets || {} };
 }
+function bilanDe(p) { return bilanScene(donneesScene(p)); }
 
-// Régie : un robot commerçant accepte toujours ; chaque « oui » devient un achat au journal.
-// Une chose à la fois, comme traiterPaiements.
+// Régie : ce que la scène demande d'écrire, une chose à la fois. Le robot répond au hasard, une
+// fois par client ; un « oui » devient un achat au journal et un résultat, écrits ensemble.
 function traiterScene(code, p) {
-  var sc = p.scene || {}, roles = sc.roles || {}, w, r, maj, cle, j, s, m, tva, calc, ecr, ok;
-  for (w in roles) {
-    if (!Object.prototype.hasOwnProperty.call(roles, w) || !roles[w]) continue;
-    r = roles[w]; maj = {};
-    if (sc.demandes && sc.demandes[w] && !(sc.reponses && sc.reponses[w]) && !prenomDeChaise(p, r.commercant)) {
-      cle = 'scene_reponse:' + w;
+  var d = donneesScene(p), w, x, maj, cle, j, s, m, pay, calc, ecr, ok;
+  for (w in d.roles) {
+    if (!Object.prototype.hasOwnProperty.call(d.roles, w) || !d.roles[w]) continue;
+    x = etatTravailleur(d, w); maj = {};
+    if (x.etat === 'attend' && !prenomDeChaise(p, x.chez)) {
+      cle = 'scene_reponse:' + w + ':' + x.chez;
       if (envoisTraites[cle]) continue;
       envoisTraites[cle] = true;
-      maj['scene/reponses/' + w] = 'oui';
+      maj['scene/reponses/' + w + '/' + x.chez] = entierAuHasard(2) === 0 ? 'oui' : 'non';
       ecrireRegie(code, maj, cle);
       return;
     }
-    if (!sc.reponses || sc.reponses[w] !== 'oui' || (sc.resultats && sc.resultats[w])) continue;
+    if (x.etat !== 'accepte') continue;
     cle = 'scene_achat:' + w;
     if (envoisTraites[cle]) continue;
     envoisTraites[cle] = true;
-    j = relireJournal(p); s = soldes(j); m = magasinDeChaise(r.commercant);
-    tva = Math.round(r.prix * m.tva / (1 + m.tva));
-    calc = calculerAchat({ prix: r.prix, tauxTva: m.tva, yesDonnes: r.prix - tva, eurosDonnes: tva, rendu: 'EUR',
+    j = relireJournal(p); s = soldes(j); m = magasinScene(x.chez); pay = paiementScene(s, w, x.chez, x.article);
+    calc = calculerAchat({ prix: pay.prix, tauxTva: m.tva, yesDonnes: pay.bons, eurosDonnes: pay.tva, rendu: 'EUR',
       soldeAcheteurEur: s['chaise:' + w + '|EUR'] || 0, soldeAcheteurYes: s['chaise:' + w + '|YES'] || 0,
-      soldeVendeurYes: s['magasin:' + r.commercant + '|YES'] || 0, soldePot: s['pot:' + groupeDeChaise(w) + '|YES'] || 0, resteProjet: resteAuProjet(s, groupeDeChaise(w)),
-      acheteur: 'chaise:' + w, vendeur: 'magasin:' + r.commercant, pot: 'pot:' + groupeDeChaise(w), projet: 'projet:' + groupeDeChaise(w),
+      soldeVendeurYes: s['magasin:' + x.chez + '|YES'] || 0, soldePot: s['pot:' + groupeDeChaise(w) + '|YES'] || 0, resteProjet: resteAuProjet(s, groupeDeChaise(w)),
+      acheteur: 'chaise:' + w, vendeur: 'magasin:' + x.chez, pot: 'pot:' + groupeDeChaise(w), projet: 'projet:' + groupeDeChaise(w),
       plafondVendeur: null, bonsRefuses: false, reglages: REGLAGES });
     ok = calc.ok;
     if (ok) {
@@ -5195,9 +5312,9 @@ function continuerScene() { sceneQuestion = true; if (dernierePartie) afficherRe
 function terminerScene(code) {
   if (ecritureEnVol) { setTimeout(function () { terminerScene(code); }, 300); return; }   // un paiement s'écrit : il passe d'abord
   if (!dernierePartie || dernierePartie.etat !== 'scene') return;
-  var sc = dernierePartie.scene || {}, w;
-  for (w in (sc.reponses || {})) {                      // un « oui » pas encore payé passerait pour une absence de réponse
-    if (Object.prototype.hasOwnProperty.call(sc.reponses, w) && sc.reponses[w] === 'oui' && !(sc.resultats && sc.resultats[w])) { setTimeout(function () { terminerScene(code); }, 300); return; }
+  var d = donneesScene(dernierePartie), w;
+  for (w in d.roles) {                                  // un « oui » pas encore payé passerait pour une absence de réponse
+    if (Object.prototype.hasOwnProperty.call(d.roles, w) && d.roles[w] && etatTravailleur(d, w).etat === 'accepte') { setTimeout(function () { terminerScene(code); }, 300); return; }
   }
   base.ref('parties/' + code + '/etat').set('finie').catch(function () {
     var e = document.getElementById('erreurScene');
@@ -5208,21 +5325,20 @@ function terminerScene(code) {
 // « 160 Yes » plutôt que « 160,00 Yes » sur le grand écran.
 function bonsCourts(centimes, bon) { return enYes(centimes, bon).replace(',00 ', ' '); }
 
-// La phrase du compte des réponses. Une réponse par commerçant : on compte les commerçants ;
-// si l'un d'eux a reçu deux clients, on compte les demandes.
+// La phrase du bilan : combien de travailleurs ont pu acheter, parmi ceux qui ont eu une réponse.
 function phraseBilan(b, bons) {
-  if (b.repondus === 0) return t(b.commercants > 1 ? 'scene_bilan_attendus' : 'scene_bilan_attendu');
-  if (b.acceptes === 0) return t(b.sansReponse > 0 ? 'scene_bilan_aucun_partiel' : 'scene_bilan_aucun', { bons: bons });
-  if (b.commercants !== b.demandes) return t(b.acceptes > 1 ? 'scene_bilan_demandes' : 'scene_bilan_demande', { oui: b.acceptes, n: b.repondus, bons: bons });
-  return t(b.acceptes > 1 ? 'scene_bilan_commercants' : 'scene_bilan_commercant', { oui: b.acceptes, n: b.repondus, bons: bons });
+  if (b.repondus === 0 && b.demandes === 0) return t('scene_bilan_personne', { bons: bons });
+  if (b.repondus === 0) return t(b.demandes > 1 ? 'scene_bilan_attendus' : 'scene_bilan_attendu');
+  if (b.acheteurs === 0) return t(b.sansReponse > 0 ? 'scene_bilan_aucun_partiel' : 'scene_bilan_aucun', { bons: bons });
+  return t(b.acheteurs > 1 ? 'scene_bilan_acheteurs' : 'scene_bilan_acheteur', { oui: b.acheteurs, n: b.repondus, bons: bons });
 }
 
 // Ce que le résultat veut dire pour le travailleur. Rien à dire tant qu'aucun achat n'est fait ni refusé.
 function sensBilan(b) {
   var texte, fin;
-  if (b.oui === 0 && b.non === 0) return '';
-  if (b.oui === 0) { texte = t('scene_sens_aucun'); fin = t('scene_sens_aucun_fin'); }
-  else if (b.non === 0) { texte = t('scene_sens_tous'); fin = t('scene_sens_tous_fin'); }
+  if (b.acheteurs === 0 && b.refus === 0) return '';
+  if (b.acheteurs === 0) { texte = t('scene_sens_aucun'); fin = t('scene_sens_aucun_fin'); }
+  else if (b.refus === 0) { texte = t('scene_sens_tous'); fin = t('scene_sens_tous_fin'); }
   else { texte = t('scene_sens_certains'); fin = t('scene_sens_certains_fin'); }
   return '<p class="sf-texte">' + echapper(texte) + ' <b>' + echapper(fin) + '</b></p>';
 }
@@ -5261,20 +5377,24 @@ function sceneAnnonce(p) { return p.etat === 'scene' && !sceneQuestion && !(p.sc
 
 // Le grand écran : l'annonce, puis la question, puis (partie finie) le bilan.
 function blocScene(p) {
-  var roles = (p.scene && p.scene.roles) || {}, b = bilanDe(p), non = cerclesNonFinances(p), noms = [], vus = {}, w, g, montant = 0, bon = '', h = '', i, nom, cercles = 0;   // deux cercles peuvent avoir le même projet : on le nomme une fois
+  var roles = (p.scene && p.scene.roles) || {}, b = bilanDe(p), non = cerclesNonFinances(p), noms = [], vus = {}, w, g, montant = 0, bon = '', h = '', i, nom, cercles = 0, notes;   // deux cercles peuvent avoir le même projet : on le nomme une fois
   var image = '<img class="sf-image" src="' + IMAGE_GAULOIS + '" alt="' + echapper(t('scene_image')) + '">';
   for (w in roles) {
     if (!Object.prototype.hasOwnProperty.call(roles, w) || !roles[w]) continue;
     g = groupeDeChaise(parseInt(w, 10));
     if (!vus[g]) { vus[g] = true; cercles++; nom = '« ' + nomDuProjet(p, g) + ' »'; if (noms.indexOf(nom) < 0) noms.push(nom); montant = roles[w].montant; bon = nomBon(p.groupes && p.groupes[g]); }
   }
-  if (p.etat === 'finie' && b.demandes === 0) {
+  if (p.etat === 'finie' && b.travailleurs === 0) {
     return '<div class="sf sf-seul"><h1>' + echapper(t('scene_non_titre')) + '<br>' + echapper(t('scene_non_pourquoi')) + '</h1>' + jaugesNonFinancees(p, non) +
       '<p class="sf-note">' + echapper(t('scene_non_suite')) + '</p></div>';
   }
   if (p.etat === 'finie') {
-    h = '<div class="sf sf-bilan">' + (b.repondus > 0 ? '<p class="sf-compte">' + b.acceptes + ' / ' + b.repondus + '</p>' : '') + '<div><h1>' + echapper(phraseBilan(b, bonsDeLaScene(p))) + '</h1>' + sensBilan(b);
-    if (b.sansReponse > 0 && b.repondus > 0) h += '<p class="sf-note">' + echapper(t('scene_bilan_sans_reponse', { n: b.sansReponse })) + '</p>';
+    h = '<div class="sf sf-bilan">' + (b.repondus > 0 ? '<p class="sf-compte">' + b.acheteurs + ' / ' + b.repondus + '</p>' : '') + '<div><h1>' + echapper(phraseBilan(b, bonsDeLaScene(p))) + '</h1>' + sensBilan(b);
+    notes = [];
+    if (b.refus > 0) notes.push(t('scene_bilan_refus', { n: b.refus }));
+    if (b.sansClient > 0) notes.push(t('scene_bilan_sans_client', { n: b.sansClient }));
+    if (b.sansReponse > 0 && b.repondus > 0) notes.push(t('scene_bilan_sans_reponse', { n: b.sansReponse }));
+    if (notes.length) h += '<p class="sf-note">' + echapper(notes.join(' ')) + '</p>';
     if (b.impossible > 0) h += '<p class="sf-note">' + echapper(t('scene_bilan_impossible', { n: b.impossible })) + '</p>';
     return h + jaugesNonFinancees(p, non) + '</div></div><div class="sf-debat"><p>' + echapper(t('scene_debat')) + '</p><h2>' + echapper(t('scene_debat_question', { bons: bonsDeLaScene(p) })) + '</h2><p class="sf-debat-suite">' + echapper(t('scene_debat_suite')) + '</p></div>';
   }
@@ -5282,24 +5402,27 @@ function blocScene(p) {
     h = '<div class="sf">' + image + '<div class="sf-droite"><div class="sf-bulle"><h1>' + echapper(t('scene_annonce_fait')) + '</h1><p>' + echapper(noms.length > 1 ? t('scene_annonce_titres', { noms: noms.join(', ') }) : t('scene_annonce_titre', { nom: noms.join('') })) +
       ' ' + echapper(t(noms.length > 1 ? 'scene_annonce_constats' : 'scene_annonce_constat')) + '</p><p><b>' + echapper(t('scene_annonce_place')) + '</b></p><p>' +
       (cercles > 1 ? echapper(t('scene_annonce_valeur')) : echapper(t('scene_annonce_recoit')) + ' <b class="yes">' + echapper(bonsCourts(montant, bon)) + '</b>.') +
-      '<br><b class="sf-rouge">' + echapper(t('scene_annonce_compte', { bons: bonsDeLaScene(p) })) + '</b></p><svg class="sf-pointe" viewBox="0 0 66 50" aria-hidden="true"><path d="M66 3 Q38 22 5 18 Q34 38 66 40" fill="#ffffff" stroke="#16202a" stroke-width="6" stroke-linejoin="round"/></svg></div>' +
+      '<br><b class="sf-rouge">' + echapper(t('scene_annonce_compte', { bons: bonsDeLaScene(p) })) + '</b></p><p><b>' + echapper(t('scene_annonce_magasin', { bons: bonsDeLaScene(p) })) + '</b></p><svg class="sf-pointe" viewBox="0 0 66 50" aria-hidden="true"><path d="M66 3 Q38 22 5 18 Q34 38 66 40" fill="#ffffff" stroke="#16202a" stroke-width="6" stroke-linejoin="round"/></svg></div>' +
       '<p class="sf-note">' + echapper(t('scene_annonce_moitie')) + '</p>';
     return h + '</div></div>';
   }
   h = '<div class="sf">' + image + '<div class="sf-droite"><h1>' + echapper(t('scene_question_titre', { bons: bonsDeLaScene(p) })) + '<br>' + echapper(t('scene_question_tous')) + '</h1><p class="sf-texte">' + echapper(t('scene_question_allez')) + '</p>' +
-    '<p class="sf-texte"><b id="sceneReponses">' + echapper(t('scene_question_reponses', { n: b.demandes - b.sansReponse, total: b.demandes })) + '</b></p><div class="sf-cases">';
-  for (i = 0; i < b.demandes; i++) h += '<span class="' + (i < b.demandes - b.sansReponse ? 'plein' : '') + '"></span>';
+    '<p class="sf-texte"><b id="sceneReponses">' + echapper(t('scene_question_reponses', { n: b.finis, total: b.travailleurs })) + '</b></p><div class="sf-cases">';
+  for (i = 0; i < b.travailleurs; i++) h += '<span class="' + (i < b.finis ? 'plein' : '') + '"></span>';
   return h + '</div><p class="sf-note">' + echapper(t('scene_question_suite')) + '</p></div></div>';
 }
 
 function afficherRegieScene(code, p) {
-  var html = blocScene(p), ctl;
+  var html = blocScene(p), ctl, moi = p.joueurs && p.joueurs[p.regie], sc = p.scene || {}, travaille = !!(moi && sc.roles && sc.roles[moi.chaise]), tient = !!(moi && sc.magasins && sc.magasins[moi.chaise]);
   if (presentation.actif) quitterPresentation();       // les boutons de la scène vivent dans l'écran ordinaire
   presentation.code = code;
   document.body.className = 'regie scene-finale';
   if (p.etat === 'scene') {
-    html += '<p class="sf-boutons">' + (sceneAnnonce(p) ? '<button id="sceneContinuer" onclick="continuerScene()">' + echapper(t('scene_continuer')) + '</button>' : '') +
-      '<button class="second" id="sceneBilan" onclick="terminerScene(\'' + code + '\')">' + echapper(t('scene_voir_bilan')) + '</button></p><p class="refus" id="erreurScene"></p>' +
+    // La régie qui joue va d'ici à son étape ; pendant l'annonce, rien ne mène droit au bilan.
+    html += '<p class="sf-boutons' + (moi ? ' sf-colle' : '') + '">' +
+      ((travaille || tient) && (sceneAnnonce(p) || joueurAttendu(p, moi.chaise)) ? '<button id="sceneAller" onclick="continuerScene(); changerVue(true)">' + echapper(t(travaille ? 'scene_aller' : 'scene_ouvrir')) + '</button>' :
+        sceneAnnonce(p) ? '<button id="sceneContinuer" onclick="continuerScene()">' + echapper(t('scene_continuer')) + '</button>' : '') +
+      (sceneAnnonce(p) ? '' : '<button class="second" id="sceneBilan" onclick="terminerScene(\'' + code + '\')">' + echapper(t('scene_voir_bilan')) + '</button>') + '</p><p class="refus" id="erreurScene"></p>' +
       '<p class="note sf-boutons">' + echapper(t('regie_garder_ouvert')) + '</p>';
   } else {
     ctl = controlerJournal(relireJournal(p));
@@ -5327,8 +5450,20 @@ function ligneTravail(p, g, bon) {
 
 /* ----- La scène sur les téléphones ----- */
 
-function demanderScene(code, chaise) { ecrireReponseScene('parties/' + code + '/scene/demandes/' + chaise, true); }
-function repondreScene(code, travailleur, reponse) { ecrireReponseScene('parties/' + code + '/scene/reponses/' + travailleur, reponse); }
+var sceneMagasin = null, sceneArticle = 0;            // le magasin et l'article touchés, avant de proposer
+var sceneFile = [];                                   // chez ce commerçant : ses clients, dans l'ordre d'arrivée
+var derniereScene = null;                             // de quoi redessiner sans attendre la base
+
+function choisirMagasin(c) { sceneMagasin = c; sceneArticle = 0; redessinerScene(); }
+function choisirArticleScene(a) { sceneArticle = a; }
+function redessinerScene() {
+  if (!derniereScene) return;
+  afficherSceneJoueur(derniereScene.code, derniereScene.p, derniereScene.moi);
+  window.scrollTo(0, 0);
+}
+function demanderScene(code, chaise) { ecrireReponseScene('parties/' + code + '/scene/demandes/' + chaise, { commercant: sceneMagasin, article: sceneArticle }); }
+function repondreScene(code, travailleur, commercant, reponse) { ecrireReponseScene('parties/' + code + '/scene/reponses/' + travailleur + '/' + commercant, reponse); }
+function arreterScene(code, chaise) { ecrireReponseScene('parties/' + code + '/scene/arrets/' + chaise, true); }
 function ecrireReponseScene(chemin, valeur) {
   base.ref(chemin).set(valeur).catch(function () {
     var e = document.getElementById('erreurScene');
@@ -5340,86 +5475,151 @@ function ligneScene(texte, montant, yes) {
   return '<tr><td>' + echapper(texte) + '</td><td' + (yes ? ' class="yes"' : '') + '><b>' + echapper(montant) + '</b></td></tr>';
 }
 
+function nomDuCommercant(p, c) { return prenomDeChaise(p, c) || t('scene_robot', { magasin: magasinScene(c).nom }); }
+
+// Le paiement de l'article a chez le commerçant c, avec ce que le travailleur possède.
+function paiementScene(s, w, c, a) {
+  var m = magasinScene(c);
+  return paiementArticle({ prix: Math.round(m.articles[a].prix * 100), tauxTva: m.tva, euros: Math.max(0, s['chaise:' + w + '|EUR'] || 0), bons: Math.max(0, s['chaise:' + w + '|YES'] || 0) });
+}
+
+// La liste des magasins : ceux qu'on peut choisir d'abord, puis ceux où l'on est déjà allé.
+function listeMagasins(p, x) {
+  var h = '', i, c;
+  function ligne(c, fin, classe) {
+    return '<div class="scene-magasin' + classe + '"><div><b>' + echapper(magasinScene(c).nom) + '</b><br><span class="note">' +
+      echapper(t('scene_magasin_ou', { chaise: c, prenom: prenomDeChaise(p, c) || t('scene_magasin_robot') })) + '</span></div>' + fin + '</div>';
+  }
+  for (i = 0; i < x.restants.length; i++) { c = x.restants[i]; h += ligne(c, '<button id="sceneChoisir' + c + '" onclick="choisirMagasin(' + c + ')">' + echapper(t('scene_magasin_choisir')) + '</button>', ''); }
+  for (i = 0; i < x.refus.length; i++) h += ligne(x.refus[i], '<span class="refus">' + echapper(t('scene_magasin_refus')) + '</span>', ' passe');
+  for (i = 0; i < x.repris.length; i++) h += ligne(x.repris[i], '<span class="note">' + echapper(t('scene_magasin_repris')) + '</span>', ' passe');
+  return h;
+}
+
 // L'écran du travailleur w. Rend { html, attente } (attente : la clé à dire si rien ne vient).
 function sceneTravailleur(code, p, w, s, bon) {
-  var sc = p.scene, r = sc.roles[w], m = magasinDeChaise(r.commercant), art = m.articles[r.article].nom, tva = Math.round(r.prix * m.tva / (1 + m.tva));
-  var qui = prenomDeChaise(p, r.commercant), nom = qui || t('scene_robot', { magasin: m.nom }), rep = sc.reponses && sc.reponses[w], resu = sc.resultats && sc.resultats[w], h, fin = p.etat === 'finie';
-  var compte = '<div class="carte"><b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + w + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + w + '|YES'] || 0, bon)) + '</span>';
+  var d = donneesScene(p), x = etatTravailleur(d, w), r = d.roles[w], fin = p.etat === 'finie', h, m, a, pay, qui, nom, i, robot = false;
+  var compte = '<div class="carte"><b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + w + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + w + '|YES'] || 0, bon)) + '</span></div>';
   var retour = fin ? '' : '<p>' + echapper(t(sansGrandEcran(p) ? 'scene_travailleur_retour_telephones' : 'scene_travailleur_retour', { chaise: w })) + '</p>';
+  var erreur = '<p class="refus" id="erreurScene"></p>';
+  var arreter = '<button class="second" id="sceneArreter" onclick="arreterScene(\'' + code + '\',' + w + ')">' + echapper(t('scene_travailleur_arreter')) + '</button>';
   h = '<p class="role client">' + echapper(t('scene_travailleur_titre')) + '</p>';
-  if (resu === 'fait') {
-    return { html: h + '<h2 class="ok">' + echapper(t('scene_travailleur_oui', { bon: bon, prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_oui_sens', { article: art })) + '</p><table>' +
-      ligneScene(t('scene_paye_bons'), enYes(r.prix - tva, bon), true) + ligneScene(t('scene_paye_tva'), enEuros(tva)) + '</table>' + compte + '</div>' + retour, attente: null };
+  if (x.chez !== null) {
+    qui = prenomDeChaise(p, x.chez); nom = nomDuCommercant(p, x.chez); m = magasinScene(x.chez); a = m.articles[x.article].nom;
+    pay = paiementScene(s, w, x.chez, x.article);
   }
-  if (rep === 'non') {
-    return { html: h + '<h2>' + echapper(t('scene_travailleur_non', { bon: bon, prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_non_sens')) + '</p>' + compte + '</div><p><b>' + echapper(t('scene_travailleur_non_question')) + '</b></p>' + retour, attente: null };
+  if (x.etat === 'achete') {
+    return { html: h + '<h2 class="ok">' + echapper(t('scene_travailleur_oui', { bon: bon, prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_oui_sens', { article: a })) + '</p><table>' +
+      ligneScene(t('scene_paye_bons'), enYes(pay.bons, bon), true) + ligneScene(t('scene_paye_tva'), enEuros(pay.tva)) + '</table>' + compte + retour, attente: null };
   }
-  if (resu === 'impossible') {
-    return { html: h + '<h2>' + echapper(t('scene_travailleur_impossible', { bon: bon, prenom: nom, tva: enEuros(tva) })) + '</h2>' + compte + '</div>' + retour, attente: null };
+  if (x.etat === 'impossible') return { html: h + '<h2>' + echapper(t('scene_travailleur_impossible', { bon: bon, prenom: nom, tva: enEuros(pay.tva) })) + '</h2>' + compte + retour, attente: null };
+  if (x.etat === 'partout' || x.etat === 'arrete' || (fin && x.refus.length > 0 && x.etat === 'choisit')) {
+    h += '<h2>' + echapper(t(x.etat === 'partout' && x.repris.length === 0 ? 'scene_travailleur_partout' : 'scene_travailleur_sans_achat', { bon: bon })) + '</h2>' + listeMagasins(p, { restants: [], refus: x.refus, repris: x.repris });
+    if (x.refus.length > 0) h += '<p>' + echapper(t('scene_travailleur_partout_sens')) + '</p><p><b>' + echapper(t('scene_travailleur_encore')) + '</b> ' + echapper(t('scene_discussion')) + '</p>';
+    return { html: h + compte + retour, attente: null };
   }
-  if (fin) return { html: h + '<p>' + echapper(t('scene_travailleur_fin', { bon: bon })) + '</p>' + compte + '</div>', attente: null };
-  h += '<p>' + echapper(t('scene_travailleur_fait', { nom: nomDuProjet(p, groupeDeChaise(w)) })) + '</p><p class="scene-montant yes">+ ' + echapper(enYes(r.montant, bon)) + '</p>' + compte +
-    '<br><span class="note">' + echapper(t('scene_travailleur_arrives', { bon: bon, avant: enYes((s['chaise:' + w + '|YES'] || 0) - r.montant, bon) })) + '</span></div>';
-  if (sc.demandes && sc.demandes[w]) {
-    return { html: h + '<p class="horloge">' + echapper(t(rep === 'oui' ? 'scene_travailleur_enregistre' : 'scene_travailleur_attend', { prenom: nom })) + '</p><p class="refus" id="lent"></p>',
-      attente: rep === 'oui' || !qui ? { delai: DELAI_CONNEXION_MS, cle: 'scene_regie_lente' } : { delai: DELAI_VENDEUR_MS, cle: 'acheteur_vendeur_lent' } };
+  if (fin) return { html: h + '<p>' + echapper(t('scene_travailleur_fin', { bon: bon })) + '</p>' + compte, attente: null };
+  if (x.etat === 'attend' || x.etat === 'accepte') {
+    h += '<h2>' + echapper(t('scene_travailleur_chez', { chaise: x.chez, magasin: m.nom, article: a })) + '</h2><p class="horloge">' + echapper(t(x.etat === 'accepte' ? 'scene_travailleur_enregistre' : 'scene_travailleur_attend', { prenom: nom })) + '</p><p class="refus" id="lent"></p>';
+    if (x.etat === 'attend' && qui) h += '<button class="second" id="sceneReprendre" onclick="repondreScene(\'' + code + '\',' + w + ',' + x.chez + ',\'repris\')">' + echapper(t('scene_travailleur_reprendre')) + '</button>';
+    return { html: h + erreur + compte, attente: x.etat === 'accepte' || !qui ? { delai: DELAI_CONNEXION_MS, cle: 'scene_regie_lente' } : { delai: DELAI_VENDEUR_MS, cle: 'acheteur_vendeur_lent' } };
   }
-  h += '<h2>' + echapper(t(qui ? 'scene_travailleur_va' : 'scene_travailleur_va_robot', { chaise: r.commercant, magasin: m.nom, prenom: nom, article: art })) + '</h2>' +
-    '<div class="carte"><span class="note">' + echapper(t('scene_travailleur_dites')) + '</span><br><b>' + echapper(t('scene_travailleur_phrase')) + '</b></div>' +
-    '<button id="sceneProposer" onclick="demanderScene(\'' + code + '\',' + w + ')">' + echapper(t(qui ? 'scene_travailleur_proposer' : 'scene_travailleur_proposer_robot', { prenom: nom })) + '</button><p class="refus" id="erreurScene"></p>';
+  // Il choisit : le magasin, puis l'article.
+  if (sceneMagasin !== null && x.restants.indexOf(sceneMagasin) >= 0) {
+    qui = prenomDeChaise(p, sceneMagasin); nom = nomDuCommercant(p, sceneMagasin); m = magasinScene(sceneMagasin);
+    h += '<h2>' + echapper(t(qui ? 'scene_travailleur_va' : 'scene_travailleur_va_robot', { chaise: sceneMagasin, magasin: m.nom, prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_quoi')) + '</p>';
+    pay = [];
+    for (i = 0; i < m.articles.length; i++) pay.push(paiementScene(s, w, sceneMagasin, i));
+    if (!pay[sceneArticle].payable) for (i = 0; i < pay.length; i++) if (pay[i].payable) { sceneArticle = i; break; }
+    for (i = 0; i < m.articles.length; i++) {
+      h += '<label class="choix"><input type="radio" name="sceneArticle" id="sceneArticle' + i + '" onchange="choisirArticleScene(' + i + ')"' + (i === sceneArticle && pay[i].payable ? ' checked' : '') + (pay[i].payable ? '' : ' disabled') + '> <b>' + echapper(m.articles[i].nom) + '</b>, ' + echapper(enEuros(pay[i].prix)) +
+        '<br><span class="note">' + echapper(t(pay[i].payable ? 'scene_article_paye' : 'scene_article_trop', { bons: enYes(pay[i].bons, bon), tva: enEuros(pay[i].tva) })) + '</span></label>';
+    }
+    if (pay[sceneArticle].payable) {
+      h += '<div class="carte"><span class="note">' + echapper(t('scene_travailleur_dites')) + '</span><br><b>' + echapper(t('scene_travailleur_phrase')) + '</b></div>' +
+        '<button id="sceneProposer" onclick="demanderScene(\'' + code + '\',' + w + ')">' + echapper(t(qui ? 'scene_travailleur_proposer' : 'scene_travailleur_proposer_robot', { prenom: nom })) + '</button><br>';
+    }
+    return { html: h + '<button class="second" id="sceneAutre" onclick="choisirMagasin(null)">' + echapper(t('scene_travailleur_autre')) + '</button>' + erreur + compte, attente: null };
+  }
+  sceneMagasin = null;
+  for (i = 0; i < x.restants.length; i++) if (!prenomDeChaise(p, x.restants[i])) robot = true;
+  if (x.chez !== null && x.refus.indexOf(x.chez) >= 0) h += '<h2>' + echapper(t('scene_travailleur_non', { bon: bon, prenom: nom })) + '</h2><p>' + echapper(t('scene_travailleur_non_sens')) + '</p>';
+  else if (x.chez !== null) h += '<h2>' + echapper(t('scene_travailleur_ou')) + '</h2>';
+  else h += '<p>' + echapper(t('scene_travailleur_fait', { nom: nomDuProjet(p, groupeDeChaise(w)) })) + '</p><p class="scene-montant yes">+ ' + echapper(enYes(r.montant, bon)) + '</p><h2>' + echapper(t('scene_travailleur_ou')) + '</h2>';
+  if (robot && x.chez === null) h += '<p>' + echapper(t('scene_travailleur_robots')) + '</p>';
+  h += listeMagasins(p, x) + (x.chez === null ? '<p class="note">' + echapper(t('scene_travailleur_un_achat')) + '</p>' : '') + compte + arreter + erreur;
   return { html: h, attente: null };
 }
 
-// L'écran du commerçant : un bloc par client (deux si les personnes sont en nombre impair).
-function sceneCommercant(code, p, moi, clients, s, bon) {
-  var sc = p.scene, m = magasinDeChaise(moi), h, i, w, r, tva, qui, rep, resu, fin = p.etat === 'finie', attend = false, reste = 0, noms = [];
-  for (i = 0; i < clients.length; i++) noms.push(prenomDeChaise(p, clients[i]) || '?');
-  h = '<p class="role commercant">' + echapper(t(fin ? 'scene_commercant_titre_fin' : (noms.length > 1 ? 'scene_commercant_titre_deux' : 'scene_commercant_titre'), { prenom: noms.join(' et ') })) + '</p>';
-  for (i = 0; i < clients.length; i++) {
-    w = clients[i]; r = sc.roles[w]; qui = noms[i]; tva = Math.round(r.prix * m.tva / (1 + m.tva));
-    rep = sc.reponses && sc.reponses[w]; resu = sc.resultats && sc.resultats[w];
-    h += '<div class="scene-client" id="sceneClient' + w + '">';
-    if (resu === 'fait') {
-      h += '<h2 class="ok">' + echapper(t('scene_commercant_oui', { bon: bon, de_prenom: dePrenom(qui) })) + '</h2><p>' + echapper(t('scene_commercant_oui_sens')) + '</p><table>' +
-        ligneScene(t('scene_recu_bons'), '+ ' + enYes(r.prix - tva, bon), true) + ligneScene(t('scene_recu_tva'), '+ ' + enEuros(tva)) + '</table>';
-    } else if (rep === 'non') {
-      h += '<h2>' + echapper(t('scene_commercant_non', { bon: bon, de_prenom: dePrenom(qui) })) + '</h2><p>' + echapper(t('scene_commercant_non_sens')) + '</p><p><b>' + echapper(t('scene_commercant_non_question')) + '</b></p>';
-    } else if (resu === 'impossible') {
-      h += '<h2>' + echapper(t('scene_commercant_impossible', { bon: bon, de_prenom: dePrenom(qui), tva: enEuros(tva) })) + '</h2>';
-    } else if (fin) {
-      h += '<p>' + echapper(t('scene_commercant_fin', { prenom: qui })) + '</p>';
-    } else {
-      reste++;
-      h += '<p>' + echapper(t('scene_commercant_travail', { bon: bon, prenom: qui, nom: nomDuProjet(p, groupeDeChaise(w)) })) + '</p>';
-      if (rep === 'oui') { h += '<p class="horloge">' + echapper(t('scene_commercant_enregistre')) + '</p>'; attend = true; }
-      else if (sc.demandes && sc.demandes[w]) {
-        h += '<div class="carte"><b>' + echapper(t('scene_commercant_veut', { prenom: qui, article: m.articles[r.article].nom, prix: enEuros(r.prix) })) + '</b><table>' +
-          ligneScene(t('scene_commercant_bons'), enYes(r.prix - tva, bon), true) + ligneScene(t('scene_commercant_tva', { taux: Math.round(m.tva * 100) }), enEuros(tva)) + '</table></div>' +
-          '<div class="carte"><b>' + echapper(t('scene_commercant_quoi')) + '</b><br>' + echapper(t('scene_commercant_quoi_suite')) + '</div><h2>' + echapper(t('scene_commercant_question')) + '</h2>' +
-          '<button class="second scene-choix" id="sceneOui' + w + '" onclick="repondreScene(\'' + code + '\',' + w + ',\'oui\')">' + echapper(t('scene_commercant_accepte')) + '</button>' +
-          '<button class="second scene-choix" id="sceneNon' + w + '" onclick="repondreScene(\'' + code + '\',' + w + ',\'non\')">' + echapper(t('scene_commercant_refuse')) + '</button>' +
-          '<p class="note">' + echapper(t('scene_commercant_libre')) + '</p>';
-      } else h += '<p class="horloge">' + echapper(t('scene_commercant_attend', { prenom: qui })) + '</p>';
-    }
-    h += '</div>';
+// L'écran du commerçant : le client à qui répondre, ceux qui attendent, puis les réponses données.
+function sceneCommercant(code, p, moi, s, bon) {
+  var d = donneesScene(p), m = magasinScene(moi), h = '', bas = '', i, w, x, rep, qui, pay, fin = p.etat === 'finie', attend = false, file = [], noms, vu = {};
+  for (w in d.roles) {
+    if (!Object.prototype.hasOwnProperty.call(d.roles, w) || !d.roles[w]) continue;
+    x = etatTravailleur(d, w);
+    if (x.chez === moi || (d.reponses[w] && d.reponses[w][moi])) vu[w] = true;
   }
+  for (i = 0; i < sceneFile.length; i++) if (vu[sceneFile[i]]) { file.push(sceneFile[i]); delete vu[sceneFile[i]]; }
+  for (w in vu) file.push(w);
+  sceneFile = file; noms = [];
+  for (i = 0; i < file.length; i++) {
+    w = file[i]; x = etatTravailleur(d, w); rep = d.reponses[w] && d.reponses[w][moi]; qui = prenomDeChaise(p, w) || '?';
+    if (!rep && !fin) {
+      noms.push(qui);
+      if (noms.length > 1) continue;
+      pay = paiementScene(s, w, moi, x.article);
+      h += '<div class="scene-client" id="sceneClient' + w + '"><p>' + echapper(t('scene_commercant_travail', { bon: bon, prenom: qui, nom: nomDuProjet(p, groupeDeChaise(w)) })) + '</p>' +
+        '<div class="carte"><b>' + echapper(t('scene_commercant_veut', { prenom: qui, article: m.articles[x.article].nom, prix: enEuros(pay.prix) })) + '</b><table>' +
+        ligneScene(t('scene_commercant_bons'), enYes(pay.bons, bon), true) + ligneScene(t('scene_commercant_tva', { taux: Math.round(m.tva * 100) }), enEuros(pay.tva)) + '</table></div>' +
+        '<div class="carte"><b>' + echapper(t('scene_commercant_quoi')) + '</b><br>' + echapper(t('scene_commercant_quoi_suite')) + '</div><h2>' + echapper(t('scene_commercant_question')) + '</h2>' +
+        '<button class="second scene-choix" id="sceneOui' + w + '" onclick="repondreScene(\'' + code + '\',' + w + ',' + moi + ',\'oui\')">' + echapper(t('scene_commercant_accepte')) + '</button>' +
+        '<button class="second scene-choix" id="sceneNon' + w + '" onclick="repondreScene(\'' + code + '\',' + w + ',' + moi + ',\'non\')">' + echapper(t('scene_commercant_refuse')) + '</button>' +
+        '<p class="note">' + echapper(t('scene_commercant_libre')) + '</p></div>';
+      continue;
+    }
+    bas += '<div class="scene-client" id="sceneClient' + w + '">';
+    if (rep === 'oui' && x.etat === 'achete') {
+      pay = paiementScene(s, w, moi, x.article);
+      bas += '<h2 class="ok">' + echapper(t('scene_commercant_oui', { bon: bon, de_prenom: dePrenom(qui) })) + '</h2><p>' + echapper(t('scene_commercant_oui_sens')) + '</p><table>' +
+        ligneScene(t('scene_recu_bons'), '+ ' + enYes(pay.bons, bon), true) + ligneScene(t('scene_recu_tva'), '+ ' + enEuros(pay.tva)) + '</table>';
+    } else if (rep === 'oui' && x.etat === 'impossible') {
+      bas += '<h2>' + echapper(t('scene_commercant_impossible', { bon: bon, de_prenom: dePrenom(qui), tva: enEuros(paiementScene(s, w, moi, x.article).tva) })) + '</h2>';
+    } else if (rep === 'oui') {
+      bas += '<p class="horloge">' + echapper(t('scene_commercant_enregistre')) + '</p>'; attend = true;
+    } else if (rep === 'non') {
+      bas += '<h2>' + echapper(t('scene_commercant_non', { bon: bon, de_prenom: dePrenom(qui) })) + '</h2><p>' + echapper(t('scene_commercant_non_sens')) + '</p><p><b>' + echapper(t('scene_commercant_non_question')) + '</b> ' + echapper(t('scene_discussion')) + '</p>';
+    } else if (rep === 'repris') bas += '<p>' + echapper(t('scene_commercant_repris', { prenom: qui })) + '</p>';
+    else bas += '<p>' + echapper(t('scene_commercant_fin', { prenom: qui })) + '</p>';
+    bas += '</div>';
+  }
+  if (noms.length > 1) h += '<p class="horloge">' + echapper(t('scene_commercant_suivants', { prenoms: noms.slice(1).join(', ') })) + '</p>';
+  if (!fin && noms.length === 0) {
+    if (file.length === 0) {
+      if (m.avant) h += '<p class="scene-change">' + echapper(m.avant) + ' → <b>' + echapper(m.nom) + '</b></p><p>' + echapper(t('scene_commercant_change', { magasin: m.nom })) + '</p>';
+      h += '<p>' + echapper(t('scene_commercant_vend')) + '</p><table>';
+      for (i = 0; i < m.articles.length; i++) h += '<tr><td>' + echapper(m.articles[i].nom) + '</td><td>' + echapper(enEuros(Math.round(m.articles[i].prix * 100))) + '</td></tr>';
+      h += '</table>';
+    }
+    h += '<p class="horloge">' + echapper(t(file.length === 0 ? 'scene_commercant_attend' : 'scene_commercant_attend_encore')) + '</p>';
+  }
+  if (fin && file.length === 0) h += '<h2>' + echapper(t('scene_commercant_personne')) + '</h2><p>' + echapper(t('scene_commercant_personne_sens', { bon: bon })) + '</p><p><b>' + echapper(t('scene_commercant_personne_question')) + '</b> ' + echapper(t('scene_discussion')) + '</p>';
+  h = '<p class="role commercant">' + echapper(fin ? t('scene_commercant_titre_fin') : noms.length > 1 ? t('scene_commercant_titre_deux', { n: noms.length }) : noms.length === 1 ? t('scene_commercant_titre', { prenom: noms[0] }) : t('scene_commercant_titre_attend')) + '</p>' + h + bas;
   h += '<div class="carte"><b>' + echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + moi + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + moi + '|YES'] || 0, bon)) + '</span></div>' +
     '<p class="refus" id="erreurScene"></p><p class="refus" id="lent"></p>';
-  if (!fin && reste === 0) h += '<p>' + echapper(t(sansGrandEcran(p) ? 'scene_commercant_retour_telephones' : 'scene_commercant_retour')) + '</p>';
   return { html: h, attente: attend ? { delai: DELAI_CONNEXION_MS, cle: 'scene_regie_lente' } : null };
 }
 
 // Le téléphone d'une personne pendant la scène et à la fin (y compris si son projet n'a pas abouti).
 function afficherSceneJoueur(code, p, moi) {
-  var roles = (p.scene && p.scene.roles) || {}, s = soldes(relireJournal(p)), g = groupeDeChaise(moi.chaise), bon = nomBon(p.groupes && p.groupes[g]), clients = [], w, e, html, b = bilanDe(p);
-  for (w in roles) if (Object.prototype.hasOwnProperty.call(roles, w) && roles[w] && roles[w].commercant === moi.chaise) clients.push(parseInt(w, 10));
-  if (roles[moi.chaise]) e = sceneTravailleur(code, p, moi.chaise, s, bon);
-  else if (clients.length) e = sceneCommercant(code, p, moi.chaise, clients, s, bon);
+  var sc = p.scene || {}, s = soldes(relireJournal(p)), g = groupeDeChaise(moi.chaise), bon = nomBon(p.groupes && p.groupes[g]), e, html, b = bilanDe(p), tient = !!(sc.magasins && sc.magasins[moi.chaise]);
+  derniereScene = { code: code, p: p, moi: moi };
+  if (sc.roles && sc.roles[moi.chaise]) e = sceneTravailleur(code, p, moi.chaise, s, bon);
+  else if (tient) e = sceneCommercant(code, p, moi.chaise, s, bon);
   else e = { html: '<h2>' + echapper(t('scene_non_titre')) + '</h2><p>' + echapper(t(sansGrandEcran(p) ? 'scene_non_joueur_telephones' : 'scene_non_joueur', { nom: nomDuProjet(p, g), a: enYes(s['projet:' + g + '|YES'] || 0, bon), objectif: REGLAGES.objectifProjet })) + '</p><div class="carte"><b>' + echapper(t('commun_votre_compte')) + '</b> ' + echapper(enEuros(s['chaise:' + moi.chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['chaise:' + moi.chaise + '|YES'] || 0, bon)) + '</span><br><b>' +
     echapper(t('commun_votre_magasin')) + '</b> ' + echapper(enEuros(s['magasin:' + moi.chaise + '|EUR'] || 0)) + ' · <span class="yes">' + echapper(enYes(s['magasin:' + moi.chaise + '|YES'] || 0, bon)) + '</span></div>', attente: null };
-  html = '<p class="note">' + echapper(t('scene_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: magasinDeChaise(moi.chaise).nom })) + '</p>' + e.html;
+  html = '<p class="note">' + echapper(t('scene_identite', { prenom: moi.prenom, chaise: moi.chaise, magasin: tient ? magasinScene(moi.chaise).nom : magasinDeChaise(moi.chaise).nom })) + '</p>' + e.html;
   if (p.etat === 'finie') {
-    if (b.demandes > 0) html += '<div class="carte"><b>' + echapper(phraseBilan(b, bonsDeLaScene(p))) + '</b><br>' + echapper(t('scene_debat_question', { bons: bonsDeLaScene(p) })) + ' ' + echapper(t('scene_debat_suite')) + '</div>';
+    if (b.travailleurs > 0) html += '<div class="carte"><b>' + echapper(phraseBilan(b, bonsDeLaScene(p))) + '</b><br>' + echapper(t('scene_debat_question', { bons: bonsDeLaScene(p) })) + ' ' + echapper(t('scene_debat_suite')) + '</div>';
     html += '<p class="ok">' + echapper(t('joueur_finie')) + '</p>' + blocEnveloppes(code, p, false, moi.chaise);
   }
   if (html === dernierEcranJoueur) return;             // le mouvement d'un autre ne coupe pas les minuteries
